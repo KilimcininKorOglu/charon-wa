@@ -16,6 +16,7 @@ export default defineConfig({
         target: wsTarget,
         ws: true,
       },
+      '/logout': apiTarget,
       // /login, /register, /refresh are both SPA routes and API endpoints.
       // Only proxy non-GET requests (POST) to the API backend.
       '/login': {
