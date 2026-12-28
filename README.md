@@ -140,7 +140,7 @@ REST API for WhatsApp Web automation, multi-instance management, and real-time m
 
 | Component | Technology                                                   |
 |:----------|:-------------------------------------------------------------|
-| Language  | Go 1.27.1+                                                   |
+| Language  | Go 1.27.5+                                                   |
 | Framework | [Echo v4](https://echo.labstack.com/)                        |
 | WhatsApp  | [whatsmeow](https://github.com/tulir/whatsmeow)              |
 | Database  | PostgreSQL 13+                                               |
@@ -155,7 +155,7 @@ REST API for WhatsApp Web automation, multi-instance management, and real-time m
 
 ### Prerequisites
 
-- Go 1.27.1 or later
+- Go 1.27.5 or later
 - Node.js 22+ and npm (for frontend)
 - PostgreSQL 13 or later (the schema calls `gen_random_uuid()`, which is only built in from 13 onward)
 - Make (build tool)
