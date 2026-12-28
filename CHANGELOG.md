@@ -23,6 +23,11 @@
 - A ten-digit foreign number was treated as a local one and given the wrong country code
 - A `:phoneNumber` route param that was not in canonical form returned a misleading 403 instead of resolving to the caller's own instance
 - Frontend call sites discarded the server's error message and showed their own generic text instead
+- The API could crash when a WebSocket client stopped reading while an incoming message was being broadcast
+- Edits to a blast outbox worker's name, media permission or webhook settings had no effect until the worker restarted; they now apply within 30 seconds
+- Every request wrote to the `sessions` table; a session is now extended at most once every 5 minutes
+- Expired sessions were never deleted from the database; they are now removed at startup and every hour
+- Signing out on the Vite dev server did not end the session on the API
 
 ## [1.3.2] - 2026-04-17
 
