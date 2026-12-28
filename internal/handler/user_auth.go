@@ -98,7 +98,7 @@ func LoginUser(c echo.Context) error {
 	if err != nil {
 		return ErrorResponse(c, http.StatusInternalServerError, "Failed to create session", "SESSION_CREATION_FAILED", err.Error())
 	}
-	setSessionCookie(c, rawToken, service.GetSessionExpiry())
+	setSessionCookie(c, rawToken)
 
 	writeUserAuditLog(c, user.ID, user.Username, "user.login")
 

@@ -26,6 +26,7 @@
 - The API could crash when a WebSocket client stopped reading while an incoming message was being broadcast
 - Edits to a blast outbox worker's name, media permission or webhook settings had no effect until the worker restarted; they now apply within 30 seconds
 - Every request wrote to the `sessions` table; a session is now extended at most once every 5 minutes
+- Active users were signed out 7 days after login, because the browser cookie did not follow the extended session; a session in use now lasts up to 30 days
 - Expired sessions were never deleted from the database; they are now removed at startup and every hour
 - Signing out on the Vite dev server did not end the session on the API
 
