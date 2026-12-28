@@ -1,0 +1,45 @@
+package main
+
+import (
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"testing"
+
+	"github.com/labstack/echo/v4"
+)
+
+// An uploaded SVG can carry a script, so every URL that reaches it must carry
+// the upload security headers. A URL without the slash after the prefix must
+// not reach the file, because the headers match on the prefix with the slash.
+func TestUploadsAreServedOnlyWithSecurityHeaders(t *testing.T) {
+	t.Chdir(t.TempDir())
+	if err := os.MkdirAll(filepath.Join("uploads", "avatars"), 0o750); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join("uploads", "avatars", "x.svg"), []byte("<svg/>"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	e := echo.New()
+	e.Use(uploadSecurityHeaders)
+	staticGetHead(e, "/uploads", "./uploads")
+
+	for _, method := range []string{http.MethodGet, http.MethodHead} {
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, httptest.NewRequest(method, "/uploads/avatars/x.svg", nil))
+		if rec.Code != http.StatusOK {
+			t.Errorf("%s with the slash: status = %d, want 200", method, rec.Code)
+		}
+		if got := rec.Header().Get("Content-Disposition"); got != "attachment" {
+			t.Errorf("%s with the slash: Content-Disposition = %q, want attachment", method, got)
+		}
+
+		rec = httptest.NewRecorder()
+		e.ServeHTTP(rec, httptest.NewRequest(method, "/uploadsavatars/x.svg", nil))
+		if rec.Code != http.StatusNotFound {
+			t.Errorf("%s without the slash: status = %d, want 404", method, rec.Code)
+		}
+	}
+}

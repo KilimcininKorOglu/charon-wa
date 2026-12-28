@@ -421,11 +421,12 @@ func serveCachedFile(c echo.Context, path string) error {
 
 // staticGetHead serves a directory tree on both GET and HEAD. e.Static
 // registers GET only, so a HEAD on a static path would answer 405 and defeat
-// cache revalidation by HEAD.
+// cache revalidation by HEAD. The slash before the wildcard is required: without
+// it "/uploadsx.svg" serves x.svg but misses every rule for "/uploads/".
 func staticGetHead(e *echo.Echo, pathPrefix, fsRoot string) {
 	h := echo.StaticDirectoryHandler(echo.MustSubFS(e.Filesystem, fsRoot), false)
-	e.GET(pathPrefix+"*", h)
-	e.HEAD(pathPrefix+"*", h)
+	e.GET(pathPrefix+"/*", h)
+	e.HEAD(pathPrefix+"/*", h)
 }
 
 // setupCORS validates the allowed origins and installs the CORS middleware.
