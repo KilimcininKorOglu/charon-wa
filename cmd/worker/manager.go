@@ -6,6 +6,8 @@ import (
 	"log"
 	"sync"
 	"time"
+
+	"charon/internal/helper"
 )
 
 type WorkerManager struct {
@@ -98,9 +100,14 @@ func (m *WorkerManager) reloadConfigs() {
 }
 
 // needsRestart reports whether a running worker's settings no longer match the
-// config just read from the database.
+// config just read from the database. The running name is already sanitized by
+// NewWorkerInstance, so the stored name is compared in the same form.
 func needsRestart(running, latest WorkerConfig) bool {
-	return running.IntervalSeconds != latest.IntervalSeconds ||
+	return running.WorkerName != helper.SanitizeLogValue(latest.WorkerName) ||
+		running.AllowMedia != latest.AllowMedia ||
+		running.WebhookURL != latest.WebhookURL ||
+		running.WebhookSecret != latest.WebhookSecret ||
+		running.IntervalSeconds != latest.IntervalSeconds ||
 		running.IntervalMaxSeconds != latest.IntervalMaxSeconds ||
 		running.Circle != latest.Circle ||
 		running.Application != latest.Application ||
