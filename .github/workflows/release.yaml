@@ -28,15 +28,11 @@ jobs:
       - name: Lint
         run: make lint
 
-      # The goreleaser-cross tag names the Go version the image carries. Keep it
-      # at or above the go.mod floor, or the container refuses to build the
-      # module. Never lower the go.mod floor to match an older image, because
+      # goreleaser-cross is only a Docker image, so goreleaser-action cannot run
+      # it. The Makefile pins the image, and Go downloads the go.mod version
+      # inside it. Never lower the go.mod floor to match an older image, because
       # that reintroduces the stdlib CVEs the floor pins out.
       - name: Run GoReleaser
-        uses: goreleaser/goreleaser-action@e435ccd777264be153ace6237001ef4d979d3a7a # v6
-        with:
-          distribution: goreleaser-cross
-          version: v1.27.1
-          args: release --clean
+        run: make goreleaser GORELEASER_ARGS="release --clean"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -3,11 +3,20 @@ version: 2
 before:
   hooks:
     - go mod tidy
+    - make licenses
 
 builds:
+  # The API links libwebp through CGO, so every target needs its own C compiler
+  # from the goreleaser-cross image.
   - id: "charon"
     env:
       - CGO_ENABLED=1
+      - CC_linux_amd64=x86_64-linux-gnu-gcc
+      - CC_linux_arm64=aarch64-linux-gnu-gcc
+      - CC_windows_amd64=x86_64-w64-mingw32-gcc
+      - CC_darwin_amd64=o64-clang
+      - CC_darwin_arm64=oa64-clang
+      - 'CC={{ index .Env (print "CC_" .Os "_" .Arch) }}'
     goos:
       - linux
       - windows
@@ -43,7 +52,7 @@ builds:
 
 archives:
   - id: "charon"
-    builds:
+    ids:
       - charon
       - worker
     name_template: "{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}"
@@ -56,6 +65,8 @@ archives:
     files:
       - README.md
       - .env.example
+      - src: bin/THIRD_PARTY_LICENSES.txt
+        strip_parent: true
 
 checksum:
   name_template: 'checksums.txt'
