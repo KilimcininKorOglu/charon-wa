@@ -78,9 +78,10 @@ func GetAllUsers(params ListUsersParams) (*PaginatedUsers, error) {
 	}
 
 	if params.Role != "" {
+		// The fragment holds only a $N placeholder. The role travels in args.
 		filter := fmt.Sprintf(` AND role = $%d`, argIdx)
-		countQuery += filter
-		dataQuery += filter
+		countQuery += filter // #nosec G202 -- placeholder only
+		dataQuery += filter  // #nosec G202 -- placeholder only
 		args = append(args, params.Role)
 		argIdx++
 	}

@@ -239,16 +239,17 @@ func scanOutboxMessage(rows *sql.Rows) (OutboxMessage, error) {
 func ListOutboxMessages(ctx context.Context, filter OutboxFilter) ([]OutboxMessage, int, error) {
 	whereClause, args, idx := outboxFilterClause(filter)
 
-	// Count
+	// whereClause comes from outboxFilterClause, which only ever emits fixed
+	// column names and $N placeholders. Every value travels in args.
 	var total int
+	// #nosec G202
 	countQuery := "SELECT COUNT(*) FROM outbox " + whereClause
 	if err := database.OutboxDB.QueryRowContext(ctx, countQuery, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}
 
 	limit, offset := outboxPageBounds(filter)
-	// whereClause comes from outboxFilterClause, which only ever emits fixed
-	// column names and $N placeholders. Every value travels in args.
+	// whereClause is safe here for the reason given above the count query.
 	// #nosec G201
 	dataQuery := fmt.Sprintf(
 		`SELECT id_outbox, COALESCE(type, 1), from_number, COALESCE(client_id, 0), destination, messages,
