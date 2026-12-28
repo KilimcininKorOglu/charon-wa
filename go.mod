@@ -2,6 +2,12 @@ module charon
 
 go 1.27.5
 
+// npm packages can carry Go files, which are not part of this module.
+ignore (
+	./docker-data
+	./web/node_modules
+)
+
 require (
 	github.com/disintegration/imaging v1.6.2
 	github.com/google/uuid v1.6.0
