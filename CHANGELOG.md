@@ -13,7 +13,8 @@
 - `phone_default_region` on `PUT /api/me` lets a user preselect their own country in phone fields from the profile page; an empty value follows the system default again
 
 ### Changed
-- Raise the Go toolchain to 1.27.1 in `go.mod` and in the `Dockerfile` build stage
+- Raise the Go toolchain to 1.27.5 in `go.mod` and in the `Dockerfile` build stage, which closes 20 known vulnerabilities in the Go standard library
+- Upgrade echo to v4.16.6, excelize to v2.11.1, grpc to v1.86.0 and the `golang.org/x` modules, which closes their known vulnerabilities. `X-Forwarded-Proto` now counts only when the proxy connects from a private address
 - Upgrade `goreleaser-cross` to `v1.27.1`, which carries Go 1.27.1; the release image no longer lags the module floor
 
 ### Fixed
