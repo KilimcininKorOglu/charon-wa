@@ -16,7 +16,7 @@
 - Raise the Go toolchain to 1.27.5 in `go.mod` and in the `Dockerfile` build stage, which closes 20 known vulnerabilities in the Go standard library
 - Upgrade echo to v4.16.6, excelize to v2.11.1, grpc to v1.86.0 and the `golang.org/x` modules, which closes their known vulnerabilities. `X-Forwarded-Proto` now counts only when the proxy connects from a private address
 - License the project under GPL-3.0, because the binaries link the GPL-3.0 library `go.mau.fi/libsignal`
-- Release archives contain `THIRD_PARTY_LICENSES.txt` with the license texts of every linked component
+- Release archives contain the web UI and `THIRD_PARTY_LICENSES.txt` with the license texts of every linked or bundled component
 
 ### Fixed
 - The blast outbox worker rejected every destination that did not start with `62`, so a deployment configured for any other country could not send at all
@@ -32,6 +32,7 @@
 - Expired sessions were never deleted from the database; they are now removed at startup and every hour
 - Signing out on the Vite dev server did not end the session on the API
 - An uploaded file was also reachable without the slash after `/uploads`, and that URL carried neither the upload security headers nor the private cache rule
+- A database connection that broke while a list was read gave a short or empty list instead of an error, among others for the instances of a user
 - The release job tried to download a `goreleaser-cross` archive that does not exist, so it could not publish; it now builds inside the `goreleaser-cross` image
 
 ## [1.3.2] - 2026-04-17
