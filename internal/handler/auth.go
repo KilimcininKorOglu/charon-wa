@@ -390,7 +390,10 @@ func GetAllInstances(c echo.Context) error {
 		return ErrorResponse(c, http.StatusInternalServerError, "Failed to get instances", "DB_QUERY_FAILED", err.Error())
 	}
 
-	allowedInstances := allowedInstanceFilter(userClaims, isAdmin)
+	allowedInstances, err := allowedInstanceFilter(userClaims, isAdmin)
+	if err != nil {
+		return ErrorResponse(c, http.StatusInternalServerError, "Failed to get instances", "DB_QUERY_FAILED", err.Error())
+	}
 	sessions := service.GetAllSessions()
 	var instances []model.InstanceResp
 
@@ -414,17 +417,20 @@ func GetAllInstances(c echo.Context) error {
 
 // allowedInstanceFilter returns the set of instance IDs the caller may see, or
 // nil for "no filter" — an admin sees every instance.
-func allowedInstanceFilter(userClaims *service.Claims, isAdmin bool) map[string]bool {
+func allowedInstanceFilter(userClaims *service.Claims, isAdmin bool) (map[string]bool, error) {
 	if isAdmin || userClaims == nil {
-		return nil
+		return nil, nil
 	}
 
-	allowedIDs, _ := model.GetUserInstances(userClaims.UserID)
+	allowedIDs, err := model.GetUserInstances(userClaims.UserID)
+	if err != nil {
+		return nil, err
+	}
 	allowed := make(map[string]bool, len(allowedIDs))
 	for _, id := range allowedIDs {
 		allowed[id] = true
 	}
-	return allowed
+	return allowed, nil
 }
 
 // instanceListPaging reads the page and limit query params for the instance
