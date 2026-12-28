@@ -548,6 +548,10 @@ func main() {
 	service.StartWebhookCacheSweeper()
 
 	bootstrapRuntime()
+
+	// Runs after the bootstrap, which creates the sessions table.
+	service.StartSessionCleanup()
+
 	hub := startHub()
 
 	// Setup Echo
