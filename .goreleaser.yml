@@ -68,6 +68,8 @@ archives:
       - .env.example
       - src: bin/THIRD_PARTY_LICENSES.txt
         strip_parent: true
+      # The API serves the web UI from ./web/dist.
+      - web/dist
 
 checksum:
   name_template: 'checksums.txt'

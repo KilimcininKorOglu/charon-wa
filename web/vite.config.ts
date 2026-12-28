@@ -7,6 +7,8 @@ const wsTarget = process.env.VITE_WS_URL || 'ws://localhost:2121'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
+  // scripts/third-party-licenses.sh reads this list for the release archives.
+  build: { license: { fileName: 'licenses.json' } },
   server: {
     port: 5173,
     proxy: {

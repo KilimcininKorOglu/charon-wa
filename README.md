@@ -591,6 +591,10 @@ make build-all
 
 **Note:** Windows cross-compile is currently broken with Go 1.26+ and zig (0.14–0.15): Go passes a `-tsaware` linker flag unsupported by zig. CI builds Linux only (amd64 + arm64). Release binaries for all platforms are produced by `goreleaser-cross` on tag pushes matching `v*`.
 
+### Release archives
+
+A release archive contains both binaries and the built web UI. Start `charon` from the extracted directory, because it reads `web/dist` and writes `uploads` relative to the working directory.
+
 ### Auto-migration
 
 The application automatically updates the database schema on startup:
