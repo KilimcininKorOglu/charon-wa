@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.4.0] - 2026-12-28
 
 ### Added
 - Phone numbers are parsed and validated with Google libphonenumber, per country, on both the backend (`github.com/nyaruka/phonenumbers/v2`) and the frontend (`libphonenumber-js/max`), so the project works for every country instead of one
@@ -11,12 +11,20 @@
 - `PhoneInput` component with a country selector on the messages, contacts and warming pages
 - `POST /api/system/phone-config` (admin only) sets the deployment-wide default country from the System Settings page, without a restart; the value is stored in `system_settings` and wins over `PHONE_DEFAULT_REGION` on the next startup
 - `phone_default_region` on `PUT /api/me` lets a user preselect their own country in phone fields from the profile page; an empty value follows the system default again
+- `Cache-Control` headers and weak ETags: hashed web assets are cached for a year, the web UI shell and the favicon revalidate, and API responses are never stored. Static files now also answer `HEAD` requests
+- `UPLOAD_DIR`, `MAX_AVATAR_SIZE_MB` and `ALLOWED_AVATAR_TYPES` configure avatar uploads
+- A daily workflow deletes old build artifacts and the caches of deleted branches and closed pull requests
 
 ### Changed
 - Raise the Go toolchain to 1.27.5 in `go.mod` and in the `Dockerfile` build stage, which closes 20 known vulnerabilities in the Go standard library
 - Upgrade echo to v4.16.6, excelize to v2.11.1, grpc to v1.86.0 and the `golang.org/x` modules, which closes their known vulnerabilities. `X-Forwarded-Proto` now counts only when the proxy connects from a private address
 - License the project under GPL-3.0, because the binaries link the GPL-3.0 library `go.mau.fi/libsignal`
 - Release archives contain the web UI and `THIRD_PARTY_LICENSES.txt` with the license texts of every linked or bundled component
+- The body of a GitHub release is the section of its version in this file
+- The local development stack runs binaries compiled on the host in Alpine containers, and publishes the ports 8320 (API), 8321 (web) and 8322 (PostgreSQL)
+- Split the large backend functions into smaller ones and use current Go idioms
+- `make test` also runs the worker tests, and the Go tools skip the npm directories
+- `AI_DEFAULT_TEMPERATURE` accepts values from 0 to 2, the range of the Gemini API
 
 ### Fixed
 - The blast outbox worker rejected every destination that did not start with `62`, so a deployment configured for any other country could not send at all
@@ -34,6 +42,15 @@
 - An uploaded file was also reachable without the slash after `/uploads`, and that URL carried neither the upload security headers nor the private cache rule
 - A database connection that broke while a list was read gave a short or empty list instead of an error, among others for the instances of a user
 - The release job tried to download a `goreleaser-cross` archive that does not exist, so it could not publish; it now builds inside the `goreleaser-cross` image
+- A line break in a worker name, a destination or a webhook response could forge log lines; control characters are now removed before logging
+- Uploaded avatars and logos were readable by every user of the server; new files are readable only by the service user
+- An oversized `AI_DEFAULT_MAX_TOKENS` could overflow the token limit sent to Gemini
+- Failures of the Excel export, the admin statistics, the warming log and the audit log were lost; they are now reported
+- A warming auto-reply that used the fallback line did not record that line in the log
+- Listing the available applications failed for non-admin users when the outbox used a separate database
+- The production image did not report its commit and build date
+- The `latency_ms` log field held nanoseconds
+- `make dev` did not apply changed environment variables to the containers
 
 ## [1.3.2] - 2026-04-17
 
