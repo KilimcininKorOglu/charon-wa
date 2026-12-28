@@ -4,12 +4,33 @@ import (
 	"context"
 	"log"
 	"net/http"
+	"time"
 
 	"charon/internal/model"
 	"charon/internal/service"
 
 	"github.com/labstack/echo/v4"
 )
+
+// maxTouchInterval bounds how often an active session is written to the
+// database.
+const maxTouchInterval = 5 * time.Minute
+
+// touchSessionIfDue extends the sliding expiry in the background when the last
+// write is old enough. The interval never exceeds half the session lifetime, so
+// a short SESSION_EXPIRY cannot log out an active user.
+func touchSessionIfDue(session *model.AuthSession) {
+	expiry := service.GetSessionExpiry()
+	if time.Since(session.LastActiveAt) < min(maxTouchInterval, expiry/2) {
+		return
+	}
+
+	go func() {
+		if err := model.TouchAuthSession(session.SessionID, expiry); err != nil {
+			log.Printf("Failed to touch session: %v", err)
+		}
+	}()
+}
 
 // SessionOrAPIKeyMiddleware accepts either a session cookie (UI clients) or an
 // X-API-Key header (server-to-server clients such as the outbox worker).
@@ -78,11 +99,7 @@ func SessionOrAPIKeyMiddleware() echo.MiddlewareFunc {
 				})
 			}
 
-			go func() {
-				if err := model.TouchAuthSession(session.SessionID, service.GetSessionExpiry()); err != nil {
-					log.Printf("Failed to touch session: %v", err)
-				}
-			}()
+			touchSessionIfDue(session)
 
 			claims := &service.Claims{
 				UserID:   session.UserID,
