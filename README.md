@@ -37,6 +37,7 @@ REST API for WhatsApp Web automation, multi-instance management, and real-time m
 - [Pagination](#pagination)
 - [API Reference](#api-reference)
 - [Version Management](#version-management)
+- [License](#license)
 - [Disclaimer](#disclaimer)
 
 ---
@@ -1188,6 +1189,10 @@ Run `make build` before tagging. The Makefile injects the version through `-ldfl
 `main.go` never hard-codes a version: `resolveVersion()` returns the ldflag value when present and otherwise reads the `VERSION` file at startup. A binary built outside the Makefile therefore reports whatever `VERSION` contains, so keep that file in step with the tag.
 
 Nothing enforces the four steps automatically. Tagging with a stale `CHANGELOG.md` or `web/package.json` still produces release artifacts, so the consistency check is manual.
+
+## License
+
+Charon is licensed under the [GNU General Public License v3.0](LICENSE). The binaries link `go.mau.fi/libsignal`, which is GPL-3.0. Release archives list the licenses of all linked components in `THIRD_PARTY_LICENSES.txt`.
 
 ## Disclaimer
 

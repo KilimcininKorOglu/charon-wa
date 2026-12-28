@@ -63,6 +63,7 @@ archives:
         formats:
           - zip
     files:
+      - LICENSE
       - README.md
       - .env.example
       - src: bin/THIRD_PARTY_LICENSES.txt

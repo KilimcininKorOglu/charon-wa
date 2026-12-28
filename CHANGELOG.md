@@ -15,6 +15,7 @@
 ### Changed
 - Raise the Go toolchain to 1.27.5 in `go.mod` and in the `Dockerfile` build stage, which closes 20 known vulnerabilities in the Go standard library
 - Upgrade echo to v4.16.6, excelize to v2.11.1, grpc to v1.86.0 and the `golang.org/x` modules, which closes their known vulnerabilities. `X-Forwarded-Proto` now counts only when the proxy connects from a private address
+- License the project under GPL-3.0, because the binaries link the GPL-3.0 library `go.mau.fi/libsignal`
 - Release archives contain `THIRD_PARTY_LICENSES.txt` with the license texts of every linked component
 
 ### Fixed
