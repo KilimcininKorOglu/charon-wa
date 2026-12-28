@@ -72,7 +72,7 @@ vet:
 	go vet ./...
 
 test:
-	go test ./config/... ./internal/... -v -count=1
+	go test ./cmd/... ./config/... ./internal/... -v -count=1
 
 lint: fmt vet
 
