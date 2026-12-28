@@ -212,7 +212,7 @@ On first startup, if no admin user exists in the database, Charon automatically 
 GET /
 ```
 
-Returns `200 OK` when all dependencies are reachable, `503` otherwise. The response body summarises the state of the app database, the whatsmeow database, and the outbox database. Each probe runs with a 3-second timeout, so the endpoint fails fast under overload — use it as your readiness/liveness probe.
+Returns `200 OK` when all dependencies are reachable, `503` otherwise. The response body summarises the state of the app database, the whatsmeow database, and the outbox database. All probes share one 3-second timeout, so the endpoint fails fast under overload — use it as your readiness/liveness probe.
 
 ---
 
@@ -223,7 +223,7 @@ Charon uses **server-side sessions with httpOnly cookies** for user/UI authentic
 ### Roles
 
 | Role     | Description                                                                       |
-|:---------|:-----------------------------------------------------------------------------------|
+|:---------|:----------------------------------------------------------------------------------|
 | `admin`  | Full access to all resources and admin endpoints                                  |
 | `user`   | Standard access, scoped to the instances assigned in the `user_instances` table   |
 | `viewer` | Read-only, and shut out of every instance-scoped and phone-number-scoped endpoint |
@@ -311,12 +311,12 @@ make dev
 docker compose -f docker-compose.local.yml down
 ```
 
-| Service    | Host Port | Container Port | Description                |
-|:-----------|:----------|:---------------|:---------------------------|
-| `postgres` | 8322      | 5432           | PostgreSQL database        |
+| Service    | Host Port | Container Port | Description                                        |
+|:-----------|:----------|:---------------|:---------------------------------------------------|
+| `postgres` | 8322      | 5432           | PostgreSQL database                                |
 | `api`      | 8320      | 2121           | Go API server (alpine, runs the host-built binary) |
-| `worker`   | --        | --             | Blast outbox worker        |
-| `web`      | 8321      | 5173           | Vite dev server (React UI) |
+| `worker`   | --        | --             | Blast outbox worker                                |
+| `web`      | 8321      | 5173           | Vite dev server (React UI)                         |
 
 Open the UI at `http://localhost:8321`. The Vite dev server proxies `/api`, `/ws`, and `/uploads` to `api:2121` over the compose network, so the browser only talks to port 8321. `CORS_ALLOW_ORIGINS` must list that origin, because the WebSocket `CheckOrigin` reuses the same list.
 
@@ -378,13 +378,13 @@ The built frontend is served as static files from the Go binary (`web/dist/`).
 
 Every response carries a `Cache-Control` header. The class is chosen by request path:
 
-| Path                                          | Cache-Control                          | ETag           |
-|:----------------------------------------------|:---------------------------------------|:---------------|
-| `/assets/*`                                   | `public, max-age=31536000, immutable`  | none (Vite puts a content hash in the filename) |
-| `/favicon.svg`                                | `public, max-age=3600`                 | weak           |
-| SPA shell (every other path)                  | `public, max-age=300`                  | weak           |
-| `/uploads/*`                                  | `private, no-cache`                    | none, revalidates on `Last-Modified` |
-| `/`, `/ws`, `/login`, `/logout`, `/api/*`     | `no-store`                             | none           |
+| Path                                      | Cache-Control                         | ETag                                            |
+|:------------------------------------------|:--------------------------------------|:------------------------------------------------|
+| `/assets/*`                               | `public, max-age=31536000, immutable` | none (Vite puts a content hash in the filename) |
+| `/favicon.svg`                            | `public, max-age=3600`                | weak                                            |
+| SPA shell (every other path)              | `public, max-age=300`                 | weak                                            |
+| `/uploads/*`                              | `private, no-cache`                   | none, revalidates on `Last-Modified`            |
+| `/`, `/ws`, `/login`, `/logout`, `/api/*` | `no-store`                            | none                                            |
 
 A request that is not `GET` or `HEAD` always gets `no-store`.
 
@@ -412,16 +412,16 @@ Configure these in your `.env` file.
 
 ### Features
 
-| Variable                               | Description                                                               | Default | Example |
-|:---------------------------------------|:--------------------------------------------------------------------------|:--------|:--------|
-| `CHARON_ENABLE_WEBSOCKET_INCOMING_MSG` | Enable incoming message WebSocket broadcast                               | `false` | `true`  |
-| `CHARON_ENABLE_WEBHOOK`                | Enable global incoming message webhooks                                   | `false` | `true`  |
-| `CHARON_TYPING_DELAY_MIN`              | Minimum typing simulation delay (seconds)                                 | `1`     | `2`     |
-| `CHARON_TYPING_DELAY_MAX`              | Maximum typing simulation delay (seconds)                                 | `3`     | `5`     |
-| `PHONE_DEFAULT_REGION`                 | Default region (ISO 3166-1 alpha-2) for numbers typed without a country code | --      | `TR`    |
+| Variable                               | Description                                                                           | Default | Example |
+|:---------------------------------------|:--------------------------------------------------------------------------------------|:--------|:--------|
+| `CHARON_ENABLE_WEBSOCKET_INCOMING_MSG` | Enable incoming message WebSocket broadcast                                           | `false` | `true`  |
+| `CHARON_ENABLE_WEBHOOK`                | Enable global incoming message webhooks                                               | `false` | `true`  |
+| `CHARON_TYPING_DELAY_MIN`              | Minimum typing simulation delay (seconds)                                             | `1`     | `2`     |
+| `CHARON_TYPING_DELAY_MAX`              | Maximum typing simulation delay (seconds)                                             | `3`     | `5`     |
+| `PHONE_DEFAULT_REGION`                 | Default region (ISO 3166-1 alpha-2) for numbers typed without a country code          | --      | `TR`    |
 | `PHONE_COUNTRY_CODE`                   | **Deprecated.** Calling code, mapped to a region when `PHONE_DEFAULT_REGION` is empty | --      | `90`    |
-| `SKIP_WHATSAPP_REGISTRATION_CHECK`     | Skip the `IsOnWhatsApp` check before sending                               | `false` | `true`  |
-| `ALLOW_9_DIGIT_PHONE_NUMBER`           | **Deprecated.** Alias of `SKIP_WHATSAPP_REGISTRATION_CHECK`               | `false` | `true`  |
+| `SKIP_WHATSAPP_REGISTRATION_CHECK`     | Skip the `IsOnWhatsApp` check before sending                                          | `false` | `true`  |
+| `ALLOW_9_DIGIT_PHONE_NUMBER`           | **Deprecated.** Alias of `SKIP_WHATSAPP_REGISTRATION_CHECK`                           | `false` | `true`  |
 
 ### Session Configuration
 
@@ -451,14 +451,14 @@ country code is read.
 Numbers are stored and compared as **bare E.164 digits with no leading `+`**,
 which is the shape a WhatsApp JID carries.
 
-| Input (with `PHONE_DEFAULT_REGION=TR`) | Result         | Why                                              |
-|:---------------------------------------|:---------------|:-------------------------------------------------|
-| `0555 123 45 67`                        | `905551234567` | National number of the default region            |
-| `5551234567`                            | `905551234567` | Same, without the trunk prefix                   |
-| `+1 202 555 0134`                       | `12025550134`  | `+` means international, whatever the region is  |
-| `0090 555 123 45 67`                    | `905551234567` | `00` is the international prefix                 |
-| `628123456789`                          | `628123456789` | A bare run of 11+ digits is retried as international |
-| `2025550134`                            | rejected       | Not a valid Turkish number, and too short to retry as international |
+| Input (with `PHONE_DEFAULT_REGION=TR`) | Result         | Why                                                                 |
+|:---------------------------------------|:---------------|:--------------------------------------------------------------------|
+| `0555 123 45 67`                       | `905551234567` | National number of the default region                               |
+| `5551234567`                           | `905551234567` | Same, without the trunk prefix                                      |
+| `+1 202 555 0134`                      | `12025550134`  | `+` means international, whatever the region is                     |
+| `0090 555 123 45 67`                   | `905551234567` | `00` is the international prefix                                    |
+| `628123456789`                         | `628123456789` | A bare run of 11+ digits is retried as international                |
+| `2025550134`                           | rejected       | Not a valid Turkish number, and too short to retry as international |
 
 If `PHONE_DEFAULT_REGION` is empty, every number must be in full international
 format with a leading `+`.
@@ -914,7 +914,7 @@ Content-Type: application/json
 ```
 
 | Field         | Required | Description                                                         |
-|:--------------|:---------|:---------------------------------------------------------------------|
+|:--------------|:---------|:--------------------------------------------------------------------|
 | `destination` | yes      | Recipient phone number                                              |
 | `message`     | yes      | Message body                                                        |
 | `application` | yes      | Application name the worker config routes on                        |
