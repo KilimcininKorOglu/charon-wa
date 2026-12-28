@@ -73,22 +73,46 @@ func (h *Hub) Run() {
 			h.mu.Unlock()
 
 		case event := <-h.broadcast:
-			h.mu.RLock()
-			for client := range h.clients {
-				// Filter events by user access
-				if !h.shouldDeliverEvent(client, event) {
-					continue
-				}
-				select {
-				case client.send <- event:
-					// successfully sent to client buffer
-				default:
-					// if buffer is full, consider client problematic and disconnect
-					close(client.send)
-					delete(h.clients, client)
-				}
-			}
-			h.mu.RUnlock()
+			h.dropClients(h.deliver(event))
+		}
+	}
+}
+
+// deliver queues the event for every client that may see it and returns the
+// clients whose send buffer is full. It holds only the read lock, because the
+// access check can query the database.
+func (h *Hub) deliver(event WsEvent) []*Client {
+	h.mu.RLock()
+	defer h.mu.RUnlock()
+
+	var stalled []*Client
+	for client := range h.clients {
+		if !h.shouldDeliverEvent(client, event) {
+			continue
+		}
+		select {
+		case client.send <- event:
+		default:
+			stalled = append(stalled, client)
+		}
+	}
+	return stalled
+}
+
+// dropClients disconnects clients that stopped reading. Removing a client and
+// closing its channel need the write lock, because BroadcastToInstance iterates
+// the set and sends on the channels under the read lock.
+func (h *Hub) dropClients(stalled []*Client) {
+	if len(stalled) == 0 {
+		return
+	}
+
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for _, client := range stalled {
+		if h.clients[client] {
+			delete(h.clients, client)
+			close(client.send)
 		}
 	}
 }
