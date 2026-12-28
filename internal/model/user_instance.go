@@ -65,7 +65,7 @@ func GetUserInstances(userID int64) ([]string, error) {
 		instanceIDs = append(instanceIDs, instanceID)
 	}
 
-	return instanceIDs, nil
+	return instanceIDs, rows.Err()
 }
 
 // GetInstanceUsers retrieves all users who have access to an instance
@@ -94,7 +94,7 @@ func GetInstanceUsers(instanceID string) ([]UserInstance, error) {
 		userInstances = append(userInstances, ui)
 	}
 
-	return userInstances, nil
+	return userInstances, rows.Err()
 }
 
 // CheckUserInstancePermission checks if a user has permission for an instance
@@ -192,7 +192,7 @@ func GetUserInstanceCircles(userID int64) ([]string, error) {
 		circles = append(circles, circle)
 	}
 
-	return circles, nil
+	return circles, rows.Err()
 }
 
 // CountUserInstances returns the number of instances a user owns

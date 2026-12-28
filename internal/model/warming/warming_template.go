@@ -135,7 +135,7 @@ func GetAllWarmingTemplates(category string, userID int64, isAdmin bool) ([]Warm
 		templates = append(templates, template)
 	}
 
-	return templates, nil
+	return templates, rows.Err()
 }
 
 // GetWarmingTemplateByID retrieves single template by ID

@@ -137,7 +137,7 @@ func GetAllWarmingScripts(q, category string, userID int64, isAdmin bool) ([]War
 		scripts = append(scripts, script)
 	}
 
-	return scripts, nil
+	return scripts, rows.Err()
 }
 
 // GetWarmingScriptByID retrieves single script by ID

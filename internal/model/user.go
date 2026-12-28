@@ -372,7 +372,7 @@ func ListUsers() ([]User, error) {
 		users = append(users, user)
 	}
 
-	return users, nil
+	return users, rows.Err()
 }
 
 // SeedAdminUser checks if any admin user exists in the database.
