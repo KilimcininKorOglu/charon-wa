@@ -34,11 +34,19 @@ jobs:
       - name: Lint
         run: make lint
 
+      # The release body is the CHANGELOG section of the tag. git ignores bin/, so
+      # the file does not make the tree dirty for goreleaser.
+      - name: Extract release notes
+        run: |
+          mkdir -p bin
+          sed -n "/^## \[${GITHUB_REF_NAME#v}\]/,/^## \[/{//!p;}" CHANGELOG.md > bin/relnotes.md
+          test -s bin/relnotes.md
+
       # goreleaser-cross is only a Docker image, so goreleaser-action cannot run
       # it. The Makefile pins the image, and Go downloads the go.mod version
       # inside it. Never lower the go.mod floor to match an older image, because
       # that reintroduces the stdlib CVEs the floor pins out.
       - name: Run GoReleaser
-        run: make goreleaser GORELEASER_ARGS="release --clean"
+        run: make goreleaser GORELEASER_ARGS="release --clean --release-notes=bin/relnotes.md"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
