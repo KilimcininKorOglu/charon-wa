@@ -16,51 +16,30 @@ import {
 } from "lucide-react"
 import { PhoneInput } from "../../components/ui/PhoneInput"
 import api from "../../lib/api"
-import { apiFailure, isInvalidPhone } from "../../lib/apiError"
 import { fetchAllInstances } from "../../lib/instances"
 import { formatPhoneDisplay } from "../../lib/phone"
 import type { ApiResponse, Instance, Contact } from "../../lib/types"
+import { useNumberCheck } from "../messages/useNumberCheck"
 import toast from "react-hot-toast"
 
 const limit = 50
 
 function NumberCheck({ instanceId }: { instanceId: string }) {
-  const [checkPhone, setCheckPhone] = useState("")
-  const [checkResult, setCheckResult] = useState<{ isRegistered: boolean; jid: string } | null>(null)
-  const [checking, setChecking] = useState(false)
-  const [checkError, setCheckError] = useState("")
-
-  const handleCheck = async () => {
-    if (!checkPhone || !instanceId) return
-    setChecking(true)
-    setCheckResult(null)
-    setCheckError("")
-    try {
-      const res = await api.post<ApiResponse<{ isRegistered: boolean; jid: string }>>(`/api/check/${instanceId}`, { phone: checkPhone })
-      if (res.data.success && res.data.data) setCheckResult(res.data.data)
-      else toast.error(res.data.message)
-    } catch (err) {
-      // A rejected number is a field-level problem, so it is shown inline.
-      const failure = apiFailure(err, "Check failed")
-      if (isInvalidPhone(failure)) setCheckError(failure.message)
-      else toast.error(failure.message)
-    } finally { setChecking(false) }
-  }
+  const { phone, changePhone, result, checking, error, check } = useNumberCheck(instanceId)
 
   return (
     <Card className="mb-4">
       <div className="flex gap-2 items-end">
         <div className="flex-1">
           <label className="text-[10px] text-cyber-green-dim uppercase tracking-wider block mb-1.5"><CheckCircle size={10} className="inline mr-1" /> Number Check</label>
-          <PhoneInput size="sm" value={checkPhone} error={checkError}
-            onChange={(value) => { setCheckPhone(value); setCheckError("") }} />
+          <PhoneInput size="sm" value={phone} error={error} onChange={changePhone} />
         </div>
-        <Button size="sm" onClick={handleCheck} loading={checking} disabled={!checkPhone || !instanceId}>Check</Button>
+        <Button size="sm" onClick={check} loading={checking} disabled={!phone || !instanceId}>Check</Button>
       </div>
-      {checkResult && (
+      {result && (
         <div className="mt-2">
-          <Badge variant={checkResult.isRegistered ? "success" : "danger"}>{checkResult.isRegistered ? "Registered" : "Not Found"}</Badge>
-          {checkResult.isRegistered && <span className="text-[10px] text-cyber-green-muted ml-2">{checkResult.jid}</span>}
+          <Badge variant={result.isRegistered ? "success" : "danger"}>{result.isRegistered ? "Registered" : "Not Found"}</Badge>
+          {result.isRegistered && <span className="text-[10px] text-cyber-green-muted ml-2">{result.jid}</span>}
         </div>
       )}
     </Card>
