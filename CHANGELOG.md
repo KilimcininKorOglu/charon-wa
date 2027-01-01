@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- In an auto-reply room, the live event of a person's message did not reach the owner of the room or a client of `/api/listen/:instanceId`
 - A warming room could show any AI provider, such as `openai`, while its messages went to Google Gemini. The API now refuses another provider, stored rooms show `gemini`, and the web UI has no field for it. Charon warns at the start about an unsupported `AI_DEFAULT_PROVIDER`
 - `typingDurationSec` of a script line had no effect. It is now the shortest time of the typing indicator, up to 30 seconds. `CHARON_TYPING_DELAY_MIN` and `CHARON_TYPING_DELAY_MAX` still replace it
 - An open WebSocket kept receiving events after its login had expired, also past the limit of 30 days. It now closes within a minute
