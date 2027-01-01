@@ -17,6 +17,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- The outbox worker sent a file to a group without its text
 - The pause button of a warming room had no effect
 - The Warming page could not save an edited script line
 - The Blast page could not save any edit of a worker config and could not create one for all applications

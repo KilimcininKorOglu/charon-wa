@@ -62,6 +62,26 @@ func deliverFile(t *testing.T, config WorkerConfig, client *CharonClient) (int, 
 	return status, reason
 }
 
+// Both media endpoints of the API read the text of the message from "caption".
+func TestFileIsSentWithItsText(t *testing.T) {
+	for messageType, path := range map[string]string{
+		"direct": "/api/send/of-7/media-url",
+		"group":  "/api/send-group/of-7/media-url",
+	} {
+		client, sends := recordSends(t)
+		if status, reason := deliverFile(t, WorkerConfig{MessageType: messageType, AllowMedia: true}, client); status != 1 {
+			t.Errorf("%s: status %d with error %q, want 1", messageType, status, reason)
+		}
+		if len(*sends) != 1 {
+			t.Fatalf("%s: %d sends, want 1", messageType, len(*sends))
+		}
+		got := (*sends)[0]
+		if got.path != path || got.body["caption"] != "invoice text" || got.body["mediaUrl"] != "https://example.com/invoice.pdf" {
+			t.Errorf("%s: sent %v, want the file and its caption to %s", messageType, got, path)
+		}
+	}
+}
+
 // A message whose file may not be sent fails with a reason. Its text must not
 // go out alone, because the sender would see "sent".
 func TestFileIsNeverDroppedSilently(t *testing.T) {

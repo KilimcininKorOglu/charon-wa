@@ -278,6 +278,6 @@ func (c *CharonClient) SendGroupMediaURL(ctx context.Context, instanceID, groupI
 	return c.postJSON(ctx, path, map[string]string{
 		"groupJid": groupID,
 		"mediaUrl": mediaURL,
-		"message":  caption,
+		"caption":  caption,
 	})
 }
