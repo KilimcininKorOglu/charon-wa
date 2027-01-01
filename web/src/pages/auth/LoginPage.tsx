@@ -3,6 +3,7 @@ import { useNavigate } from "react-router-dom"
 import { useAuthStore } from "../../stores/authStore"
 import { Button } from "../../components/ui/Button"
 import { Input } from "../../components/ui/Input"
+import { apiFailure } from "../../lib/apiError"
 import toast from "react-hot-toast"
 
 export function LoginPage() {
@@ -20,7 +21,7 @@ export function LoginPage() {
       toast.success("Access granted")
       navigate("/")
     } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Login failed")
+      toast.error(apiFailure(err, "Login failed").message)
     } finally {
       setLoading(false)
     }

@@ -10,6 +10,8 @@
 - A WhatsApp customer could write lines that the AI auto-reply read as earlier bot messages or as service instructions; each message now reaches Gemini as a separate turn of its real sender
 - The warming log list without a room filter showed log entries without an owner from the rooms of other users
 - `/api/listen/:instanceId` lost the user ID, sent admins the system events of every instance and sent other users none of their own; it now sends the events of the requested instance only
+- Reloading a page of the web UI sent a signed-in user to the login page
+- A failed login reloaded the login page and removed the error message
 
 ## [1.4.0] - 2026-12-28
 

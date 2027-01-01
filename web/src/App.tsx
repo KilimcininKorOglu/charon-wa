@@ -30,13 +30,15 @@ function GuestRoute({ children }: { children: React.ReactNode }) {
 }
 
 export default function App() {
-  const { isAuthenticated, fetchProfile } = useAuthStore()
+  const { sessionChecked, fetchProfile } = useAuthStore()
 
+  // The page cannot read the HttpOnly session cookie, so it asks the server.
   useEffect(() => {
-    if (isAuthenticated) {
-      fetchProfile()
-    }
-  }, [isAuthenticated, fetchProfile])
+    fetchProfile()
+  }, [fetchProfile])
+
+  // The routes would send a signed-in user to the login page before the answer.
+  if (!sessionChecked) return null
 
   return (
     <BrowserRouter>

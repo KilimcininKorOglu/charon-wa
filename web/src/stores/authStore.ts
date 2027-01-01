@@ -6,7 +6,8 @@ import { globalWs } from "../lib/ws"
 interface AuthState {
   user: User | null
   isAuthenticated: boolean
-  isLoading: boolean
+  /** False until the first profile request shows whether the session cookie is valid. */
+  sessionChecked: boolean
 
   login: (username: string, password: string) => Promise<void>
   logout: () => Promise<void>
@@ -17,7 +18,7 @@ interface AuthState {
 export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   isAuthenticated: false,
-  isLoading: false,
+  sessionChecked: false,
 
   login: async (username, password) => {
     const res = await api.post<ApiResponse<AuthResponse>>("/login", { username, password })
@@ -40,7 +41,6 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   fetchProfile: async () => {
-    set({ isLoading: true })
     try {
       const res = await api.get<ApiResponse<User>>("/api/me")
       if (res.data.success && res.data.data) {
@@ -49,7 +49,7 @@ export const useAuthStore = create<AuthState>((set) => ({
     } catch {
       set({ user: null, isAuthenticated: false })
     } finally {
-      set({ isLoading: false })
+      set({ sessionChecked: true })
     }
   },
 
