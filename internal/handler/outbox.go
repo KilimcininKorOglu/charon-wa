@@ -1,8 +1,10 @@
 package handler
 
 import (
+	"fmt"
 	"net/http"
 	"strconv"
+	"unicode/utf8"
 
 	"charon/internal/helper"
 	"charon/internal/model"
@@ -24,6 +26,49 @@ type enqueueBatchRequest struct {
 	Messages []enqueueRequest `json:"messages"`
 }
 
+const (
+	// maxOutboxField is the size of destination, application and table_id in the
+	// outbox table, in characters.
+	maxOutboxField = 100
+	// maxOutboxFile limits the URL of a file, whose column has no limit.
+	maxOutboxFile = 8192
+)
+
+// outboxMessage turns one message of a request into a row of the queue. The
+// second result tells the client what is wrong with the message, or is empty. An
+// API key with a fixed application replaces the one of the request.
+func outboxMessage(c echo.Context, req enqueueRequest) (model.OutboxEnqueueRequest, string) {
+	msg := model.OutboxEnqueueRequest{
+		Destination: req.Destination,
+		Message:     req.Message,
+		Application: resolveApplication(c, req.Application),
+		Type:        req.Type,
+		Priority:    req.Priority,
+		TableID:     req.TableID,
+		File:        req.File,
+	}
+	if msg.Destination == "" {
+		return msg, "Destination is required"
+	}
+	if msg.Message == "" {
+		return msg, "Message is required"
+	}
+	for _, field := range []struct {
+		name, value string
+		limit       int
+	}{
+		{"destination", msg.Destination, maxOutboxField},
+		{"application", msg.Application, maxOutboxField},
+		{"table_id", msg.TableID, maxOutboxField},
+		{"file", msg.File, maxOutboxFile},
+	} {
+		if utf8.RuneCountInString(field.value) > field.limit {
+			return msg, fmt.Sprintf("Field '%s' has more than %d characters", field.name, field.limit)
+		}
+	}
+	return msg, ""
+}
+
 // EnqueueOutbox inserts a single message into the outbox queue
 func EnqueueOutbox(c echo.Context) error {
 	claims := getClaims(c)
@@ -36,27 +81,12 @@ func EnqueueOutbox(c echo.Context) error {
 		return ErrorResponse(c, http.StatusBadRequest, "Invalid request body", "BAD_REQUEST", err.Error())
 	}
 
-	if req.Destination == "" {
-		return ErrorResponse(c, http.StatusBadRequest, "Destination is required", "VALIDATION_ERROR", "")
-	}
-	if req.Message == "" {
-		return ErrorResponse(c, http.StatusBadRequest, "Message is required", "VALIDATION_ERROR", "")
+	msg, problem := outboxMessage(c, req)
+	if problem != "" {
+		return ErrorResponse(c, http.StatusBadRequest, problem, "VALIDATION_ERROR", "")
 	}
 
 	maxDaily := helper.GetEnvAsInt("OUTBOX_MAX_DAILY_PER_USER", 10000)
-
-	// If API key has a fixed application, enforce it
-	req.Application = resolveApplication(c, req.Application)
-
-	msg := model.OutboxEnqueueRequest{
-		Destination: req.Destination,
-		Message:     req.Message,
-		Application: req.Application,
-		Type:        req.Type,
-		Priority:    req.Priority,
-		TableID:     req.TableID,
-		File:        req.File,
-	}
 
 	id, err := model.EnqueueOutboxMessageWithLimit(c.Request().Context(), msg, int(claims.UserID), maxDaily)
 	if err != nil {
@@ -94,23 +124,11 @@ func EnqueueOutboxBatch(c echo.Context) error {
 
 	msgs := make([]model.OutboxEnqueueRequest, 0, len(req.Messages))
 	for i, m := range req.Messages {
-		if m.Destination == "" {
-			return ErrorResponse(c, http.StatusBadRequest, "Destination is required for all messages", "VALIDATION_ERROR",
-				"message index "+strconv.Itoa(i)+" has empty destination")
+		msg, problem := outboxMessage(c, m)
+		if problem != "" {
+			return ErrorResponse(c, http.StatusBadRequest, fmt.Sprintf("%s (message index %d)", problem, i), "VALIDATION_ERROR", "")
 		}
-		if m.Message == "" {
-			return ErrorResponse(c, http.StatusBadRequest, "Message is required for all messages", "VALIDATION_ERROR",
-				"message index "+strconv.Itoa(i)+" has empty message")
-		}
-		msgs = append(msgs, model.OutboxEnqueueRequest{
-			Destination: m.Destination,
-			Message:     m.Message,
-			Application: resolveApplication(c, m.Application),
-			Type:        m.Type,
-			Priority:    m.Priority,
-			TableID:     m.TableID,
-			File:        m.File,
-		})
+		msgs = append(msgs, msg)
 	}
 
 	ids, err := model.EnqueueOutboxBatchWithLimit(c.Request().Context(), msgs, int(claims.UserID), maxDaily)

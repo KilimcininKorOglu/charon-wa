@@ -643,7 +643,7 @@ func InitCustomSchema() {
 			sendingDateTime TIMESTAMP WITH TIME ZONE,
 			insertDateTime TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
 			table_id VARCHAR(100),
-			file VARCHAR(255),
+			file TEXT,
 			error_count INTEGER DEFAULT 0,
 			msg_error TEXT
 		);
@@ -668,6 +668,10 @@ func InitCustomSchema() {
 		END $$;
 	`
 	_, _ = db.Exec(addOutboxColumnLogic)
+
+	// Older tables limit the URL of a file to 255 characters, and a signed
+	// download URL is often longer.
+	tryExec(db, `ALTER TABLE outbox ALTER COLUMN file TYPE TEXT`, "Could not expand the file column of outbox", "Outbox file column expanded to TEXT")
 
 	// Ensure claimed_at exists so a reaper can recycle status=3 rows whose worker crashed mid-cycle.
 	_, _ = db.Exec(`ALTER TABLE outbox ADD COLUMN IF NOT EXISTS claimed_at TIMESTAMP WITH TIME ZONE`)

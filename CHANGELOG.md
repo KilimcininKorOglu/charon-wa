@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- The outbox refused a `file` URL of more than 255 characters with 500. It now accepts up to 8192 characters. A field that is too long answers 400 with its name and, in a batch, the index of the message. With a separate outbox database, run `ALTER TABLE outbox ALTER COLUMN file TYPE TEXT;` there
 - A media upload that took longer than 30 seconds was refused with "Field 'to' is required". An upload now has 10 minutes, and an interrupted one answers with its real reason (`UPLOAD_INCOMPLETE`, `UPLOAD_TIMEOUT` or `FILE_TOO_LARGE`)
 - `GET /api/contacts/:instanceId/:jid/mutual-groups` took one second per group, gave no answer for an account in more than 60 groups and refused a second request with 409. It now answers after one request to WhatsApp
 - A stop of the outbox worker or an edit, a pause or a deletion of a worker configuration marked the message that was being sent as failed, although it was delivered. The worker now waits up to 5 minutes for the result. The Compose files give it 330 seconds to stop; with another setup, set the same stop timeout, or that message can be sent twice

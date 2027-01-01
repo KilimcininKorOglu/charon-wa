@@ -235,7 +235,7 @@ A request body can have at most 100 MB. `POST /login` and `POST /logout` have th
 | `OUTBOX_DATABASE_URL` | API, worker | value of `APP_DATABASE_URL`        | Separate PostgreSQL database for the queue  |
 | `OUTBOX_API_BASEURL`  | Worker      | `http://localhost:` and the `PORT` | Address at which the worker reaches the API |
 
-Charon creates its tables only in the application database. Create the `outbox` table yourself in a separate outbox database.
+Charon creates its tables only in the application database. Create the `outbox` table yourself in a separate outbox database. If you created it for version 1.4.0 or earlier, run `ALTER TABLE outbox ALTER COLUMN file TYPE TEXT;` there. Without it, a file URL of more than 255 characters is refused with `500`.
 
 ### Warming and AI
 
@@ -575,7 +575,7 @@ curl -X POST http://localhost:2121/api/outbox/enqueue \
   }'
 ```
 
-The answer is `201` with `data.id_outbox`. A batch has the messages in the list `messages` and returns `data.ids` and `data.count`. When one message of a batch has no destination or no text, none is added. Above the daily limit the answer is `429`.
+The answer is `201` with `data.id_outbox`. A batch has the messages in the list `messages` and returns `data.ids` and `data.count`. `destination`, `application` and `table_id` can have at most 100 characters and `file` 8192. When one message of a batch is not valid, none is added, and the answer `400` names the field and the index of the message, starting at 0. Above the daily limit the answer is `429`.
 
 | Field         | Required | Description                                                                                                                                                                                                                                    |
 |:--------------|:---------|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
