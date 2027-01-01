@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 
+	"charon/internal/helper"
 	"charon/internal/model"
 	"charon/internal/service"
 	"charon/internal/ws"
@@ -222,6 +223,9 @@ func DeleteUser(c echo.Context) error {
 	}
 	if err := service.DestroyAllUserSessions(userID); err != nil {
 		log.Printf("⚠️ Failed to revoke sessions for user %d: %v", userID, err)
+	}
+	if err := helper.DeleteUserUploads(userID); err != nil {
+		log.Printf("⚠️ Failed to delete the avatar of user %d: %v", userID, err)
 	}
 	service.PauseRoomsWithoutAccess()
 

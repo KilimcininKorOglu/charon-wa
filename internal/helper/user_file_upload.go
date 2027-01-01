@@ -156,6 +156,12 @@ func GetUserAvatarPath(userID int64) string {
 	return filepath.Join(userDir, "avatar.webp")
 }
 
+// DeleteUserUploads removes the files of a deleted user. They are public, so they must
+// not stay.
+func DeleteUserUploads(userID int64) error {
+	return os.RemoveAll(GetUserUploadDir(userID))
+}
+
 // GetUserAvatarURL returns the URL for user's avatar
 func GetUserAvatarURL(userID int64) string {
 	return fmt.Sprintf("/uploads/avatars/%d/avatar.webp", userID)
