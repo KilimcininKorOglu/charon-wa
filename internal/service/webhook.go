@@ -28,6 +28,9 @@ var (
 	webhookCache      = make(map[string]*WebhookConfig)
 	webhookCacheMutex sync.RWMutex
 	webhookCacheTTL   = 5 * time.Minute // Cache valid for 5 minutes
+	// webhookChanges counts the invalidations. A config that was read before one of
+	// them is old and must not enter the cache after it.
+	webhookChanges uint64
 )
 
 type WebhookPayload struct {
@@ -38,9 +41,14 @@ type WebhookPayload struct {
 
 // Get webhook config with caching + TTL
 func GetWebhookConfig(instanceID string) (*WebhookConfig, error) {
+	return cachedWebhookConfig(instanceID, model.GetInstanceByInstanceID)
+}
+
+func cachedWebhookConfig(instanceID string, read func(string) (*model.Instance, error)) (*WebhookConfig, error) {
 	// Check cache first
 	webhookCacheMutex.RLock()
 	config, exists := webhookCache[instanceID]
+	changes := webhookChanges
 	webhookCacheMutex.RUnlock()
 
 	// Check if cache is still valid (not expired)
@@ -49,7 +57,7 @@ func GetWebhookConfig(instanceID string) (*WebhookConfig, error) {
 	}
 
 	// Cache miss or expired - load from DB
-	inst, err := model.GetInstanceByInstanceID(instanceID)
+	inst, err := read(instanceID)
 	if err != nil {
 		return nil, err
 	}
@@ -63,10 +71,11 @@ func GetWebhookConfig(instanceID string) (*WebhookConfig, error) {
 
 	// Save to cache
 	webhookCacheMutex.Lock()
-	webhookCache[instanceID] = config
-	webhookCacheMutex.Unlock()
-
-	log.Printf("✅ Webhook config cached for instance: %s (expires in %v)", instanceID, webhookCacheTTL)
+	defer webhookCacheMutex.Unlock()
+	if webhookChanges == changes {
+		webhookCache[instanceID] = config
+		log.Printf("✅ Webhook config cached for instance: %s (expires in %v)", instanceID, webhookCacheTTL)
+	}
 	return config, nil
 }
 
@@ -74,6 +83,7 @@ func GetWebhookConfig(instanceID string) (*WebhookConfig, error) {
 func InvalidateWebhookCache(instanceID string) {
 	webhookCacheMutex.Lock()
 	delete(webhookCache, instanceID)
+	webhookChanges++
 	webhookCacheMutex.Unlock()
 	log.Printf("🗑️ Webhook cache invalidated for instance: %s", instanceID)
 }
