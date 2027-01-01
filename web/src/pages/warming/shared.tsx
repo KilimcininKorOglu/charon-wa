@@ -33,7 +33,7 @@ export function SidePanel({ title, onClose, children }: PanelProps) {
       <Card>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-bold text-cyber-green-dim uppercase">{title}</h3>
-          <button onClick={onClose} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer"><X size={14} /></button>
+          <button onClick={onClose} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer" title="Close"><X size={14} /></button>
         </div>
         {children}
       </Card>
@@ -47,7 +47,7 @@ export function CreatePanel({ title, onClose, children }: PanelProps) {
     <Card className="mb-4 border-cyber-green/20">
       <div className="flex items-center justify-between mb-3">
         <h3 className="text-sm font-bold text-cyber-green-dim uppercase">{title}</h3>
-        <button onClick={onClose} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer"><X size={16} /></button>
+        <button onClick={onClose} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer" title="Close"><X size={16} /></button>
       </div>
       <div className="space-y-3">{children}</div>
     </Card>

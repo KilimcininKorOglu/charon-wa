@@ -283,7 +283,7 @@ export function ProfilePage() {
             <p className="text-xs text-cyber-green-dim uppercase mb-1.5">Your new API key (shown once):</p>
             <div className="flex items-center gap-2">
               <code className="flex-1 text-xs text-cyber-green font-mono bg-bg-input px-2 py-1.5 border border-border select-all break-all">{generatedKey}</code>
-              <button onClick={() => copyToClipboard(generatedKey)} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer shrink-0"><Copy size={14} /></button>
+              <button onClick={() => copyToClipboard(generatedKey)} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer shrink-0" title="Copy the key"><Copy size={14} /></button>
             </div>
             <button onClick={() => setGeneratedKey("")} className="text-[10px] text-cyber-green-muted hover:text-cyber-green mt-2 cursor-pointer">Dismiss</button>
           </div>
@@ -294,7 +294,7 @@ export function ProfilePage() {
           <div className="mb-4 p-3 border border-border space-y-3">
             <div className="flex items-center justify-between">
               <p className="text-xs text-cyber-green-dim uppercase font-bold">New API Key</p>
-              <button onClick={() => setShowCreateKey(false)} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer"><X size={14} /></button>
+              <button onClick={() => setShowCreateKey(false)} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer" title="Close"><X size={14} /></button>
             </div>
             <Input label="Name" value={newKeyName} onChange={(e) => setNewKeyName(e.target.value)} placeholder="e.g. Marketing CRM" />
             <Input label="Application (optional)" value={newKeyApp} onChange={(e) => setNewKeyApp(e.target.value)} placeholder="Lock to specific application" />

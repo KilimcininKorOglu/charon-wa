@@ -72,7 +72,7 @@ function CurrentRecipient({ recipient, onClear }: { recipient: Recipient; onClea
           <p className="text-xs text-cyber-green font-bold">{recipient.name || recipient.address}</p>
           <p className="text-[10px] text-cyber-green-muted">{recipient.isGroup ? "Group" : "Contact"}</p>
         </div>
-        <button onClick={onClear} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer"><X size={12} /></button>
+        <button onClick={onClear} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer" title="Clear the recipient"><X size={12} /></button>
       </div>
     </Card>
   )
@@ -142,7 +142,7 @@ function CheckTab({ numberCheck, onSelect }: { numberCheck: NumberCheck; onSelec
     <div className="space-y-2 p-1">
       <div className="flex gap-1.5 items-start">
         <PhoneInput size="sm" className="flex-1 min-w-0" value={phone} error={error} onChange={changePhone} />
-        <Button size="sm" onClick={check} loading={checking} disabled={!phone}><CheckCircle size={12} /></Button>
+        <Button size="sm" onClick={check} loading={checking} disabled={!phone} title="Check the number"><CheckCircle size={12} /></Button>
       </div>
       {result && (
         <Card className={`p-2 ${result.isRegistered ? "border-cyber-green/30" : "border-cyber-danger/30"}`}>

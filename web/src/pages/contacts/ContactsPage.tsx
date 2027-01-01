@@ -90,8 +90,8 @@ function ContactList({ instanceId, loading, contacts, total, page, selected, onP
         <div className="flex items-center justify-between mt-3">
           <span className="text-xs text-cyber-green-muted">Page {page} of {totalPages} ({total} contacts)</span>
           <div className="flex gap-1">
-            <Button variant="ghost" size="sm" onClick={() => onPage(page - 1)} disabled={page <= 1}><ChevronLeft size={14} /></Button>
-            <Button variant="ghost" size="sm" onClick={() => onPage(page + 1)} disabled={page >= totalPages}><ChevronRight size={14} /></Button>
+            <Button variant="ghost" size="sm" onClick={() => onPage(page - 1)} disabled={page <= 1} title="Previous page"><ChevronLeft size={14} /></Button>
+            <Button variant="ghost" size="sm" onClick={() => onPage(page + 1)} disabled={page >= totalPages} title="Next page"><ChevronRight size={14} /></Button>
           </div>
         </div>
       )}
@@ -105,7 +105,7 @@ function ContactDetail({ contact, mutualGroups, onClose }: { contact: Contact; m
       <Card>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-bold text-cyber-green-dim uppercase">Contact Detail</h3>
-          <button onClick={onClose} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer"><X size={14} /></button>
+          <button onClick={onClose} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer" title="Close"><X size={14} /></button>
         </div>
         <div className="space-y-2 text-xs">
           <div><span className="text-cyber-green-muted">Name: </span><span className="text-cyber-green">{contact.name || "--"}</span></div>

@@ -178,6 +178,7 @@ export function FilesPage() {
                               target="_blank"
                               rel="noopener noreferrer"
                               className="text-cyber-green-muted hover:text-cyber-green p-1"
+                              title="Open in a new tab"
                             >
                               <ExternalLink size={13} />
                             </a>
@@ -186,6 +187,7 @@ export function FilesPage() {
                             <button
                               onClick={() => handleDelete(entry)}
                               className="text-cyber-danger/50 hover:text-cyber-danger p-1 cursor-pointer"
+                              title="Delete"
                             >
                               <Trash2 size={13} />
                             </button>

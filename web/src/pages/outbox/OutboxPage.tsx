@@ -78,7 +78,7 @@ function MessageDetail({ message, onClose }: { message: OutboxMessage; onClose: 
       <Card>
         <div className="flex items-center justify-between mb-4">
           <h3 className="text-sm font-bold text-cyber-green-dim uppercase">Message #{message.id_outbox}</h3>
-          <button onClick={onClose} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer"><X size={14} /></button>
+          <button onClick={onClose} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer" title="Close"><X size={14} /></button>
         </div>
         <div className="space-y-3 text-xs">
           <div>
@@ -227,11 +227,11 @@ export function OutboxPage() {
         {/* Pagination */}
         {totalPages > 1 && (
           <div className="flex items-center justify-center gap-3 mt-4">
-            <Button variant="ghost" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1}>
+            <Button variant="ghost" size="sm" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1} title="Previous page">
               <ChevronLeft size={14} />
             </Button>
             <span className="text-xs text-cyber-green-muted">Page {page} / {totalPages}</span>
-            <Button variant="ghost" size="sm" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>
+            <Button variant="ghost" size="sm" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages} title="Next page">
               <ChevronRight size={14} />
             </Button>
           </div>

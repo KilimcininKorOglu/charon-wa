@@ -67,7 +67,7 @@ function MediaForm({ open, onClose, sender, recipient, ready, onSent }: SendProp
     <Card className="mb-2 border-cyber-green/20">
       <div className="flex items-center justify-between mb-2">
         <h4 className="text-xs text-cyber-green-dim uppercase font-bold flex items-center gap-1"><Image size={12} /> Send Media</h4>
-        <button onClick={onClose} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer"><X size={14} /></button>
+        <button onClick={onClose} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer" title="Close"><X size={14} /></button>
       </div>
       <div className="space-y-2">
         <div className="flex gap-2">
@@ -174,7 +174,7 @@ export function ChatPane({ sender, senderReady, recipient, messages, openChat, o
 
       {/* Input bar */}
       <div className="flex gap-2">
-        <Button variant="ghost" size="md" onClick={() => setShowMediaForm(!showMediaForm)} disabled={!ready}>
+        <Button variant="ghost" size="md" onClick={() => setShowMediaForm(!showMediaForm)} disabled={!ready} title="Attach a file">
           <Paperclip size={16} />
         </Button>
         <input value={message} onChange={(e) => setMessage(e.target.value)}
@@ -182,7 +182,7 @@ export function ChatPane({ sender, senderReady, recipient, messages, openChat, o
           placeholder={inputPlaceholder(sender, senderReady, !!address)}
           disabled={!ready}
           className="flex-1 bg-bg-input border border-border text-cyber-green placeholder-cyber-green-muted/50 px-3 py-2 text-sm font-mono focus:outline-none focus:border-cyber-green/50 transition-all" />
-        <Button onClick={handleSend} loading={sending} disabled={!ready || !message.trim()}>
+        <Button onClick={handleSend} loading={sending} disabled={!ready || !message.trim()} title="Send the message">
           <Send size={16} />
         </Button>
       </div>

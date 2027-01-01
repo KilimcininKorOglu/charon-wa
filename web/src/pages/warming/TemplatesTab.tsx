@@ -33,8 +33,8 @@ function TemplateCard({ template, templates }: { template: WarmingTemplate; temp
           <p className="text-xs text-cyber-green-muted mt-0.5"><Badge variant="muted">{template.category}</Badge></p>
         </div>
         <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
-          <Button variant="outline" size="sm" onClick={() => selectTemplate(template)}><Edit3 size={13} /></Button>
-          <Button variant="danger" size="sm" onClick={() => deleteTemplate(template.id)}><Trash2 size={13} /></Button>
+          <Button variant="outline" size="sm" onClick={() => selectTemplate(template)} title="Edit"><Edit3 size={13} /></Button>
+          <Button variant="danger" size="sm" onClick={() => deleteTemplate(template.id)} title="Delete"><Trash2 size={13} /></Button>
         </div>
       </Card>
     </div>

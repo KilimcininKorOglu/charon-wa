@@ -14,8 +14,8 @@ function LineEdit({ line, editor }: LineProps) {
     <>
       <input value={editor.editContent} onChange={(e) => editor.setEditContent(e.target.value)}
         className="flex-1 bg-bg-input border border-cyber-green/30 text-cyber-green px-2 py-0.5 text-xs font-mono" autoFocus />
-      <button onClick={() => editor.saveLine(line)} className="text-cyber-green cursor-pointer"><Check size={12} /></button>
-      <button onClick={editor.cancelEdit} className="text-cyber-green-muted cursor-pointer"><X size={12} /></button>
+      <button onClick={() => editor.saveLine(line)} className="text-cyber-green cursor-pointer" title="Save"><Check size={12} /></button>
+      <button onClick={editor.cancelEdit} className="text-cyber-green-muted cursor-pointer" title="Cancel"><X size={12} /></button>
     </>
   )
 }
@@ -25,10 +25,10 @@ function LineView({ line, index, editor }: LineProps & { index: number }) {
     <>
       <span className="flex-1 text-cyber-green truncate">{line.messageContent}</span>
       <div className="hidden group-hover:flex items-center gap-0.5">
-        <button onClick={() => editor.reorderLine(line.id, "up")} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer" disabled={index === 0}><ArrowUp size={11} /></button>
-        <button onClick={() => editor.reorderLine(line.id, "down")} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer" disabled={index === editor.lines.length - 1}><ArrowDown size={11} /></button>
-        <button onClick={() => editor.startEdit(line)} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer"><Edit3 size={11} /></button>
-        <button onClick={() => editor.deleteLine(line.id)} className="text-cyber-danger/50 hover:text-cyber-danger cursor-pointer"><Trash2 size={11} /></button>
+        <button onClick={() => editor.reorderLine(line.id, "up")} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer" disabled={index === 0} title="Move up"><ArrowUp size={11} /></button>
+        <button onClick={() => editor.reorderLine(line.id, "down")} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer" disabled={index === editor.lines.length - 1} title="Move down"><ArrowDown size={11} /></button>
+        <button onClick={() => editor.startEdit(line)} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer" title="Edit"><Edit3 size={11} /></button>
+        <button onClick={() => editor.deleteLine(line.id)} className="text-cyber-danger/50 hover:text-cyber-danger cursor-pointer" title="Delete"><Trash2 size={11} /></button>
       </div>
     </>
   )
@@ -63,7 +63,7 @@ export function ScriptLinesEditor({ editor }: { editor: ScriptLines }) {
         <input value={newLine.messageContent} onChange={(e) => setNewLine({ ...newLine, messageContent: e.target.value })}
           placeholder="Message content..." className="flex-1 bg-bg-input border border-border text-cyber-green px-2 py-1.5 text-xs font-mono focus:outline-none focus:border-cyber-green/50"
           onKeyDown={(e) => { if (e.key === "Enter") addLine() }} />
-        <Button size="sm" onClick={addLine} disabled={!newLine.messageContent || editor.loading}><Plus size={12} /></Button>
+        <Button size="sm" onClick={addLine} disabled={!newLine.messageContent || editor.loading} title="Add the line"><Plus size={12} /></Button>
       </div>
 
       {/* The lines come from a template of the script's category */}

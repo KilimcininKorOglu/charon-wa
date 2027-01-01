@@ -159,7 +159,7 @@ export function BlastPage() {
         <Card className="mb-6 border-cyber-green/20">
           <div className="flex items-center justify-between mb-4">
             <h3 className="text-sm font-bold text-cyber-green-dim uppercase">Create Worker Config</h3>
-            <button onClick={() => setShowCreate(false)} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer">
+            <button onClick={() => setShowCreate(false)} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer" title="Close">
               <X size={16} />
             </button>
           </div>
@@ -253,7 +253,7 @@ export function BlastPage() {
                 <Button variant="outline" size="sm" onClick={() => handleToggle(config)}>
                   {config.enabled ? <><ToggleRight size={13} className="mr-1" /> Disable</> : <><ToggleLeft size={13} className="mr-1" /> Enable</>}
                 </Button>
-                <Button variant="danger" size="sm" onClick={() => handleDelete(config.id)}>
+                <Button variant="danger" size="sm" onClick={() => handleDelete(config.id)} title="Delete">
                   <Trash2 size={13} />
                 </Button>
               </div>
@@ -269,7 +269,7 @@ export function BlastPage() {
           <Card>
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-bold text-cyber-green-dim uppercase">Edit Config</h3>
-              <button onClick={() => setSelectedConfig(null)} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer"><X size={14} /></button>
+              <button onClick={() => setSelectedConfig(null)} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer" title="Close"><X size={14} /></button>
             </div>
             <div className="space-y-3">
               <Input label="Worker Name" value={editForm.worker_name} onChange={(e) => setEditForm({ ...editForm, worker_name: e.target.value })} />

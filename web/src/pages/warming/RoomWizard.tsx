@@ -157,7 +157,7 @@ export function RoomWizard({ rooms, instances, scripts }: { rooms: Rooms; instan
     <Card className="mb-6 border-cyber-green/20">
       <div className="flex items-center justify-between mb-4">
         <h3 className="text-sm font-bold text-cyber-green-dim uppercase">Create Room — Step {wizardStep}/3</h3>
-        <button onClick={rooms.closeWizard} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer"><X size={16} /></button>
+        <button onClick={rooms.closeWizard} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer" title="Close"><X size={16} /></button>
       </div>
       {wizardStep === 1 && <TypeStep {...fields} instances={instances} onNext={() => setWizardStep(2)} />}
       {wizardStep === 2 && <ConfigStep {...fields} instances={instances} scripts={scripts} onBack={() => setWizardStep(1)} onNext={() => setWizardStep(3)} />}

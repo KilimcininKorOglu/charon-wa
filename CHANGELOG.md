@@ -46,6 +46,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- Each button that shows only an icon has a name for screen readers, which also appears under the mouse pointer
 - Two requests for the QR code of one instance at the same moment start one pairing. The second one gets `409`
 - An uploaded file with a percent sign in its name opens. Before, the server answered `500`
 - The Messages, Contacts and Warming pages show the list of the selected account, contact or script. Before, a slow answer for an earlier choice could replace it

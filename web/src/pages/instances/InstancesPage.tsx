@@ -200,7 +200,7 @@ export function InstancesPage() {
           <Card className="mb-6 border-cyber-green/20">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-bold text-cyber-green-dim uppercase">Create Instance</h3>
-              <button onClick={() => setShowCreate(false)} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer"><X size={16} /></button>
+              <button onClick={() => setShowCreate(false)} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer" title="Close"><X size={16} /></button>
             </div>
             <div className="flex gap-3">
               <Input placeholder="Circle (e.g. default)" value={circle} onChange={(e) => setCircle(e.target.value)} className="flex-1" />
@@ -213,7 +213,7 @@ export function InstancesPage() {
           <Card className="mb-6 border-cyber-green/30 shadow-[0_0_20px_rgba(0,255,65,0.1)]">
             <div className="flex items-center justify-between mb-3">
               <h3 className="text-sm font-bold text-cyber-green uppercase">Scan QR — {qrData.instanceId}</h3>
-              <button onClick={() => { api.delete(`/api/qr-cancel/${qrData.instanceId}`).catch(() => {}); setQrData(null); setScanningId(null) }} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer"><X size={16} /></button>
+              <button onClick={() => { api.delete(`/api/qr-cancel/${qrData.instanceId}`).catch(() => {}); setQrData(null); setScanningId(null) }} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer" title="Close"><X size={16} /></button>
             </div>
             <div className="flex justify-center p-4">
               <div className="bg-white p-3 rounded">
@@ -257,11 +257,11 @@ export function InstancesPage() {
                     </Button>
                   )}
                   {inst.isConnected && (
-                    <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); handleLogout(inst.instanceId) }}>
+                    <Button variant="ghost" size="sm" onClick={(e) => { e.stopPropagation(); handleLogout(inst.instanceId) }} title="Log out">
                       <WifiOff size={13} />
                     </Button>
                   )}
-                  <Button variant="danger" size="sm" onClick={(e) => { e.stopPropagation(); handleDelete(inst.instanceId) }}>
+                  <Button variant="danger" size="sm" onClick={(e) => { e.stopPropagation(); handleDelete(inst.instanceId) }} title="Delete">
                     <Trash2 size={13} />
                   </Button>
                 </div>
@@ -277,7 +277,7 @@ export function InstancesPage() {
           <Card>
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-bold text-cyber-green-dim uppercase">Instance Detail</h3>
-              <button onClick={() => setSelected(null)} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer"><X size={14} /></button>
+              <button onClick={() => setSelected(null)} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer" title="Close"><X size={14} /></button>
             </div>
 
             {/* ID & Status */}

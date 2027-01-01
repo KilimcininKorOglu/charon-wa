@@ -31,7 +31,7 @@ export function ApiKeyList({ keys, error, onRetry, onDelete }: ApiKeyListProps) 
               {k.last_used_at && ` | Last used: ${new Date(k.last_used_at).toLocaleDateString()}`}
             </p>
           </div>
-          <Button variant="danger" size="sm" onClick={() => onDelete(k.id)}>
+          <Button variant="danger" size="sm" onClick={() => onDelete(k.id)} title="Delete">
             <Trash2 size={12} />
           </Button>
         </div>

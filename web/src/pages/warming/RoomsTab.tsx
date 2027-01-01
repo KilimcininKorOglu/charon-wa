@@ -36,12 +36,12 @@ function RoomCard({ room, rooms, onShowLogs }: RoomListProps & { room: WarmingRo
           </p>
         </div>
         <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
-          {room.status !== "ACTIVE" && <Button variant="outline" size="sm" onClick={() => updateRoomStatus(room.id, "ACTIVE")}><Play size={13} /></Button>}
-          {room.status === "ACTIVE" && <Button variant="outline" size="sm" onClick={() => updateRoomStatus(room.id, "PAUSED")}><Pause size={13} /></Button>}
-          <Button variant="ghost" size="sm" onClick={() => updateRoomStatus(room.id, "STOPPED")}><Square size={13} /></Button>
-          <Button variant="ghost" size="sm" onClick={() => restartRoom(room.id)}><RotateCcw size={13} /></Button>
-          <Button variant="ghost" size="sm" onClick={() => onShowLogs(room.id)}><FileText size={13} /></Button>
-          <Button variant="danger" size="sm" onClick={() => deleteRoom(room.id)}><Trash2 size={13} /></Button>
+          {room.status !== "ACTIVE" && <Button variant="outline" size="sm" onClick={() => updateRoomStatus(room.id, "ACTIVE")} title="Start"><Play size={13} /></Button>}
+          {room.status === "ACTIVE" && <Button variant="outline" size="sm" onClick={() => updateRoomStatus(room.id, "PAUSED")} title="Pause"><Pause size={13} /></Button>}
+          <Button variant="ghost" size="sm" onClick={() => updateRoomStatus(room.id, "STOPPED")} title="Stop"><Square size={13} /></Button>
+          <Button variant="ghost" size="sm" onClick={() => restartRoom(room.id)} title="Restart"><RotateCcw size={13} /></Button>
+          <Button variant="ghost" size="sm" onClick={() => onShowLogs(room.id)} title="Show the logs"><FileText size={13} /></Button>
+          <Button variant="danger" size="sm" onClick={() => deleteRoom(room.id)} title="Delete"><Trash2 size={13} /></Button>
         </div>
       </Card>
     </div>

@@ -200,7 +200,7 @@ export function AdminUsersPage() {
                         >
                           {user.is_active ? <ShieldOff size={13} /> : <Shield size={13} />}
                         </Button>
-                        <Button variant="danger" size="sm" onClick={() => handleDelete(user.id)}>
+                        <Button variant="danger" size="sm" onClick={() => handleDelete(user.id)} title="Delete">
                           <Trash2 size={13} />
                         </Button>
                       </div>
@@ -219,10 +219,10 @@ export function AdminUsersPage() {
               Page {page} of {totalPages}
             </span>
             <div className="flex gap-1">
-              <Button variant="ghost" size="sm" onClick={() => setPage(page - 1)} disabled={page <= 1}>
+              <Button variant="ghost" size="sm" onClick={() => setPage(page - 1)} disabled={page <= 1} title="Previous page">
                 <ChevronLeft size={14} />
               </Button>
-              <Button variant="ghost" size="sm" onClick={() => setPage(page + 1)} disabled={page >= totalPages}>
+              <Button variant="ghost" size="sm" onClick={() => setPage(page + 1)} disabled={page >= totalPages} title="Next page">
                 <ChevronRight size={14} />
               </Button>
             </div>
@@ -236,7 +236,7 @@ export function AdminUsersPage() {
           <Card>
             <div className="flex items-center justify-between mb-4">
               <h3 className="text-sm font-bold text-cyber-green-dim uppercase">User Detail</h3>
-              <button onClick={() => setSelectedUser(null)} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer">
+              <button onClick={() => setSelectedUser(null)} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer" title="Close">
                 <X size={14} />
               </button>
             </div>
@@ -285,7 +285,7 @@ export function AdminUsersPage() {
                   placeholder="Instance ID"
                   className="flex-1 bg-bg-input border border-border text-cyber-green px-2 py-1.5 text-xs font-mono focus:outline-none focus:border-cyber-green/50"
                 />
-                <Button size="sm" onClick={handleAssignInstance} disabled={!assignInstanceId}>
+                <Button size="sm" onClick={handleAssignInstance} disabled={!assignInstanceId} title="Assign the instance">
                   <Link2 size={12} />
                 </Button>
               </div>
@@ -300,6 +300,7 @@ export function AdminUsersPage() {
                       <button
                         onClick={() => handleRevokeInstance(inst.instanceId)}
                         className="text-cyber-danger/50 hover:text-cyber-danger cursor-pointer shrink-0 ml-2"
+                        title="Remove the access"
                       >
                         <Unlink size={12} />
                       </button>
