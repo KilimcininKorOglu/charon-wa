@@ -67,8 +67,11 @@ func TestFailedAIReplyIsInTheLogOfTheRoom(t *testing.T) {
 	}
 }
 
-// A message that never reached the person is no part of the conversation.
-func TestAIDoesNotReadFailedMessages(t *testing.T) {
+// The AI gets the conversation with the person of the room. A message that never
+// reached them is no part of it, and neither are the messages of a person whose
+// number the room had before.
+func TestAIReadsOnlyTheConversationWithThePerson(t *testing.T) {
+	const earlier = "919000000001"
 	var body string
 	useAI(t, "test-key", func(w http.ResponseWriter, r *http.Request) {
 		data, err := io.ReadAll(r.Body)
@@ -82,10 +85,15 @@ func TestAIDoesNotReadFailedMessages(t *testing.T) {
 		}
 	})
 	room := activeRoom(t)
-	for _, entry := range []struct{ text, status, sender string }{
-		{"first question", "SUCCESS", "human"}, {"undelivered answer", "FAILED", "bot"}, {"second question", "SUCCESS", "human"},
+	for _, entry := range []struct{ from, to, text, status, sender string }{
+		{earlier, "of-7", "earlier person asks", "SUCCESS", "human"},
+		{"of-7", earlier, "earlier person is answered", "SUCCESS", "bot"},
+		{roomSender, "of-7", "first question", "SUCCESS", "human"},
+		{"of-7", roomSender, "first answer", "SUCCESS", "bot"},
+		{"of-7", roomSender, "undelivered answer", "FAILED", "bot"},
+		{roomSender, "of-7", "second question", "SUCCESS", "human"},
 	} {
-		if err := warmingModel.CreateWarmingLog(room.ID, 0, "a", "b", entry.text, entry.status, "", entry.sender, 7); err != nil {
+		if err := warmingModel.CreateWarmingLog(room.ID, 0, entry.from, entry.to, entry.text, entry.status, "", entry.sender, 7); err != nil {
 			t.Fatal(err)
 		}
 	}
@@ -93,7 +101,11 @@ func TestAIDoesNotReadFailedMessages(t *testing.T) {
 	if _, err := getAIReply(room); err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(body, "first question") || !strings.Contains(body, "second question") || strings.Contains(body, "undelivered") {
-		t.Errorf("conversation for the AI: %s", body)
+	for text, want := range map[string]bool{
+		"first question": true, "first answer": true, "second question": true, "undelivered": false, "earlier person": false,
+	} {
+		if strings.Contains(body, text) != want {
+			t.Errorf("the AI got %q = %v, want %v: %s", text, !want, want, body)
+		}
 	}
 }

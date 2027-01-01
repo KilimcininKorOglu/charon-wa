@@ -20,20 +20,23 @@ type ConversationHistory struct {
 	CreatedAt time.Time
 }
 
-// GetConversationHistory retrieves last N messages for a room. A failed message
-// is no part of it, because the person never received it.
-func GetConversationHistory(roomID uuid.UUID, limit int) ([]ai.ConversationMessage, error) {
+// GetConversationHistory retrieves the last N messages between the room and the
+// contact. The number of a room can change, and the next person must not get answers
+// from the messages of the one before. A failed message is no part of the history,
+// because the person never received it.
+func GetConversationHistory(roomID uuid.UUID, contact string, limit int) ([]ai.ConversationMessage, error) {
 	query := `
 		SELECT sender_type, message_content, executed_at 
 		FROM warming_logs 
 		WHERE room_id = $1 
-		AND sender_type IN ('human', 'bot')
+		AND ((sender_type = 'human' AND sender_instance_id = $2)
+		  OR (sender_type = 'bot' AND receiver_instance_id = $2))
 		AND status = 'SUCCESS'
-		ORDER BY executed_at DESC 
-		LIMIT $2
+		ORDER BY executed_at DESC
+		LIMIT $3
 	`
 
-	rows, err := database.AppDB.Query(query, roomID, limit)
+	rows, err := database.AppDB.Query(query, roomID, contact, limit)
 	if err != nil {
 		return nil, fmt.Errorf("failed to query conversation history: %w", err)
 	}

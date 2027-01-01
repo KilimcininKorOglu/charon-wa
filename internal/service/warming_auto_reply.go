@@ -251,7 +251,7 @@ func fallbackReply(room *warmingModel.WarmingRoom) (string, int64, error) {
 
 func getAIReply(room *warmingModel.WarmingRoom) (string, error) {
 	// Get conversation history
-	history, err := warmingModel.GetConversationHistory(room.ID, config.AIConversationHistoryLimit)
+	history, err := warmingModel.GetConversationHistory(room.ID, room.WhitelistedNumber.String, config.AIConversationHistoryLimit)
 	if err != nil {
 		return "", fmt.Errorf("failed to get conversation history: %w", err)
 	}
