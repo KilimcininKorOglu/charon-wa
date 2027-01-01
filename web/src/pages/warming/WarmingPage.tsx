@@ -38,6 +38,12 @@ const defaultRoom: CreateWarmingRoomRequest = {
   aiMaxTokens: 150, fallbackToScript: true,
 }
 
+// A template is a list of lines. The example shows the required fields.
+const defaultTemplate = {
+  name: "", category: "casual",
+  structure: JSON.stringify([{ actorRole: "ACTOR_A", messageType: "GREETING", messageOptions: ["Hello"] }], null, 2),
+}
+
 export function WarmingPage() {
   const [tab, setTab] = useState<Tab>("rooms")
 
@@ -73,7 +79,7 @@ export function WarmingPage() {
   const [templates, setTemplates] = useState<WarmingTemplate[]>([])
   const [templatesLoading, setTemplatesLoading] = useState(false)
   const [showCreateTemplate, setShowCreateTemplate] = useState(false)
-  const [newTemplate, setNewTemplate] = useState({ name: "", category: "casual", structure: "{}" })
+  const [newTemplate, setNewTemplate] = useState(defaultTemplate)
   const [selectedTemplate, setSelectedTemplate] = useState<WarmingTemplate | null>(null)
   const [editTemplate, setEditTemplate] = useState({ name: "", category: "", structure: "{}" })
   const [savingTemplate, setSavingTemplate] = useState(false)
@@ -282,8 +288,8 @@ export function WarmingPage() {
       let structure = {}
       try { structure = JSON.parse(newTemplate.structure) } catch { toast.error("Invalid JSON"); return }
       await api.post("/api/warming/templates", { ...newTemplate, structure })
-      toast.success("Created"); setShowCreateTemplate(false); setNewTemplate({ name: "", category: "casual", structure: "{}" }); fetchTemplates()
-    } catch { toast.error("Failed") }
+      toast.success("Created"); setShowCreateTemplate(false); setNewTemplate(defaultTemplate); fetchTemplates()
+    } catch (err) { toast.error(apiFailure(err, "Failed to create the template").message) }
   }
   const deleteTemplate = async (id: number) => {
     if (!confirm("Delete template?")) return
@@ -697,7 +703,7 @@ export function WarmingPage() {
                 <div>
                   <label className="text-xs text-cyber-green-dim uppercase tracking-wider block mb-1.5">Structure (JSON)</label>
                   <textarea value={newTemplate.structure} onChange={(e) => setNewTemplate({ ...newTemplate, structure: e.target.value })}
-                    className="w-full bg-bg-input border border-border text-cyber-green px-3 py-2 text-xs font-mono focus:outline-none focus:border-cyber-green/50 h-24 resize-y" />
+                    className="w-full bg-bg-input border border-border text-cyber-green px-3 py-2 text-xs font-mono focus:outline-none focus:border-cyber-green/50 h-48 resize-y" />
                 </div>
                 <Button onClick={createTemplate} disabled={!newTemplate.name}>Create</Button>
               </div>

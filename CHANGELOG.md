@@ -24,6 +24,7 @@
 
 ### Fixed
 - No instance could be linked, because WhatsApp refused the outdated client version of the whatsmeow library ("Client outdated"). The library is now at the version of 22 December 2026. It adds tables and columns to the WhatsApp database at the first start
+- The default text of a new warming template was refused. The form now starts with a valid example and shows the reason of a refusal
 - The Warming page could not add a script line after another line was deleted
 - After a logout, the web UI kept trying to open its event connection in the background
 - The site address and a reload of the Dashboard showed the JSON of the health check and not the web UI
