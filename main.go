@@ -631,13 +631,15 @@ func rateLimitClient(c echo.Context) (string, error) {
 	return helper.ClientNetwork(c.RealIP()), nil
 }
 
-// setupRateLimiter installs the global rate limiter.
+// setupRateLimiter installs the global rate limiter. The outbox worker sends the messages
+// of all users from one address and limits each user itself, so it is not counted here.
 func setupRateLimiter(e *echo.Echo) {
 	rateLimit := rate.Limit(helper.GetEnvAsPositiveInt("RATE_LIMIT_PER_SECOND", 10))
 	rateBurst := helper.GetEnvAsPositiveInt("RATE_LIMIT_BURST", 10)
 	rateWindow := helper.GetEnvAsInt("RATE_LIMIT_WINDOW_MINUTES", 3)
 
 	e.Use(middleware.RateLimiterWithConfig(middleware.RateLimiterConfig{
+		Skipper: customMiddleware.IsOutboxWorker,
 		Store: middleware.NewRateLimiterMemoryStoreWithConfig(
 			middleware.RateLimiterMemoryStoreConfig{
 				Rate:      rateLimit,

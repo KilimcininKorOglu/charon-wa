@@ -37,6 +37,7 @@ func APIKeyAuthMiddleware() echo.MiddlewareFunc {
 func serveWithAPIKey(c echo.Context, apiKey string, next echo.HandlerFunc) error {
 	key, err := model.ValidateAPIKey(c.Request().Context(), apiKey)
 	if errors.Is(err, model.ErrInvalidAPIKey) {
+		rememberWorkerKey(c, apiKey, false)
 		return c.JSON(http.StatusUnauthorized, map[string]any{
 			"success": false,
 			"message": "Invalid or disabled API key",
@@ -51,6 +52,8 @@ func serveWithAPIKey(c echo.Context, apiKey string, next echo.HandlerFunc) error
 			"error":   map[string]string{"code": "AUTH_UNAVAILABLE"},
 		})
 	}
+
+	rememberWorkerKey(c, apiKey, key.Role == "admin")
 
 	// Update last used timestamp (async, don't block)
 	go model.UpdateAPIKeyLastUsed(context.Background(), key.ID)

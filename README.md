@@ -224,7 +224,7 @@ The old names `PHONE_COUNTRY_CODE` and `ALLOW_9_DIGIT_PHONE_NUMBER` still work b
 | `MAX_AVATAR_SIZE_MB`        | `1`     | Largest avatar or logo upload                          |
 | `ALLOWED_AVATAR_TYPES`      | all     | Allowed avatar and logo types: `jpg,jpeg,png,webp,ico` |
 
-A request body can have at most 1 MB, a batch of outbox messages 10 MB and a file upload 100 MB. The server answers a larger one with `413`. `POST /login` and `POST /logout` each have a limit of 5 requests per minute for each address. All rate limits count the addresses of one IPv6 `/64` network as one address.
+A request body can have at most 1 MB, a batch of outbox messages 10 MB and a file upload 100 MB. The server answers a larger one with `413`. `POST /login` and `POST /logout` each have a limit of 5 requests per minute for each address. All rate limits count the addresses of one IPv6 `/64` network as one address. The outbox worker has no such limit. It sends at most 10 messages per second for each user, so one user cannot delay the others.
 
 `UPLOAD_DIR` (default `./uploads`) is the directory of the avatars and logos. When you change it, move the existing files to the new directory once.
 

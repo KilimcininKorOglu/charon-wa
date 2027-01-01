@@ -13,6 +13,10 @@ import (
 	"slices"
 	"sync"
 	"time"
+
+	"charon/internal/helper"
+
+	"golang.org/x/time/rate"
 )
 
 // sharedHTTPClient reads from the API. Both clients use the default transport,
@@ -55,6 +59,8 @@ type CharonClient struct {
 	BaseURL string
 	APIKey  string
 
+	turns sync.Map // user ID -> *rate.Limiter
+
 	// Caching instances to reduce API load
 	mu                sync.RWMutex
 	allInstancesCache []instanceEntry
@@ -79,6 +85,17 @@ func NewCharonClient(baseURL, apiKey string) *CharonClient {
 
 func (c *CharonClient) setAuthHeader(req *http.Request) {
 	req.Header.Set("X-API-Key", c.APIKey)
+	req.Header.Set(helper.OutboxWorkerHeader, "1")
+}
+
+// sendsPerSecond limits the sends of one user. All workers of the user share it, so many
+// worker configs do not take the API away from the other users.
+const sendsPerSecond = 10
+
+// waitTurn waits until the user may send the next message.
+func (c *CharonClient) waitTurn(userID int) error {
+	limiter, _ := c.turns.LoadOrStore(userID, rate.NewLimiter(sendsPerSecond, 1))
+	return limiter.(*rate.Limiter).Wait(context.Background()) // a claimed message is sent also after Stop
 }
 
 // do sends req with the given client and returns the response. Every outbound

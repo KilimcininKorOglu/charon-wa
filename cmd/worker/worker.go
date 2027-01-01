@@ -280,6 +280,10 @@ func (w *WorkerInstance) ownerInstances() ([]InstanceInfo, error) {
 // pickInstance returns the next usable instance by round-robin. Its error is
 // always temporary: the API comes back, or an instance connects.
 func (w *WorkerInstance) pickInstance() (InstanceInfo, error) {
+	// The turn comes first, because the list of a minute ago can be old.
+	if err := w.client.waitTurn(w.config.UserID); err != nil {
+		return InstanceInfo{}, err
+	}
 	instances, err := w.ownerInstances()
 	if err != nil {
 		return InstanceInfo{}, fmt.Errorf("error fetching instances: %w", err)
