@@ -204,7 +204,7 @@ Use `sslmode=require` in the database URLs in production.
 | `SKIP_WHATSAPP_REGISTRATION_CHECK`     | `false` | Do not check that a number is on WhatsApp before sending                                         |
 | `PHONE_DEFAULT_REGION`                 | --      | Country of numbers without a country code, for example `TR`. See [Phone Numbers](#phone-numbers) |
 
-Without the two typing delays, the delay depends on the length of the message and lasts 3 to 30 seconds. The outbox worker waits at most 30 seconds for the API, so set both values when you use the worker. `.env.example` sets them to 1 and 3.
+Without the two typing delays, the delay depends on the length of the message and lasts 3 to 30 seconds. The outbox worker waits up to 5 minutes for the API to send a message. `.env.example` sets the delays to 1 and 3.
 
 The old names `PHONE_COUNTRY_CODE` and `ALLOW_9_DIGIT_PHONE_NUMBER` still work but are deprecated.
 
