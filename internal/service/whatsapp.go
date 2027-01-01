@@ -420,7 +420,7 @@ func handleMessageEvent(instanceID string, v *events.Message) {
 
 	messageText := extractMessageText(v)
 
-	if time.Since(v.Info.Timestamp) <= autoReplyMaxAge {
+	if time.Since(v.Info.Timestamp) <= autoReplyMaxAge && isDirectChat(v.Info.Chat) && hasContent(v.Message) {
 		senderNumber := resolveSenderNumber(instanceID, v)
 		if err := HandleIncomingMessage(instanceID, senderNumber, messageText, v.Info.Chat, v.Info.ID, v.Info.Sender.String()); err != nil {
 			log.Printf("[HUMAN_VS_BOT] Error handling incoming message: %v", err)

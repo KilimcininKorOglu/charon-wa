@@ -8,6 +8,7 @@ import (
 	"log"
 	// The random numbers only vary the reply delay and protect nothing.
 	"math/rand" // nosemgrep: go.lang.security.audit.crypto.math_random.math-random-used
+	"slices"
 	"sync"
 	"time"
 
@@ -18,6 +19,7 @@ import (
 	"charon/internal/ws"
 
 	"github.com/google/uuid"
+	"go.mau.fi/whatsmeow/proto/waE2E"
 	"go.mau.fi/whatsmeow/types"
 )
 
@@ -42,6 +44,40 @@ func PauseRoomsWithoutAccess() {
 	if paused > 0 {
 		log.Printf("Paused %d warming room(s) whose owner may not use the WhatsApp account", paused)
 	}
+}
+
+// isDirectChat reports whether the chat is with one person. Groups, status posts,
+// broadcast lists and channels are not addressed to the account alone.
+func isDirectChat(chat types.JID) bool {
+	switch chat.Server {
+	case types.DefaultUserServer, types.HiddenUserServer, types.HostedServer, types.HostedLIDServer:
+		return true
+	}
+	return false
+}
+
+// hasContent reports whether a person wrote or sent something in the message.
+// WhatsApp uses the same message type for reactions, votes, edits, deletions and
+// its own control data, and none of them asks for an answer.
+func hasContent(m *waE2E.Message) bool {
+	return slices.Contains([]bool{
+		m.GetConversation() != "",
+		m.GetExtendedTextMessage() != nil,
+		m.GetImageMessage() != nil,
+		m.GetVideoMessage() != nil,
+		m.GetPtvMessage() != nil,
+		m.GetAudioMessage() != nil,
+		m.GetDocumentMessage() != nil,
+		m.GetStickerMessage() != nil,
+		m.GetContactMessage() != nil,
+		m.GetContactsArrayMessage() != nil,
+		m.GetLocationMessage() != nil,
+		m.GetLiveLocationMessage() != nil,
+		m.GetButtonsResponseMessage() != nil,
+		m.GetListResponseMessage() != nil,
+		m.GetTemplateButtonReplyMessage() != nil,
+		m.GetInteractiveResponseMessage() != nil,
+	}, true)
 }
 
 func HandleIncomingMessage(instanceID, sender, messageText string, chatJID types.JID, messageID, senderID string) error {
