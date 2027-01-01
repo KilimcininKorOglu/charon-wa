@@ -1005,7 +1005,7 @@ Monitors QR code generation, login/logout events, connection status changes, and
 ws://{host}:{port}/api/listen/{instanceId}
 ```
 
-Cookie-based auth (same as the global endpoint). Only streams messages for the specified instance, after the access check passes.
+Cookie-based auth (same as the global endpoint). Only streams the incoming messages and the system events of the specified instance, after the access check passes. Use `/ws` for the events of every instance.
 
 **Event payload:**
 

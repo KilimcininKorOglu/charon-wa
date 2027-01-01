@@ -5,8 +5,19 @@ import (
 	"charon/internal/ws"
 	"log"
 
+	"github.com/gorilla/websocket"
 	"github.com/labstack/echo/v4"
 )
+
+// newListenClient creates a hub client that carries the identity of the caller
+// and receives the events of one instance.
+func newListenClient(c echo.Context, hub *ws.Hub, conn *websocket.Conn, instanceID string) *ws.Client {
+	userID, _ := c.Get("user_id").(int64)
+	role, _ := c.Get("role").(string)
+	client := ws.NewClient(hub, conn, int(userID), role == "admin")
+	client.InstanceID = instanceID
+	return client
+}
 
 // GET /listen/:instanceId - WebSocket endpoint to listen for incoming messages
 func ListenMessages(hub *ws.Hub) echo.HandlerFunc {
@@ -42,12 +53,7 @@ func ListenMessages(hub *ws.Hub) echo.HandlerFunc {
 			return ErrorResponse(c, 500, "Failed to upgrade WebSocket", "UPGRADE_FAILED", err.Error())
 		}
 
-		// Create client and register
-		userID, _ := c.Get("user_id").(int)
-		role, _ := c.Get("role").(string)
-		client := ws.NewClient(hub, conn, userID, role == "admin")
-		client.InstanceID = instanceID
-
+		client := newListenClient(c, hub, conn, instanceID)
 		hub.Register(client)
 
 		log.Printf("Client connected to listen instance: %s", instanceID)

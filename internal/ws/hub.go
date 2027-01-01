@@ -155,8 +155,12 @@ func SetInstanceAccessChecker(checker InstanceAccessChecker) {
 }
 
 // shouldDeliverEvent determines if a client should receive this event.
-// Admins receive everything. Non-admin users only get events for their instances.
+// A client that listens to one instance only gets the events of that instance.
+// Otherwise admins receive everything, and other users get events for their instances.
 func (h *Hub) shouldDeliverEvent(client *Client, event WsEvent) bool {
+	if client.InstanceID != "" && client.InstanceID != event.InstanceID {
+		return false
+	}
 	if client.IsAdmin {
 		return true
 	}

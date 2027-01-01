@@ -3,6 +3,7 @@ package ws
 import (
 	"io"
 	"log"
+	"slices"
 	"sync"
 	"testing"
 	"time"
@@ -32,7 +33,7 @@ func TestSlowClientIsDroppedDuringInstanceBroadcast(t *testing.T) {
 	// Nobody drains the send buffers, so publishing past their capacity makes
 	// the hub drop every client.
 	for range cap(clients[0].send) + 1 {
-		hub.Publish(WsEvent{Event: EventInstanceStatusChanged})
+		hub.Publish(WsEvent{Event: EventInstanceStatusChanged, InstanceID: "instance-a"})
 	}
 
 	deadline := time.Now().Add(10 * time.Second)
@@ -48,6 +49,54 @@ func TestSlowClientIsDroppedDuringInstanceBroadcast(t *testing.T) {
 		if !isClosedAfterDrain(client.send) {
 			t.Fatalf("send channel of dropped client %d is still open", i)
 		}
+	}
+}
+
+// A client that listens to one instance receives the events of that instance
+// only, also when its user may see more. Access is still checked per user.
+func TestListenClientReceivesOnlyEventsOfItsInstance(t *testing.T) {
+	previous := instanceAccessChecker
+	t.Cleanup(func() { instanceAccessChecker = previous })
+	// User 7 may see both instances, and user 8 none.
+	SetInstanceAccessChecker(func(userID int, _ string) bool { return userID == 7 })
+
+	events := []WsEvent{
+		{Event: "a", InstanceID: "instance-a"},
+		{Event: "b", InstanceID: "instance-b"},
+		{Event: "global"},
+	}
+	cases := map[string]struct {
+		userID     int
+		isAdmin    bool
+		instanceID string
+		want       []string
+	}{
+		"admin listening to a":              {1, true, "instance-a", []string{"a"}},
+		"user listening to a":               {7, false, "instance-a", []string{"a"}},
+		"user who lost access to a":         {8, false, "instance-a", nil},
+		"admin on the global socket":        {1, true, "", []string{"a", "b", "global"}},
+		"user on the global socket":         {7, false, "", []string{"a", "b", "global"}},
+		"user without instances, on global": {8, false, "", []string{"global"}},
+	}
+	for name, tc := range cases {
+		t.Run(name, func(t *testing.T) {
+			hub := NewHub()
+			client := NewClient(hub, nil, tc.userID, tc.isAdmin)
+			client.InstanceID = tc.instanceID
+			hub.clients[client] = true
+
+			for _, event := range events {
+				hub.deliver(event)
+			}
+			close(client.send)
+			var got []string
+			for event := range client.send {
+				got = append(got, event.Event)
+			}
+			if !slices.Equal(got, tc.want) {
+				t.Errorf("received %q, want %q", got, tc.want)
+			}
+		})
 	}
 }
 
