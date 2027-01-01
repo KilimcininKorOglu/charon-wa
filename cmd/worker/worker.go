@@ -137,13 +137,43 @@ func applicationNames(setting string) []string {
 // write never uses the worker's own context, so a stopped worker still stores it.
 const outcomeTimeout = 5 * time.Second
 
+// outcomeRetryPause is the wait between two attempts to store an outcome.
+var outcomeRetryPause = 5 * time.Second
+
+// outcomeStopLimit is how long a stopped worker still tries. Together with a send of 5
+// minutes it has to fit into the stop_grace_period of the container.
+const outcomeStopLimit = 15 * time.Second
+
+// storeOutcome repeats the write of an outcome until the database takes it. Only the
+// memory of the worker holds the outcome, and without it the reaper returns the message
+// to the queue, so it would be sent a second time. The worker claims nothing meanwhile.
+func (w *WorkerInstance) storeOutcome(id int64, write func(context.Context) error) {
+	var giveUp time.Time
+	for {
+		ctx, cancel := context.WithTimeout(context.Background(), outcomeTimeout)
+		err := write(ctx)
+		cancel()
+		if err == nil {
+			return
+		}
+		w.logf("CRITICAL: Failed to store the result of ID %d: %v", id, err)
+		if errors.Is(err, errOutboxRowGone) {
+			return
+		}
+		if w.ctx.Err() != nil && giveUp.IsZero() {
+			giveUp = time.Now().Add(outcomeStopLimit)
+		}
+		if !giveUp.IsZero() && time.Now().After(giveUp) {
+			w.logf("CRITICAL: The worker stops without the result of ID %d, so the message can be sent again", id)
+			return
+		}
+		time.Sleep(outcomeRetryPause)
+	}
+}
+
 // markFailed marks a message failed for good and fires the webhook.
 func (w *WorkerInstance) markFailed(msg *OutboxMessage, errMsg string) {
-	ctx, cancel := context.WithTimeout(context.Background(), outcomeTimeout)
-	defer cancel()
-	if err := UpdateOutboxFailed(ctx, msg.ID, errMsg); err != nil {
-		w.logf("CRITICAL: Failed to update status to failed for ID %d: %v", msg.ID, err)
-	}
+	w.storeOutcome(msg.ID, func(ctx context.Context) error { return UpdateOutboxFailed(ctx, msg.ID, errMsg) })
 	go w.sendWebhook(msg, 2, "failed", "", errMsg)
 }
 
@@ -306,11 +336,7 @@ func (w *WorkerInstance) recordSuccess(msg *OutboxMessage, instance InstanceInfo
 	w.waitReason = ""
 	w.logf("Success! Sent ID %d via instance %s (%s)", msg.ID, instance.InstanceID, instance.PhoneNumber)
 
-	dbCtx, dbCancel := context.WithTimeout(context.Background(), outcomeTimeout)
-	if err := UpdateOutboxSuccess(dbCtx, msg.ID, instance.PhoneNumber); err != nil {
-		w.logf("CRITICAL: Failed to update status to success for ID %d: %v", msg.ID, err)
-	}
-	dbCancel()
+	w.storeOutcome(msg.ID, func(ctx context.Context) error { return UpdateOutboxSuccess(ctx, msg.ID, instance.PhoneNumber) })
 
 	go w.sendWebhook(msg, 1, "success", instance.PhoneNumber, "")
 

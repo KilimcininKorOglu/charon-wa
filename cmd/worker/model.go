@@ -3,7 +3,7 @@ package main
 import (
 	"context"
 	"database/sql"
-	"fmt"
+	"errors"
 	"log"
 	"time"
 
@@ -212,9 +212,20 @@ func UpdateOutboxSuccess(ctx context.Context, id int64, fromNumber string) error
 	if err != nil {
 		return err
 	}
-	rows, _ := res.RowsAffected()
+	return requireRow(res)
+}
+
+// errOutboxRowGone reports that the message no longer exists in the outbox.
+var errOutboxRowGone = errors.New("the message is no longer in the outbox")
+
+// requireRow returns errOutboxRowGone when a write changed no message.
+func requireRow(res sql.Result) error {
+	rows, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
 	if rows == 0 {
-		return fmt.Errorf("no rows affected for id %d", id)
+		return errOutboxRowGone
 	}
 	return nil
 }
@@ -253,11 +264,7 @@ func UpdateOutboxFailed(ctx context.Context, id int64, errorMsg string) error {
 	if err != nil {
 		return err
 	}
-	rows, _ := res.RowsAffected()
-	if rows == 0 {
-		return fmt.Errorf("no rows affected for id %d", id)
-	}
-	return nil
+	return requireRow(res)
 }
 
 func LogWorkerEvent(workerID int, workerName, level, message string) {

@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- The outbox worker sent a message a second time when the database did not answer while it stored the result. It now repeats the write until the database answers and sends nothing else meanwhile
 - Each message in an auto-reply room held back all other incoming messages of the account for some seconds, because the read receipt waits before it is sent
 - A line break in the name of a warming room, a worker config or a WhatsApp contact could write a false line into the server log
 - A quotation mark in the address or the `X-Request-ID` of a request broke its entry in the access log, and a client could write a false `remote_ip` into it. Every entry is now valid JSON
