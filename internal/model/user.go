@@ -127,7 +127,7 @@ func GetUserByUsername(username string) (*User, error) {
 	query := `
 		SELECT id, username, email, password_hash, full_name, avatar_url,
 			auth_provider, oauth_provider_id, role, is_active, email_verified,
-			created_at, updated_at, last_login_at
+			created_at, updated_at, last_login_at, phone_default_region
 		FROM users
 		WHERE username = $1
 	`
@@ -148,6 +148,7 @@ func GetUserByUsername(username string) (*User, error) {
 		&user.CreatedAt,
 		&user.UpdatedAt,
 		&user.LastLoginAt,
+		&user.PhoneDefaultRegion,
 	)
 
 	if err == sql.ErrNoRows {

@@ -62,7 +62,7 @@ func GetAllUsers(params ListUsersParams) (*PaginatedUsers, error) {
 	dataQuery := `
 		SELECT id, username, email, password_hash, full_name, avatar_url,
 			auth_provider, oauth_provider_id, role, is_active, email_verified,
-			created_at, updated_at, last_login_at
+			created_at, updated_at, last_login_at, phone_default_region
 		FROM users WHERE 1=1
 	`
 
@@ -113,7 +113,7 @@ func GetAllUsers(params ListUsersParams) (*PaginatedUsers, error) {
 		err := rows.Scan(
 			&u.ID, &u.Username, &u.Email, &u.PasswordHash, &u.FullName, &u.AvatarURL,
 			&u.AuthProvider, &u.OAuthProviderID, &u.Role, &u.IsActive, &u.EmailVerified,
-			&u.CreatedAt, &u.UpdatedAt, &u.LastLoginAt,
+			&u.CreatedAt, &u.UpdatedAt, &u.LastLoginAt, &u.PhoneDefaultRegion,
 		)
 		if err != nil {
 			return nil, err
