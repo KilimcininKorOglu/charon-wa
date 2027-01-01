@@ -3,8 +3,10 @@ package ai
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"log"
+	"net/http"
 	"strings"
 	"time"
 
@@ -120,12 +122,29 @@ func extractReply(result *genai.GenerateContentResponse) (string, error) {
 	return strings.TrimSpace(responseText), nil
 }
 
+var errNoAPIKey = errors.New("gemini API key not configured")
+
+// FailureReason explains a failed reply to the owner of a room. The text of the
+// error stays in the server log, because it can hold internal details.
+func FailureReason(err error) string {
+	if errors.Is(err, errNoAPIKey) {
+		return "AI reply failed: GEMINI_API_KEY is not set on the server"
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return "AI reply failed: Gemini did not answer in time"
+	}
+	if refusal, ok := errors.AsType[genai.APIError](err); ok {
+		return fmt.Sprintf("AI reply failed: Gemini answered with error %d %s", refusal.Code, http.StatusText(refusal.Code))
+	}
+	return "AI reply failed"
+}
+
 // GenerateReply generates an AI response using Gemini (Official SDK). An empty
 // model selects GEMINI_DEFAULT_MODEL.
 func GenerateReply(model, systemPrompt string, conversationHistory []ConversationMessage, temperature float64, maxTokens int) (string, error) {
 	// Validate API key
 	if config.GeminiAPIKey == "" {
-		return "", fmt.Errorf("gemini API key not configured")
+		return "", errNoAPIKey
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), geminiRequestTimeout)

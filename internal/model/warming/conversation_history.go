@@ -20,13 +20,15 @@ type ConversationHistory struct {
 	CreatedAt time.Time
 }
 
-// GetConversationHistory retrieves last N messages for a room
+// GetConversationHistory retrieves last N messages for a room. A failed message
+// is no part of it, because the person never received it.
 func GetConversationHistory(roomID uuid.UUID, limit int) ([]ai.ConversationMessage, error) {
 	query := `
 		SELECT sender_type, message_content, executed_at 
 		FROM warming_logs 
 		WHERE room_id = $1 
 		AND sender_type IN ('human', 'bot')
+		AND status = 'SUCCESS'
 		ORDER BY executed_at DESC 
 		LIMIT $2
 	`

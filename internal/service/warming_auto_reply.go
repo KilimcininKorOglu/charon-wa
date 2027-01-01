@@ -151,7 +151,7 @@ func processAutoReply(room *warmingModel.WarmingRoom, instanceID, sender string)
 		return
 	}
 
-	reply, lineID, err := chooseReply(room)
+	reply, lineID, err := chooseReply(room, instanceID, sender)
 	if err != nil {
 		log.Printf("[HUMAN_VS_BOT] No reply: %v", err)
 		return
@@ -169,8 +169,9 @@ func processAutoReply(room *warmingModel.WarmingRoom, instanceID, sender string)
 }
 
 // chooseReply returns the answer of the AI or of the script. The line ID is 0 for
-// an answer of the AI, because it comes from no script line.
-func chooseReply(room *warmingModel.WarmingRoom) (string, int64, error) {
+// an answer of the AI, because it comes from no script line. A failure of the AI
+// goes into the log of the room, because its owner cannot read the server log.
+func chooseReply(room *warmingModel.WarmingRoom, instanceID, sender string) (string, int64, error) {
 	if !room.AIEnabled || !config.AIEnabled {
 		return getScriptReply(room)
 	}
@@ -179,6 +180,9 @@ func chooseReply(room *warmingModel.WarmingRoom) (string, int64, error) {
 	if err == nil {
 		return reply, 0, nil
 	}
+	reason := ai.FailureReason(err)
+	logWarming(room.ID, 0, instanceID, sender, "", "FAILED", reason, room.CreatedBy.Int64)
+	publishHumanVsBotEvent(room, instanceID, sender, "", "FAILED", reason, "BOT")
 	if !room.FallbackToScript {
 		return "", 0, err
 	}

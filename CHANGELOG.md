@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- When the AI of a warming room fails, for example because of a wrong model or a used quota, the warming log now shows a failed entry with the reason. Before, only the server log had it. The AI also no longer reads messages that were never delivered as part of the conversation
 - Invalid values for a warming room or template, such as an account that is offline or a wrong phone number, answered 500 without the reason. They now answer 400 with the reason, or 404 for an account that does not exist
 - An auto-reply that was waiting for its delay or for the AI was still sent after its warming room was paused, stopped, deleted or set to dry-run, and could set a paused room to finished
 - The outbox refused a `file` URL of more than 255 characters with 500. It now accepts up to 8192 characters. A field that is too long answers 400 with its name and, in a batch, the index of the message. With a separate outbox database, run `ALTER TABLE outbox ALTER COLUMN file TYPE TEXT;` there
