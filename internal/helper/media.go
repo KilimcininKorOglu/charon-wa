@@ -41,23 +41,47 @@ func DetectMediaType(filename string) string {
 }
 
 // DetectMediaTypeFromBytes returns the high-level media category inferred from
-// content sniffing (http.DetectContentType over the first 512 bytes). Callers
-// should use this as the authoritative category instead of the client-supplied
-// filename extension.
+// the content. Callers should use this as the authoritative category instead of
+// the client-supplied filename extension. An image that WhatsApp does not show,
+// such as a BMP file, is a document.
 func DetectMediaTypeFromBytes(data []byte) string {
-	sniffed := http.DetectContentType(data)
-	switch {
-	case sniffed == "application/ogg", isMP3Frame(data), isM4A(data):
-		return "audio" // http.DetectContentType does not report these as audio
-	case strings.HasPrefix(sniffed, "image/"):
-		return "image"
-	case strings.HasPrefix(sniffed, "video/"):
-		return "video"
-	case strings.HasPrefix(sniffed, "audio/"):
-		return "audio"
+	mimeType := contentMimeType(data)
+	category, _, _ := strings.Cut(mimeType, "/")
+	switch category {
+	case "image":
+		if _, ok := shownImages[mimeType]; !ok {
+			return "document"
+		}
+		return category
+	case "video", "audio":
+		return category
 	default:
 		return "document"
 	}
+}
+
+// shownImages holds the formats that go out as an image.
+var shownImages = map[string]struct{}{"image/jpeg": {}, "image/png": {}, "image/gif": {}, "image/webp": {}}
+
+// contentMimeType reads the MIME type from the content. It knows the formats that
+// http.DetectContentType does not report or calls by another name.
+func contentMimeType(data []byte) string {
+	sniffed, _, _ := strings.Cut(http.DetectContentType(data), ";")
+	switch {
+	case isMP3Frame(data):
+		return "audio/mpeg"
+	case isM4A(data):
+		return "audio/mp4"
+	case len(data) >= 12 && string(data[4:12]) == "ftypqt  ":
+		return "video/quicktime"
+	case sniffed == "application/ogg":
+		return oggOpus
+	case sniffed == "video/avi":
+		return "video/x-msvideo"
+	case sniffed == "video/webm" && bytes.Contains(data[:min(len(data), 64)], []byte("matroska")):
+		return "video/x-matroska"
+	}
+	return sniffed
 }
 
 // isMP3Frame reports whether the data starts with the header of an MPEG Layer III
@@ -75,26 +99,27 @@ func isM4A(data []byte) bool {
 	return len(data) >= 11 && string(data[4:11]) == "ftypM4A"
 }
 
-// audioMimeTypes maps an audio extension to its MIME type. WhatsApp plays an OGG
-// file only when it holds Opus.
-var audioMimeTypes = map[string]string{
+// oggOpus names the codec, because WhatsApp plays an OGG file only when it holds Opus.
+const oggOpus = "audio/ogg; codecs=opus"
+
+// mimeTypes maps an extension to its MIME type.
+var mimeTypes = map[string]string{
 	".mp3":  "audio/mpeg",
 	".m4a":  "audio/mp4",
-	".ogg":  "audio/ogg; codecs=opus",
-	".opus": "audio/ogg; codecs=opus",
-}
-
-// imageMimeTypes maps an image extension to its MIME type.
-var imageMimeTypes = map[string]string{
+	".ogg":  oggOpus,
+	".opus": oggOpus,
 	".jpg":  "image/jpeg",
 	".jpeg": "image/jpeg",
 	".png":  "image/png",
 	".gif":  "image/gif",
 	".webp": "image/webp",
-}
-
-// documentMimeTypes maps a document extension to its MIME type.
-var documentMimeTypes = map[string]string{
+	".bmp":  "image/bmp",
+	".ico":  "image/x-icon",
+	".mp4":  "video/mp4",
+	".mov":  "video/quicktime",
+	".avi":  "video/x-msvideo",
+	".mkv":  "video/x-matroska",
+	".webm": "video/webm",
 	".pdf":  "application/pdf",
 	".doc":  "application/msword",
 	".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
@@ -107,35 +132,33 @@ var documentMimeTypes = map[string]string{
 	".zip":  "application/zip",
 }
 
-// lookupMimeType returns the mapped MIME type, or fallback for an unknown
-// extension.
-func lookupMimeType(table map[string]string, ext, fallback string) string {
-	if mime, ok := table[ext]; ok {
-		return mime
+// defaultMimeTypes holds the type of a file whose content and name say nothing.
+var defaultMimeTypes = map[string]string{"image": "image/jpeg", "video": "video/mp4", "audio": "audio/mpeg"}
+
+// GetMimeType returns the MIME type of a file that is sent as the media type. The
+// content decides for an image, a video or an audio file. The name decides for a
+// document, because the content of an Office file looks like a ZIP file.
+func GetMimeType(mediaType, filename string, data []byte) string {
+	byContent, byName := contentMimeType(data), mimeTypes[strings.ToLower(filepath.Ext(filename))]
+	fallback, isMedia := defaultMimeTypes[mediaType]
+	if isMedia {
+		for _, candidate := range []string{byContent, byName} {
+			if strings.HasPrefix(candidate, mediaType+"/") {
+				return candidate
+			}
+		}
+		return fallback
 	}
-	return fallback
+	if category, _, _ := strings.Cut(byContent, "/"); byName == "" && defaultMimeTypes[category] != "" {
+		return byContent
+	}
+	return cmp.Or(byName, "application/octet-stream")
 }
 
-// GetMimeType returns MIME type based on media type
-func GetMimeType(mediaType, filename string) string {
-	ext := strings.ToLower(filepath.Ext(filename))
-
-	switch mediaType {
-	case "image":
-		return lookupMimeType(imageMimeTypes, ext, "image/jpeg")
-	case "video":
-		return "video/mp4"
-	case "audio":
-		return lookupMimeType(audioMimeTypes, ext, "audio/mpeg")
-	default: // document
-		return lookupMimeType(documentMimeTypes, ext, "application/octet-stream")
-	}
-}
-
-// CreateMediaMessage creates WhatsApp media message based on type
-func CreateMediaMessage(uploaded whatsmeow.UploadResponse, caption, filename, mediaType string) *waE2E.Message {
+// createMediaMessage creates WhatsApp media message based on type
+func createMediaMessage(uploaded whatsmeow.UploadResponse, data []byte, caption, filename, mediaType string) *waE2E.Message {
 	msg := &waE2E.Message{}
-	mimeType := GetMimeType(mediaType, filename)
+	mimeType := GetMimeType(mediaType, filename, data)
 
 	switch mediaType {
 	case "image":
@@ -189,8 +212,8 @@ func CreateMediaMessage(uploaded whatsmeow.UploadResponse, caption, filename, me
 
 // CreateMediaMessages returns the messages that carry a file and its text.
 // WhatsApp has no caption on audio, so the text follows as a message of its own.
-func CreateMediaMessages(uploaded whatsmeow.UploadResponse, caption, filename, mediaType string) []*waE2E.Message {
-	messages := []*waE2E.Message{CreateMediaMessage(uploaded, caption, filename, mediaType)}
+func CreateMediaMessages(uploaded whatsmeow.UploadResponse, data []byte, caption, filename, mediaType string) []*waE2E.Message {
+	messages := []*waE2E.Message{createMediaMessage(uploaded, data, caption, filename, mediaType)}
 	if mediaType == "audio" && strings.TrimSpace(caption) != "" {
 		messages = append(messages, &waE2E.Message{Conversation: &caption})
 	}
@@ -219,7 +242,7 @@ var mediaDownloadClient = &http.Client{
 func newDownloadRequest(ctx context.Context, url string) (*http.Request, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return nil, fmt.Errorf("failed to create request: %v", err)
+		return nil, fmt.Errorf("failed to create request: %w", HideURL(err))
 	}
 
 	req.Header.Set("User-Agent", "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/119.0.0.0 Safari/537.36")
@@ -327,8 +350,8 @@ func downloadFilename(resp *http.Response, rawURL string, data []byte) string {
 
 // isKnownExtension reports whether the extension selects a media or MIME type.
 func isKnownExtension(ext string) bool {
-	_, document := documentMimeTypes[strings.ToLower(ext)]
-	return document || DetectMediaType(ext) != "document"
+	_, known := mimeTypes[strings.ToLower(ext)]
+	return known
 }
 
 // DownloadFile downloads file from URL and returns data and filename. maxSize gives
@@ -347,7 +370,7 @@ func DownloadFile(ctx context.Context, url string, maxSize func(filename string)
 
 	resp, err := mediaDownloadClient.Do(req)
 	if err != nil {
-		return nil, "", &MediaURLError{"The server of the media URL could not be reached", err}
+		return nil, "", &MediaURLError{"The server of the media URL could not be reached", HideURL(err)}
 	}
 	defer func() { _ = resp.Body.Close() }()
 
@@ -371,7 +394,13 @@ var contentTypeExtensions = map[string]string{
 	"image/png":                ".png",
 	"image/gif":                ".gif",
 	"image/webp":               ".webp",
+	"image/bmp":                ".bmp",
+	"image/x-icon":             ".ico",
 	"video/mp4":                ".mp4",
+	"video/quicktime":          ".mov",
+	"video/x-msvideo":          ".avi",
+	"video/x-matroska":         ".mkv",
+	"video/webm":               ".webm",
 	"audio/mpeg":               ".mp3",
 	"audio/mp4":                ".m4a",
 	"audio/ogg":                ".ogg",
@@ -397,7 +426,7 @@ func contentExtension(contentType string, data []byte) string {
 	if isM4A(data) {
 		return ".m4a"
 	}
-	for _, candidate := range []string{contentType, http.DetectContentType(data)} {
+	for _, candidate := range []string{contentType, contentMimeType(data)} {
 		mediaType, _, _ := strings.Cut(strings.ToLower(candidate), ";")
 		if ext := contentTypeExtensions[strings.TrimSpace(mediaType)]; ext != "" {
 			return ext

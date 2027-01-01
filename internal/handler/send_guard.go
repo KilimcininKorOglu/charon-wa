@@ -221,7 +221,7 @@ func uploadAndSendMedia(c echo.Context, session *model.Session, recipient types.
 
 	helper.ApplyTypingDelay(session.Client, recipient, len(caption), 0)
 
-	messages := helper.CreateMediaMessages(uploaded, caption, filename, mediaType)
+	messages := helper.CreateMediaMessages(uploaded, fileData, caption, filename, mediaType)
 	resp, err := session.Client.SendMessage(context.Background(), recipient, messages[0])
 	if err != nil {
 		return nil, ErrorResponse(c, 500, "Failed to send media", "SEND_FAILED", err.Error())

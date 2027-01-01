@@ -29,7 +29,7 @@ func TestTextReachesTheRecipientWithEveryFile(t *testing.T) {
 	for mediaType, filename := range map[string]string{
 		"image": "a.png", "video": "a.mp4", "document": "a.pdf", "audio": "a.mp3",
 	} {
-		messages := CreateMediaMessages(whatsmeow.UploadResponse{}, "call us back", filename, mediaType)
+		messages := CreateMediaMessages(whatsmeow.UploadResponse{}, nil, "call us back", filename, mediaType)
 		if texts := textsOf(messages); !slices.Equal(texts, []string{"call us back"}) {
 			t.Errorf("%s: the recipient reads %q, want the text once", mediaType, texts)
 		}
@@ -39,7 +39,7 @@ func TestTextReachesTheRecipientWithEveryFile(t *testing.T) {
 // A file without text stays one message.
 func TestAudioWithoutTextIsOneMessage(t *testing.T) {
 	for _, caption := range []string{"", "  \n"} {
-		messages := CreateMediaMessages(whatsmeow.UploadResponse{}, caption, "a.mp3", "audio")
+		messages := CreateMediaMessages(whatsmeow.UploadResponse{}, nil, caption, "a.mp3", "audio")
 		if len(messages) != 1 || messages[0].GetAudioMessage() == nil {
 			t.Errorf("caption %q: got %v, want the audio only", caption, messages)
 		}
