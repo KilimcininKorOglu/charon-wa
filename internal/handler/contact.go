@@ -91,20 +91,32 @@ func getValidationNote(isRegistered, willSkip bool) string {
 	return "Number is not registered. Message sending will be blocked unless SKIP_WHATSAPP_REGISTRATION_CHECK=true is set"
 }
 
+// contactJID reads the :jid of the path. ParseJID takes a text without an @ as the
+// name of a server, so the user part is checked too. The second result is a written
+// ErrorResponse for the caller to propagate.
+func contactJID(c echo.Context) (types.JID, error) {
+	jid, err := types.ParseJID(c.Param("jid"))
+	if err != nil {
+		return types.JID{}, ErrorResponse(c, 400, "Invalid JID format", "INVALID_JID", err.Error())
+	}
+	if jid.User == "" {
+		return types.JID{}, ErrorResponse(c, 400, "Invalid JID format", "INVALID_JID", "the JID has no user")
+	}
+	return jid, nil
+}
+
 // GET /contacts/:instanceId/:jid
 func GetContactDetail(c echo.Context) error {
 	instanceID := c.Param("instanceId")
-	jidParam := c.Param("jid")
 
 	session, errResp := requireConnectedSession(c, instanceID)
 	if errResp != nil {
 		return errResp
 	}
 
-	// Parse JID
-	jid, err := types.ParseJID(jidParam)
-	if err != nil {
-		return ErrorResponse(c, 400, "Invalid JID format", "INVALID_JID", err.Error())
+	jid, errResp := contactJID(c)
+	if errResp != nil {
+		return errResp
 	}
 
 	// Get contact from store
@@ -161,17 +173,15 @@ func addContactUserInfo(session *model.Session, jid types.JID, contactDetail map
 // GET /contacts/:instanceId/:jid/mutual-groups
 func GetMutualGroups(c echo.Context) error {
 	instanceID := c.Param("instanceId")
-	jidParam := c.Param("jid")
 
 	session, errResp := requireConnectedSession(c, instanceID)
 	if errResp != nil {
 		return errResp
 	}
 
-	// Parse JID
-	jid, err := types.ParseJID(jidParam)
-	if err != nil {
-		return ErrorResponse(c, 400, "Invalid JID format", "INVALID_JID", err.Error())
+	jid, errResp := contactJID(c)
+	if errResp != nil {
+		return errResp
 	}
 
 	// A group JID has no mutual groups of its own.

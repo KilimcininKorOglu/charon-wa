@@ -11,6 +11,7 @@ import (
 	"log"
 	"net/http"
 	"net/netip"
+	"net/url"
 	"os"
 	"os/signal"
 	"path"
@@ -648,6 +649,30 @@ func limitBody(next echo.HandlerFunc) echo.HandlerFunc {
 	}
 }
 
+// decodePathParams decodes the path parameters. Echo does not when a client encodes
+// a character that Go leaves as it is, such as the @ of a WhatsApp address as %40.
+// The static file handlers decode their * themselves.
+func decodePathParams(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c echo.Context) error {
+		if c.Request().URL.RawPath == "" {
+			return next(c) // Go decoded the whole path
+		}
+		values := slices.Clone(c.ParamValues())
+		for i, name := range c.ParamNames() {
+			if name == "*" || i >= len(values) {
+				continue
+			}
+			value, err := url.PathUnescape(values[i])
+			if err != nil {
+				return echo.NewHTTPError(http.StatusBadRequest, "Invalid path")
+			}
+			values[i] = value
+		}
+		c.SetParamValues(values...)
+		return next(c)
+	}
+}
+
 // setupMiddleware installs the global middleware chain in order.
 func setupMiddleware(e *echo.Echo) {
 	e.Use(middleware.RequestID())
@@ -670,6 +695,7 @@ func setupMiddleware(e *echo.Echo) {
 		LogErrorFunc:      logPanic,
 	}))
 	e.Use(limitBody)
+	e.Use(decodePathParams)
 	e.Use(middleware.Gzip())
 	e.Use(cacheHeaders)
 	e.Use(noIndex)
