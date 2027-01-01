@@ -26,11 +26,6 @@ export interface User {
   phone_default_region?: string
 }
 
-export interface LoginRequest {
-  username: string
-  password: string
-}
-
 export interface AuthResponse {
   user: User
 }

@@ -16,7 +16,7 @@ import { useAuthStore } from "../stores/authStore"
  * The app must stay usable when the endpoint is missing, so this is a fallback,
  * not a configuration value.
  */
-export const FALLBACK_REGION: CountryCode = "TR"
+const FALLBACK_REGION: CountryCode = "TR"
 
 /**
  * Shortest bare digit run that may be read as a full international number.
@@ -27,7 +27,11 @@ const MIN_BARE_INTERNATIONAL_LENGTH = 11
 
 /** Result of interpreting whatever the operator typed. */
 export interface ParsedPhone {
-  /** Bare E.164 digits with no leading "+", empty when the number is invalid. */
+  /**
+   * Bare E.164 digits with no leading "+", empty when the number is invalid.
+   * Every request body and URL segment uses this form, because the backend
+   * stores and compares it.
+   */
   digits: string
   /** "+"-prefixed E.164, for display only. Empty when the number is invalid. */
   e164: string
@@ -78,15 +82,6 @@ function toParsedPhone(parsed: ReturnType<typeof parsePhoneNumberFromString>): P
     national: parsed.formatNational(),
     isValid: true,
   }
-}
-
-/**
- * Canonical value to send to the API: bare E.164 digits, or an empty string when
- * the number is not valid. Every request body and URL segment uses this shape,
- * because that is what the backend stores and compares against.
- */
-export function toCanonicalDigits(raw: string, region: CountryCode): string {
-  return parseFlexible(raw, region).digits
 }
 
 /**

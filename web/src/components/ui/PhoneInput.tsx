@@ -9,7 +9,7 @@ import {
   useDefaultRegion,
 } from "../../lib/phone"
 
-export interface PhoneMeta {
+interface PhoneMeta {
   isValid: boolean
   /** Bare E.164 digits, empty while the number is invalid. */
   digits: string
