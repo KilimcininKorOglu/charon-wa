@@ -5,6 +5,7 @@ package helper
 
 import (
 	"bytes"
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"image"
@@ -15,7 +16,7 @@ import (
 	"strings"
 
 	"github.com/disintegration/imaging"
-	_ "github.com/mat/besticon/ico"
+	"github.com/mat/besticon/ico"
 	"github.com/vegidio/webp-go"
 )
 
@@ -35,15 +36,19 @@ func CompressAndResize(file multipart.File, fileHeader *multipart.FileHeader) ([
 		return nil, err
 	}
 
+	// Refuse a decompression bomb before the decoder reserves its memory
+	declaredWidth, declaredHeight, err := declaredDimensions(file)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read image dimensions: %w", err)
+	}
+	if err := ValidateDecompressedSize(declaredWidth, declaredHeight); err != nil {
+		return nil, err
+	}
+
 	// Decode image
 	img, err := decodeImage(file, fileHeader)
 	if err != nil {
 		return nil, fmt.Errorf("failed to decode image: %w", err)
-	}
-
-	// Validate decompressed size (prevent decompression bombs)
-	if err := ValidateDecompressedSize(img); err != nil {
-		return nil, err
 	}
 
 	// Validate dimensions
@@ -119,16 +124,56 @@ func DetectMaliciousContent(data []byte) bool {
 	return false
 }
 
+// declaredDimensions reads the width and the height from the header of the image
+// without decoding it.
+func declaredDimensions(file multipart.File) (width, height int, err error) {
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		return 0, 0, err
+	}
+	config, format, err := image.DecodeConfig(file)
+	if err != nil {
+		return 0, 0, err
+	}
+	if format == "ico" {
+		return embeddedIconDimensions(file)
+	}
+	return config.Width, config.Height, nil
+}
+
+// embeddedIconDimensions reads the size of the PNG or bitmap inside an ICO file.
+// The directory of the file names at most 256 pixels, but the decoder uses the
+// size of the embedded image, which can be much larger.
+func embeddedIconDimensions(file multipart.File) (width, height int, err error) {
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		return 0, 0, err
+	}
+	directory, err := ico.ParseIco(file)
+	if err != nil {
+		return 0, 0, err
+	}
+	icon := directory.FindBestIcon()
+	if icon == nil {
+		return 0, 0, errors.New("the ICO file holds no image")
+	}
+
+	header := make([]byte, 24)
+	if _, err := file.ReadAt(header, int64(icon.Offset)); err != nil {
+		return 0, 0, err
+	}
+	if string(header[:8]) == "\x89PNG\r\n\x1a\n" {
+		return int(binary.BigEndian.Uint32(header[16:])), int(binary.BigEndian.Uint32(header[20:])), nil
+	}
+	// The height of a bitmap covers the image and its mask.
+	return int(binary.LittleEndian.Uint32(header[4:])), int(binary.LittleEndian.Uint32(header[8:]) / 2), nil
+}
+
 // ValidateDecompressedSize prevents decompression bomb attacks
-func ValidateDecompressedSize(img image.Image) error {
-	bounds := img.Bounds()
-	pixels := bounds.Dx() * bounds.Dy()
+func ValidateDecompressedSize(width, height int) error {
+	const maxPixels = MaxDecompressedSize / 4 // RGBA = 4 bytes per pixel
 
-	// RGBA = 4 bytes per pixel
-	decompressedSize := pixels * 4
-
-	if decompressedSize > MaxDecompressedSize {
-		return fmt.Errorf("decompression bomb detected: image too large when decompressed (%d MB)", decompressedSize/(1024*1024))
+	// The single checks keep the product from an overflow.
+	if width > maxPixels || height > maxPixels || width*height > maxPixels {
+		return fmt.Errorf("decompression bomb detected: image of %dx%d pixels is too large", width, height)
 	}
 
 	return nil
