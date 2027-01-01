@@ -88,6 +88,21 @@ available.
    Then restart the API. A WebSocket checks its login only when it opens, so an
    open one keeps receiving events until the restart.
 
+   The dump also brings back every API key that was deleted after it was made. A
+   key that was deleted because it leaked works again. The restored `audit_logs`
+   does not show these deletions, because it ends at the dump. When the old
+   database can still be read, look there for the action `api_key.delete`. List
+   the keys, ask their owners, and delete each key that nobody claims:
+
+   ```sql
+   SELECT k.id, u.username, k.name, k.key_prefix, k.created_at, k.last_used_at
+   FROM api_keys k JOIN users u ON u.id = k.user_id ORDER BY k.created_at;
+   DELETE FROM api_keys WHERE id IN (...);
+   ```
+
+   When you cannot find out which keys were deleted, delete all of them as in
+   [Session & API Key Revocation](#session--api-key-revocation).
+
 6. Reset the admin password if the restore replayed a compromised hash:
 
    ```sql
@@ -120,8 +135,9 @@ already open. Restart the API after them (`docker compose restart api`).
 - **Lost uploads only:** restore the nightly snapshot, restart the app (avatar
   URLs resolve immediately; missing files fall back to 404 until re-uploaded).
 - **Lost outbox only:** stop the worker first (`docker compose stop worker`).
-  Restore `outbox`, `outbox_worker_config`, `api_keys` tables from a logical
-  dump. Do [Checking Restored Outbox Messages](#checking-restored-outbox-messages),
+  Restore the `outbox` and `outbox_worker_config` tables from a logical dump.
+  Leave `api_keys` alone: the outbox does not need it, and the dump would make
+  deleted keys valid again. Do [Checking Restored Outbox Messages](#checking-restored-outbox-messages),
   then start the worker (`docker compose start worker`). It returns a
   row that is still in status 3 to the queue 10 minutes after it was claimed.
 - **Corrupted `instances` table:** follow

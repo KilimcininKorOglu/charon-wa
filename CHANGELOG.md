@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- The recovery runbook no longer brings deleted API keys back to life
 - The answer to a new or changed worker config has the real creation and change times
 - `verified` in the answer of a send is `false` when `SKIP_WHATSAPP_REGISTRATION_CHECK` turned the check off. Before, it was always `true`
 - A media URL that gives no file answers 400 with the reason, such as the status of the other server. Before, it was a 500 without a reason
