@@ -61,21 +61,26 @@ func serveInstances(t *testing.T, body string) *CharonClient {
 }
 
 // Two users can name their circles alike. A message must leave only from an
-// instance that the owner of the worker config can access.
+// instance that is assigned to the owner of the worker config. A user must not
+// join the pool of an admin by giving their own circle the same name.
 func TestWorkerUsesOnlyInstancesOfTheConfigOwner(t *testing.T) {
 	useWorkerDatabase(t)
 	if _, err := ConfigDB.Exec(`
-		INSERT INTO users VALUES (1, 'admin', true), (7, 'user', true), (8, 'user', true), (9, 'viewer', true), (10, 'user', false);
-		INSERT INTO instances VALUES ('of-7', 'sales'), ('of-8', 'sales');
-		INSERT INTO user_instances VALUES (7, 'of-7'), (8, 'of-8'), (9, 'of-7'), (10, 'of-7');`); err != nil {
+		INSERT INTO users VALUES (1, 'admin', true), (2, 'admin', true), (3, 'admin', false),
+			(7, 'user', true), (8, 'user', true), (9, 'viewer', true), (10, 'user', false);
+		INSERT INTO instances VALUES ('of-1', 'sales'), ('of-7', 'sales'), ('of-8', 'sales');
+		INSERT INTO user_instances VALUES (1, 'of-1'), (3, 'of-1'), (7, 'of-7'), (8, 'of-8'), (9, 'of-7'), (10, 'of-7');`); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
 	client := serveInstances(t, `{"success":true,"data":{"instances":[
+		{"instanceId":"of-1","circle":"sales","used":true,"status":"online","isConnected":true},
 		{"instanceId":"of-7","circle":"sales","used":true,"status":"online","isConnected":true},
 		{"instanceId":"of-8","circle":"sales","used":true,"status":"online","isConnected":true}]}}`)
 
 	for owner, want := range map[int][]string{
-		1:  {"of-7", "of-8"},
+		1:  {"of-1"},
+		2:  nil, // an admin without an assigned account
+		3:  nil, // an inactive admin may not send
 		7:  {"of-7"},
 		8:  {"of-8"},
 		9:  nil, // a viewer may not send

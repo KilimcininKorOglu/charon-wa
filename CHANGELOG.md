@@ -20,6 +20,7 @@
 - Upgrade React Router to 7.18.8, Vite to 8.4.6 and the other npm packages with a published advisory
 
 ### Security
+- The outbox messages of an admin were also sent from the WhatsApp accounts of users whose circle had the same name, and the web UI names every circle `default` when the field is empty. A worker of an admin now sends only from accounts that are assigned to the admin. Before the upgrade, assign each other account that it must use to the admin on the Users page; without one its messages wait in the queue
 - The webhook of a WhatsApp account was invisible and could not be removed, so a user who lost the access to the account still received its messages. The instance list now has `webhookUrl` (empty for a viewer), the Instances page shows the webhook, and an empty `url` or the button "Remove webhook" removes it with its secret. Check the webhooks of your accounts after the upgrade
 - A warming room kept using a WhatsApp account after its owner lost access to it, became a viewer, or was deactivated or deleted. Such a room now pauses at once and cannot be started or changed. The first start of this version also pauses the active rooms that are already in this state, including rooms without an owner
 - A link from the web UI to another site told that site the address of the panel. The browser now sends this address only to the panel itself (`Referrer-Policy: same-origin`)

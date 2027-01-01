@@ -83,18 +83,15 @@ func FetchWorkerConfigs(ctx context.Context) ([]WorkerConfig, error) {
 }
 
 // FetchOwnerInstanceIDs returns the instances that the owner of a config may
-// send from. It applies the rules of the API's RequireInstanceAccess: an admin
-// reaches every instance, a user the assigned ones, and a viewer or an inactive
-// account none.
+// send from: the ones assigned to an active admin or user. An admin reaches every
+// instance in the API, but not here, because each user names the circle of their
+// own instance and could add it to the pool of an admin.
 func FetchOwnerInstanceIDs(ctx context.Context, userID int) (map[string]bool, error) {
 	rows, err := ConfigDB.QueryContext(ctx, `
-		SELECT i.instance_id
-		FROM instances i
-		JOIN users u ON u.id = $1 AND u.is_active
-		WHERE u.role = 'admin'
-		   OR (u.role = 'user' AND EXISTS (
-				SELECT 1 FROM user_instances ui
-				WHERE ui.user_id = u.id AND ui.instance_id = i.instance_id))
+		SELECT ui.instance_id
+		FROM user_instances ui
+		JOIN users u ON u.id = ui.user_id
+		WHERE u.id = $1 AND u.is_active AND u.role IN ('admin', 'user')
 	`, userID)
 	if err != nil {
 		return nil, err

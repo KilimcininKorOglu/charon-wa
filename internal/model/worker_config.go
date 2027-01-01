@@ -243,25 +243,15 @@ func GetEnabledConfigs(ctx context.Context) ([]WorkerConfig, error) {
 	return configs, rows.Err()
 }
 
-// GetAvailableCircles retrieves distinct circles from instances the user has access to.
-// Admins see all circles; regular users see only their own instances.
-func GetAvailableCircles(ctx context.Context, userID int64, isAdmin bool) ([]string, error) {
-	var query string
-	var args []any
-
-	if isAdmin {
-		query = `SELECT DISTINCT circle FROM instances WHERE used = true AND circle IS NOT NULL AND circle != '' ORDER BY circle`
-	} else {
-		query = `
-			SELECT DISTINCT i.circle
-			FROM instances i
-			JOIN user_instances ui ON ui.instance_id = i.instance_id
-			WHERE ui.user_id = $1 AND i.used = true AND i.circle IS NOT NULL AND i.circle != ''
-			ORDER BY i.circle`
-		args = append(args, userID)
-	}
-
-	rows, err := database.AppDB.QueryContext(ctx, query, args...)
+// GetAvailableCircles returns the circles of the instances assigned to the user.
+// This holds for an admin too, because the worker sends only from these instances.
+func GetAvailableCircles(ctx context.Context, userID int64) ([]string, error) {
+	rows, err := database.AppDB.QueryContext(ctx, `
+		SELECT DISTINCT i.circle
+		FROM instances i
+		JOIN user_instances ui ON ui.instance_id = i.instance_id
+		WHERE ui.user_id = $1 AND i.used = true AND i.circle IS NOT NULL AND i.circle != ''
+		ORDER BY i.circle`, userID)
 	if err != nil {
 		return nil, err
 	}

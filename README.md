@@ -604,7 +604,7 @@ Each configuration runs as one worker. The worker process reads the configuratio
 | PUT    | `/api/blast-outbox/configs/:id`            | Change a configuration            |
 | DELETE | `/api/blast-outbox/configs/:id`            | Delete a configuration            |
 | POST   | `/api/blast-outbox/configs/:id/toggle`     | Turn a configuration on or off    |
-| GET    | `/api/blast-outbox/available-circles`      | List the circles that you can use |
+| GET    | `/api/blast-outbox/available-circles`      | List the circles of your accounts |
 | GET    | `/api/blast-outbox/available-applications` | List the known application names  |
 
 ```json
@@ -635,7 +635,7 @@ Each configuration runs as one worker. The worker process reads the configuratio
 How a worker sends:
 
 1. It takes the oldest pending message that its owner queued for one of its applications.
-2. It selects the next connected account of the circle that has `used` turned on and that the owner can access.
+2. It selects the next connected account of the circle that has `used` turned on and that is assigned to the owner. This holds for an admin too: an account that an admin creates is assigned to them, and the Users page assigns other accounts.
 3. It sends the message through the API and stores the result.
 4. When the API does not answer or no account is connected, the message returns to the queue and waits without a time limit.
 

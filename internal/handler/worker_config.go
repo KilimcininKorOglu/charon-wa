@@ -295,16 +295,14 @@ func ToggleWorkerConfig(c echo.Context) error {
 	return SuccessResponse(c, http.StatusOK, "Worker config toggled successfully", updatedConfig)
 }
 
-// GetAvailableCircles returns list of available circles from instances
+// GetAvailableCircles returns the circles of the caller's own instances
 func GetAvailableCircles(c echo.Context) error {
-	claims := getClaims(c)
-	isAdmin := claims != nil && claims.Role == "admin"
 	userID := int64(0)
-	if claims != nil {
+	if claims := getClaims(c); claims != nil {
 		userID = claims.UserID
 	}
 
-	circles, err := model.GetAvailableCircles(c.Request().Context(), userID, isAdmin)
+	circles, err := model.GetAvailableCircles(c.Request().Context(), userID)
 	if err != nil {
 		return ErrorResponse(c, http.StatusInternalServerError, "Failed to retrieve available circles", "INTERNAL_ERROR", err.Error())
 	}
