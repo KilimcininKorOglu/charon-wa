@@ -219,25 +219,6 @@ func DeleteWarmingTemplate(id int64) error {
 	return nil
 }
 
-// CheckTemplateOwnership validates if user owns the template (Admin bypass)
-func CheckTemplateOwnership(templateID int64, userID int64) (bool, error) {
-	var ownerID sql.NullInt64
-	err := database.AppDB.QueryRow("SELECT created_by FROM warming_templates WHERE id = $1", templateID).Scan(&ownerID)
-	if err != nil {
-		if err == sql.ErrNoRows {
-			return false, fmt.Errorf("template not found")
-		}
-		return false, err
-	}
-
-	// If created_by is NULL (public template), deny ownership
-	if !ownerID.Valid {
-		return false, nil
-	}
-
-	return ownerID.Int64 == userID, nil
-}
-
 // ToWarmingTemplateResponse converts WarmingTemplate to response format
 func ToWarmingTemplateResponse(template WarmingTemplate) WarmingTemplateResponse {
 	resp := WarmingTemplateResponse{

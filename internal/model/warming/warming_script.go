@@ -143,6 +143,9 @@ func GetAllWarmingScripts(q, category string, userID int64, isAdmin bool) ([]War
 	return scripts, rows.Err()
 }
 
+// ErrScriptNotFound means that no script has the ID.
+var ErrScriptNotFound = errors.New("warming script not found")
+
 // GetWarmingScriptByID retrieves single script by ID
 func GetWarmingScriptByID(id int) (*WarmingScript, error) {
 	query := `
@@ -164,7 +167,7 @@ func GetWarmingScriptByID(id int) (*WarmingScript, error) {
 
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return nil, fmt.Errorf("warming script not found")
+			return nil, ErrScriptNotFound
 		}
 		return nil, fmt.Errorf("failed to get warming script: %w", err)
 	}
@@ -228,25 +231,6 @@ func DeleteWarmingScript(id int) error {
 	}
 
 	return nil
-}
-
-// CheckScriptOwnership validates if user owns the script (Admin bypass)
-func CheckScriptOwnership(scriptID int, userID int64) (bool, error) {
-	var ownerID sql.NullInt64
-	err := database.AppDB.QueryRow("SELECT created_by FROM warming_scripts WHERE id = $1", scriptID).Scan(&ownerID)
-	if err != nil {
-		if err == sql.ErrNoRows {
-			return false, fmt.Errorf("script not found")
-		}
-		return false, err
-	}
-
-	// If created_by is NULL (public template), deny ownership
-	if !ownerID.Valid {
-		return false, nil
-	}
-
-	return ownerID.Int64 == userID, nil
 }
 
 // ToWarmingScriptResponse converts WarmingScript to response format

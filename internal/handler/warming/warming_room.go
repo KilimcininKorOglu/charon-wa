@@ -97,19 +97,13 @@ func GetAllWarmingRooms(c echo.Context) error {
 
 // checkRoomOwnership verifies the caller owns the room (admin bypass)
 func checkRoomOwnership(c echo.Context, roomID string) error {
-	userID, ok := c.Get("user_id").(int64)
-	if !ok {
-		return handler.ErrorResponse(c, http.StatusUnauthorized, "Unauthorized", "UNAUTHORIZED", "")
+	cl, errResp := requireCaller(c)
+	if errResp != nil {
+		return errResp
 	}
-	role, _ := c.Get("role").(string)
-	if role == "admin" {
-		return nil
-	}
-	isOwner, err := warmingModel.CheckRoomOwnership(roomID, userID)
-	if err != nil || !isOwner {
-		return handler.ErrorResponse(c, http.StatusForbidden, "You don't have permission to access this room", "FORBIDDEN", "")
-	}
-	return nil
+	return requireOwner(c, cl, func(userID int64) (bool, error) {
+		return warmingModel.CheckRoomOwnership(roomID, userID)
+	}, "You don't have permission to access this room")
 }
 
 // GetWarmingRoomByID handles GET /warming/rooms/:id

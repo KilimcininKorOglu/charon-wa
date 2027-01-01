@@ -106,7 +106,7 @@ func GetUser(c echo.Context) error {
 
 	user, err := model.GetUserByID(userID)
 	if err != nil {
-		return ErrorResponse(c, http.StatusNotFound, "User not found", "NOT_FOUND", "")
+		return userError(c, err, "Failed to fetch user")
 	}
 
 	return SuccessResponse(c, http.StatusOK, "User retrieved", user.ToResponse())
@@ -150,9 +150,9 @@ func validateUserUpdate(c echo.Context, userID int64, req model.AdminUpdateUserR
 	return nil
 }
 
-// userWriteError answers a failed change of a user: 404 for a missing user or
-// instance, else 500 with the given message.
-func userWriteError(c echo.Context, err error, message string) error {
+// userError answers a user that could not be read or changed: 404 for a missing user
+// or instance, else 500 with the given message.
+func userError(c echo.Context, err error, message string) error {
 	switch {
 	case errors.Is(err, model.ErrUserNotFound):
 		return ErrorResponse(c, http.StatusNotFound, "User not found", "NOT_FOUND", "")
@@ -183,7 +183,7 @@ func UpdateUser(c echo.Context) error {
 		return ErrorResponse(c, http.StatusBadRequest, "Cannot demote or deactivate the last admin user", "LAST_ADMIN", "")
 	}
 	if err != nil {
-		return userWriteError(c, err, "Failed to update user")
+		return userError(c, err, "Failed to update user")
 	}
 
 	// Revoke sessions when user is deactivated or role changes
@@ -218,7 +218,7 @@ func DeleteUser(c echo.Context) error {
 	// The audit log names the user, who is gone after the deletion.
 	user, err := model.GetUserByID(userID)
 	if err != nil {
-		return userWriteError(c, err, "Failed to delete user")
+		return userError(c, err, "Failed to delete user")
 	}
 
 	// Atomic delete with last-admin protection (prevents TOCTOU race)
@@ -226,7 +226,7 @@ func DeleteUser(c echo.Context) error {
 		if errors.Is(err, model.ErrLastAdmin) {
 			return ErrorResponse(c, http.StatusBadRequest, "Cannot delete the last admin user", "LAST_ADMIN", "")
 		}
-		return userWriteError(c, err, "Failed to delete user")
+		return userError(c, err, "Failed to delete user")
 	}
 	if err := service.DestroyAllUserSessions(userID); err != nil {
 		log.Printf("⚠️ Failed to revoke sessions for user %d: %v", userID, err)
@@ -278,7 +278,7 @@ func AssignInstance(c echo.Context) error {
 	}
 
 	if err := model.AssignInstanceToUser(userID, req.InstanceID, permission); err != nil {
-		return userWriteError(c, err, "Failed to assign instance")
+		return userError(c, err, "Failed to assign instance")
 	}
 
 	writeAudit(c, auditEvent{"instance.assign", "instance", req.InstanceID, map[string]any{"user_id": userID, "permission": permission}})
@@ -305,6 +305,9 @@ func RevokeInstance(c echo.Context) error {
 	err = model.RevokeInstanceFromUser(userID, instanceID)
 	if errors.Is(err, model.ErrNoPermission) {
 		return ErrorResponse(c, http.StatusNotFound, "Instance assignment not found", "NOT_FOUND", "")
+	}
+	if err != nil {
+		return ErrorResponse(c, http.StatusInternalServerError, "Failed to revoke the instance access", "DB_ERROR", err.Error())
 	}
 	// An admin keeps access without an assignment.
 	service.CloseSockets(func(client *ws.Client) bool {

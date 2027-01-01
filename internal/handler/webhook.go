@@ -3,7 +3,9 @@ package handler
 
 import (
 	"crypto/rand"
+	"database/sql"
 	"encoding/hex"
+	"errors"
 	"net/http"
 
 	"charon/internal/helper"
@@ -79,9 +81,13 @@ func SetWebhookConfig(c echo.Context) error {
 
 	// get current instance (to know existing secret)
 	inst, err := model.GetInstanceByInstanceID(instanceID)
-	if err != nil {
+	if errors.Is(err, sql.ErrNoRows) {
 		return ErrorResponse(c, http.StatusNotFound,
 			"Instance not found", "INSTANCE_NOT_FOUND", "")
+	}
+	if err != nil {
+		return ErrorResponse(c, http.StatusInternalServerError,
+			"Failed to read the instance", "DB_ERROR", err.Error())
 	}
 
 	effectiveSecret := "" // a removed webhook keeps no secret

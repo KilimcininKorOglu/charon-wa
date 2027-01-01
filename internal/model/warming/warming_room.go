@@ -491,30 +491,6 @@ func DeleteWarmingRoom(id string) error {
 	return requireAffectedRoom(result)
 }
 
-// CheckRoomOwnership validates if user owns the room (Admin bypass)
-func CheckRoomOwnership(roomID string, userID int64) (bool, error) {
-	parsedID, err := uuid.Parse(roomID)
-	if err != nil {
-		return false, fmt.Errorf("invalid room ID format")
-	}
-
-	var ownerID sql.NullInt64
-	err = database.AppDB.QueryRow("SELECT created_by FROM warming_rooms WHERE id = $1", parsedID).Scan(&ownerID)
-	if err != nil {
-		if err == sql.ErrNoRows {
-			return false, fmt.Errorf("room not found")
-		}
-		return false, err
-	}
-
-	// If created_by is NULL, deny ownership
-	if !ownerID.Valid {
-		return false, nil
-	}
-
-	return ownerID.Int64 == userID, nil
-}
-
 // UpdateRoomStatus updates room status and related fields
 func UpdateRoomStatus(id string, status string, nextRunAt *time.Time) error {
 	roomID, err := uuid.Parse(id)

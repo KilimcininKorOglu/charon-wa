@@ -149,24 +149,12 @@ func DeleteWarmingScript(c echo.Context) error {
 		return handler.ErrorResponse(c, http.StatusBadRequest, "Invalid script ID", "INVALID_ID", err.Error())
 	}
 
-	// Extract user context from session
-	userID, ok := c.Get("user_id").(int64)
-	if !ok {
-		return handler.ErrorResponse(c, http.StatusUnauthorized, "Unauthorized", "UNAUTHORIZED", "")
+	cl, errResp := requireCaller(c)
+	if errResp != nil {
+		return errResp
 	}
-
-	role, ok := c.Get("role").(string)
-	if !ok {
-		role = "user"
-	}
-	isAdmin := role == "admin"
-
-	// RBAC: Check ownership (Skip if admin)
-	if !isAdmin {
-		isOwner, err := warmingModel.CheckScriptOwnership(id, userID)
-		if err != nil || !isOwner {
-			return handler.ErrorResponse(c, http.StatusForbidden, "You don't have permission to delete this script", "FORBIDDEN", "")
-		}
+	if errResp := requireScriptOwner(c, int64(id), cl, "You don't have permission to delete this script"); errResp != nil {
+		return errResp
 	}
 
 	err = warmingService.DeleteWarmingScriptService(id)

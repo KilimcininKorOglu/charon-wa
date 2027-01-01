@@ -123,18 +123,11 @@ func UpdateWarmingTemplate(c echo.Context) error {
 	})
 }
 
-// requireTemplateOwner confirms the caller owns the template. An admin passes
-// unconditionally. The result is a written ErrorResponse, or nil.
+// requireTemplateOwner is requireOwner for a template.
 func requireTemplateOwner(c echo.Context, templateID int64, cl caller, denyMessage string) error {
-	if cl.IsAdmin {
-		return nil
-	}
-
-	isOwner, err := warmingModel.CheckTemplateOwnership(templateID, cl.UserID)
-	if err != nil || !isOwner {
-		return handler.ErrorResponse(c, http.StatusForbidden, denyMessage, "FORBIDDEN", "")
-	}
-	return nil
+	return requireOwner(c, cl, func(userID int64) (bool, error) {
+		return warmingModel.CheckTemplateOwnership(templateID, userID)
+	}, denyMessage)
 }
 
 // templateErrorRules maps the template service's failures onto HTTP responses.
@@ -156,24 +149,12 @@ func DeleteWarmingTemplate(c echo.Context) error {
 		return handler.ErrorResponse(c, http.StatusBadRequest, "Invalid template ID", "INVALID_ID", err.Error())
 	}
 
-	// Extract user context from session
-	userID, ok := c.Get("user_id").(int64)
-	if !ok {
-		return handler.ErrorResponse(c, http.StatusUnauthorized, "Unauthorized", "UNAUTHORIZED", "")
+	cl, errResp := requireCaller(c)
+	if errResp != nil {
+		return errResp
 	}
-
-	role, ok := c.Get("role").(string)
-	if !ok {
-		role = "user"
-	}
-	isAdmin := role == "admin"
-
-	// RBAC: Check ownership (Skip if admin)
-	if !isAdmin {
-		isOwner, err := warmingModel.CheckTemplateOwnership(id, userID)
-		if err != nil || !isOwner {
-			return handler.ErrorResponse(c, http.StatusForbidden, "You don't have permission to delete this template", "FORBIDDEN", "")
-		}
+	if errResp := requireTemplateOwner(c, id, cl, "You don't have permission to delete this template"); errResp != nil {
+		return errResp
 	}
 
 	err = warmingService.DeleteWarmingTemplateService(id)

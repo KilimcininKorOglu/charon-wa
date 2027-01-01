@@ -58,7 +58,10 @@ func GetWarmingLogByIDService(id int64, userID int64, isAdmin bool) (*warmingMod
 		} else {
 			// Worker-created log — check whether the user owns the parent room.
 			isOwner, err := warmingModel.CheckRoomOwnership(log.RoomID.String(), userID)
-			if err != nil || !isOwner {
+			if err != nil {
+				return nil, fmt.Errorf("failed to check the owner of the room: %w", err)
+			}
+			if !isOwner {
 				return nil, errors.New("forbidden: you do not own this log")
 			}
 		}

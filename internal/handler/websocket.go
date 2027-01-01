@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"log"
 	"net/http"
 	"slices"
@@ -58,19 +59,16 @@ func WebSocketHandler(hub *ws.Hub) echo.HandlerFunc {
 		// Read session cookie from the HTTP upgrade request
 		cookie, err := c.Request().Cookie("session")
 		if err != nil || cookie.Value == "" {
-			return c.JSON(http.StatusUnauthorized, map[string]any{
-				"success": false,
-				"message": "Authentication required. Session cookie missing.",
-			})
+			return ErrorResponse(c, http.StatusUnauthorized, "Authentication required. Session cookie missing.", "UNAUTHORIZED", "")
 		}
 
 		// Validate session
 		session, err := model.GetAuthSessionByToken(cookie.Value)
+		if errors.Is(err, model.ErrSessionNotFound) || errors.Is(err, model.ErrSessionExpired) || errors.Is(err, model.ErrUserInactive) {
+			return ErrorResponse(c, http.StatusUnauthorized, "Invalid or expired session", "SESSION_EXPIRED", err.Error())
+		}
 		if err != nil {
-			return c.JSON(http.StatusUnauthorized, map[string]any{
-				"success": false,
-				"message": "Invalid or expired session",
-			})
+			return ErrorResponse(c, http.StatusInternalServerError, "Failed to check the session", "DB_ERROR", err.Error())
 		}
 
 		conn, err := upgradeSocket(c)

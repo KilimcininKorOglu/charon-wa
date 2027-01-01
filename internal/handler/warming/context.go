@@ -46,18 +46,47 @@ func pathInt64(c echo.Context, param, label, code string) (int64, error) {
 	return value, nil
 }
 
-// requireScriptOwner confirms the caller owns the parent script. An admin
-// passes unconditionally. The result is a written ErrorResponse, or nil.
-func requireScriptOwner(c echo.Context, scriptID int64, cl caller, denyMessage string) error {
+// maxListPage is the largest page of a list, and also the default of the rooms,
+// scripts and templates.
+const maxListPage = 500
+
+// pageOf reads the page and limit query parameters. Anything unparsable or outside
+// the range falls back to page 1 and the default limit.
+func pageOf(c echo.Context, defaultLimit int) (page, limit int) {
+	limit, err := strconv.Atoi(c.QueryParam("limit"))
+	if err != nil || limit < 1 || limit > maxListPage {
+		limit = defaultLimit
+	}
+	// The upper bound keeps the row offset inside the range of the database.
+	page, err = strconv.Atoi(c.QueryParam("page"))
+	if err != nil || page < 1 || page > 1_000_000 {
+		page = 1
+	}
+	return page, limit
+}
+
+// requireOwner confirms that the record belongs to the caller. An admin passes
+// unconditionally. The result is a written ErrorResponse, or nil.
+func requireOwner(c echo.Context, cl caller, isOwner func(userID int64) (bool, error), denyMessage string) error {
 	if cl.IsAdmin {
 		return nil
 	}
 
-	isOwner, err := warmingModel.CheckScriptOwnership(int(scriptID), cl.UserID)
-	if err != nil || !isOwner {
+	owned, err := isOwner(cl.UserID)
+	if err != nil {
+		return handler.ErrorResponse(c, http.StatusInternalServerError, "Failed to check your permission", "DB_ERROR", err.Error())
+	}
+	if !owned {
 		return handler.ErrorResponse(c, http.StatusForbidden, denyMessage, "FORBIDDEN", "")
 	}
 	return nil
+}
+
+// requireScriptOwner is requireOwner for the parent script of a line, or a script.
+func requireScriptOwner(c echo.Context, scriptID int64, cl caller, denyMessage string) error {
+	return requireOwner(c, cl, func(userID int64) (bool, error) {
+		return warmingModel.CheckScriptOwnership(int(scriptID), userID)
+	}, denyMessage)
 }
 
 // requireScriptReadAccess allows reading a script the caller owns, plus any
@@ -68,8 +97,11 @@ func requireScriptReadAccess(c echo.Context, scriptID int64, cl caller, denyMess
 	}
 
 	script, err := warmingModel.GetWarmingScriptByID(int(scriptID))
-	if err != nil {
+	if errors.Is(err, warmingModel.ErrScriptNotFound) {
 		return handler.ErrorResponse(c, http.StatusNotFound, "Script not found", "SCRIPT_NOT_FOUND", "")
+	}
+	if err != nil {
+		return handler.ErrorResponse(c, http.StatusInternalServerError, "Failed to read the script", "DB_ERROR", err.Error())
 	}
 	if script.CreatedBy.Valid && script.CreatedBy.Int64 != cl.UserID {
 		return handler.ErrorResponse(c, http.StatusForbidden, denyMessage, "FORBIDDEN", "")

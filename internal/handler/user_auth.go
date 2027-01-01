@@ -153,6 +153,14 @@ func LogoutUser(c echo.Context) error {
 	return SuccessResponse(c, http.StatusOK, "Logged out successfully", nil)
 }
 
+// profileError answers a request whose own user could not be read.
+func profileError(c echo.Context, err error) error {
+	if errors.Is(err, model.ErrUserNotFound) {
+		return ErrorResponse(c, http.StatusNotFound, "User not found", "USER_NOT_FOUND", err.Error())
+	}
+	return ErrorResponse(c, http.StatusInternalServerError, "Failed to read the user profile", "DB_ERROR", err.Error())
+}
+
 // GetCurrentUser returns the current authenticated user's profile
 // GET /api/me
 func GetCurrentUser(c echo.Context) error {
@@ -165,7 +173,7 @@ func GetCurrentUser(c echo.Context) error {
 	// Get full user details
 	user, err := model.GetUserByID(userClaims.UserID)
 	if err != nil {
-		return ErrorResponse(c, http.StatusNotFound, "User not found", "USER_NOT_FOUND", err.Error())
+		return profileError(c, err)
 	}
 
 	return SuccessResponse(c, http.StatusOK, "User profile retrieved", user.ToResponse())
@@ -209,7 +217,7 @@ func UpdateCurrentUser(c echo.Context) error {
 	// Get current user
 	user, err := model.GetUserByID(userClaims.UserID)
 	if err != nil {
-		return ErrorResponse(c, http.StatusNotFound, "User not found", "USER_NOT_FOUND", err.Error())
+		return profileError(c, err)
 	}
 
 	// Update fields if provided
@@ -256,7 +264,7 @@ func ChangePassword(c echo.Context) error {
 
 	user, err := model.GetUserByID(userClaims.UserID)
 	if err != nil {
-		return ErrorResponse(c, http.StatusNotFound, "User not found", "USER_NOT_FOUND", err.Error())
+		return profileError(c, err)
 	}
 
 	if errResp := verifyOldPassword(c, user, req.OldPassword); errResp != nil {

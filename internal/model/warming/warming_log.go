@@ -59,8 +59,11 @@ func warmingLogFilter(roomID, status string, userID int64, isAdmin bool) (string
 		}
 		// For non-admin users, verify room ownership before filtering by it.
 		if !isAdmin {
-			isOwner, err := CheckRoomOwnership(roomID, userID)
-			if err != nil || !isOwner {
+			owned, err := CheckRoomOwnership(roomID, userID)
+			if err != nil {
+				return "", nil, fmt.Errorf("failed to check the owner of the room: %w", err)
+			}
+			if !owned {
 				return "", nil, fmt.Errorf("forbidden: you do not have access to this room")
 			}
 		}

@@ -41,6 +41,7 @@
 ### Fixed
 - A name, an email, an avatar address, a circle or the application of an API key that is too long now answers 400 with the field and its limit. Before, it was a 500 without a reason
 - Every error answer now has a text in `message` and a code in `error.code`. Before, an unknown address, a wrong method and a missing role had no code, and `error` was sometimes a plain text
+- A failed database query no longer looks like a missing record, a missing permission or an ended login. It answers 500, so a client can send the request again
 - The "Live" mark of the dashboard shows the real state of the connection. Before, it also said "Live" while the browser had no connection
 - The result of a number check disappears when you change the number or the instance. Before, it stayed and looked like the answer for the new number
 - The Profile page says when the browser did not copy a new API key. Before, it always reported success, also over plain HTTP, where browsers do not allow copying, and the key was lost

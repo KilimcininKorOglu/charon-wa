@@ -77,8 +77,12 @@ func resolveSenderInstance(c echo.Context, phoneNumber string) (*model.Instance,
 
 	userClaims, _ := c.Get("user_claims").(*service.Claims)
 	if userClaims != nil && userClaims.Role != "admin" {
-		if _, err := model.CheckUserInstancePermission(userClaims.UserID, inst.InstanceID); err != nil {
+		_, err := model.CheckUserInstancePermission(userClaims.UserID, inst.InstanceID)
+		if errors.Is(err, model.ErrNoPermission) {
 			return nil, ErrorResponse(c, 403, "Insufficient permission to use this phone number", "FORBIDDEN", "")
+		}
+		if err != nil {
+			return nil, ErrorResponse(c, 500, "Failed to check the permission for this phone number", "DB_ERROR", err.Error())
 		}
 	}
 
