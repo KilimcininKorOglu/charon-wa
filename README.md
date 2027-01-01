@@ -174,13 +174,13 @@ Charon reads its settings from environment variables and from a `.env` file in t
 
 ### Required
 
-| Variable             | Used by     | Description                                                                                                                            |
-|:---------------------|:------------|:---------------------------------------------------------------------------------------------------------------------------------------|
-| `DATABASE_URL`       | API         | PostgreSQL URL of the WhatsApp sessions                                                                                                |
-| `APP_DATABASE_URL`   | API, worker | PostgreSQL URL of the application data                                                                                                 |
-| `BASEURL`            | API         | Public host of the server without a protocol, for example `charon.example.com`. Link previews load their picture from it               |
-| `CORS_ALLOW_ORIGINS` | API         | Comma-separated origins that may use the API and the WebSockets, each with `http://` or `https://`. The server does not start with `*` |
-| `WORKER_API_KEY`     | Worker      | API key of an `admin` account                                                                                                          |
+| Variable             | Used by     | Description                                                                                                                                                                      |
+|:---------------------|:------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `DATABASE_URL`       | API         | PostgreSQL URL of the WhatsApp sessions                                                                                                                                          |
+| `APP_DATABASE_URL`   | API, worker | PostgreSQL URL of the application data                                                                                                                                           |
+| `BASEURL`            | API         | Public host of the server without a protocol, for example `charon.example.com`. Link previews load their picture from it                                                         |
+| `CORS_ALLOW_ORIGINS` | API         | Comma-separated origins that may use the API and the WebSockets, each with `http://` or `https://`. Include the address of the web UI itself. The server does not start with `*` |
+| `WORKER_API_KEY`     | Worker      | API key of an `admin` account                                                                                                                                                    |
 
 Use `sslmode=require` in the database URLs in production.
 

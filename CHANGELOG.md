@@ -45,6 +45,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- `.env.example` allows the addresses at which the web UI opens. Before, a new installation showed no QR code and no live status
 - The Instances page removes an expired QR code and loads the list again after a lost connection. Before, the QR button stayed blocked
 - A browser name with invalid characters no longer stops the login or hides an action from the audit log
 - The webhook form says that an empty secret keeps the stored one, and can generate a new secret
