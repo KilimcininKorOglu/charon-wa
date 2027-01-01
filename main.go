@@ -947,7 +947,7 @@ func registerAPIRoutes(e *echo.Echo, api *echo.Group, hub *ws.Hub) {
 	apiKeys := api.Group("/api-keys")
 	apiKeys.POST("", handler.CreateAPIKey, customMiddleware.RequireRole("admin", "user"))
 	apiKeys.GET("", handler.ListAPIKeys)
-	apiKeys.DELETE("/:id", handler.DeleteAPIKey, customMiddleware.RequireRole("admin", "user"))
+	apiKeys.DELETE("/:id", handler.DeleteAPIKey) // also a viewer, who can own keys from an earlier role
 
 	//----------------------------
 	// OUTBOX API

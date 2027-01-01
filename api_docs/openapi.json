@@ -7086,7 +7086,7 @@
     "/api/api-keys/{id}": {
       "delete": {
         "summary": "Delete an API key",
-        "description": "Revoke an API key owned by the authenticated user.",
+        "description": "Revoke an API key owned by the authenticated user. A viewer can do this too.",
         "tags": [
           "API Keys"
         ],

@@ -461,7 +461,7 @@ The lists of warming rooms, scripts and templates have 500 entries on a page, un
 | POST   | `/api/api-keys`     | Create a key with `name` and an optional `application`. `data.key` holds the key               |
 | DELETE | `/api/api-keys/:id` | Delete a key. It stops working at once                                                         |
 
-A new password needs at least 6 characters and at most 72 bytes. A `viewer` cannot create or delete keys.
+A new password needs at least 6 characters and at most 72 bytes. A `viewer` cannot create keys, but can delete the own ones from an earlier role.
 
 ## Instances
 

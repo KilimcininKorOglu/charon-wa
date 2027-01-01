@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- A viewer can delete the own API keys from an earlier role. Before, nobody could delete them
 - An application name with a comma is refused, and spaces around a name are removed. Before, no worker config could match such a name, and its messages waited forever. A key that is locked to a name with a comma can queue no messages, so create a new one
 - The one-time conversion of the phone numbers no longer stops at two active warming rooms with the same number
 - `qrExpiresAt`, `connectedAt`, `disconnectedAt` and `lastSeen` of an instance are `null` until they exist. Before, they were in the year 1
