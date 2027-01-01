@@ -16,26 +16,6 @@ func setRegion(t *testing.T, region string) {
 	t.Cleanup(func() { config.SetPhoneRegion(previous) })
 }
 
-func TestExtractPhoneFromJID(t *testing.T) {
-	tests := []struct {
-		input    string
-		expected string
-	}{
-		{"905551234567@s.whatsapp.net", "905551234567"},
-		{"905551234567:43@s.whatsapp.net", "905551234567"},
-		{"905123456789@s.whatsapp.net", "905123456789"},
-		{"905551234567", "905551234567"},
-		{"", ""},
-	}
-
-	for _, tt := range tests {
-		result := ExtractPhoneFromJID(tt.input)
-		if result != tt.expected {
-			t.Errorf("ExtractPhoneFromJID(%q) = %q, want %q", tt.input, result, tt.expected)
-		}
-	}
-}
-
 func TestNormalizePhone(t *testing.T) {
 	tests := []struct {
 		name    string

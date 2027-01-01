@@ -14,7 +14,6 @@ import (
 
 	"charon/config"
 	"charon/database"
-	"charon/internal/helper"
 	"charon/internal/model"
 	"charon/internal/ws"
 
@@ -55,11 +54,12 @@ func eventHandler(instanceID string) func(evt any) {
 		case *events.PairSuccess:
 			fmt.Println("✓ Pair Success! Instance:", instanceID)
 		case *events.LoggedOut:
-			handleLoggedOutEvent(instanceID)
-		case *events.StreamReplaced:
-			fmt.Println("⚠ Stream replaced! Instance:", instanceID)
+			handleLoggedOutEvent(instanceID, v.Reason.String())
 		case *events.Disconnected:
 			handleDisconnectedEvent(instanceID)
+		case events.PermanentDisconnect:
+			// A ban, a refused or outdated client, or another client with the same keys.
+			handlePermanentDisconnect(instanceID, v.PermanentDisconnectDescription())
 		case *events.Message:
 			handleMessageEvent(instanceID, v)
 		}
@@ -255,9 +255,10 @@ func closeLoggedOutSession(instanceID string) {
 	session.Client.Disconnect()
 }
 
-// publishLoggedOut reports the logout to the WebSocket clients. The event has no
-// phone number and no connection time when the instance cannot be read.
-func publishLoggedOut(instanceID string) {
+// publishOffline reports an account without a connection to the WebSocket
+// clients, with the status logged_out or disconnected. The event has no phone
+// number and no connection time when the instance cannot be read.
+func publishOffline(instanceID, status string) {
 	inst, err := model.GetInstanceByInstanceID(instanceID)
 	if err != nil {
 		fmt.Printf("Failed to get instance by instance ID %s: %v\n", instanceID, err)
@@ -268,17 +269,18 @@ func publishLoggedOut(instanceID string) {
 		connectedAt = &inst.ConnectedAt.Time
 	}
 	now := time.Now().UTC()
-	publishInstanceStatus(instanceID, inst.PhoneNumber.String, "logged_out", false, connectedAt, &now)
+	publishInstanceStatus(instanceID, inst.PhoneNumber.String, status, false, connectedAt, &now)
 }
 
 // handleLoggedOutEvent tears down the session after WhatsApp logged the device out.
-func handleLoggedOutEvent(instanceID string) {
+func handleLoggedOutEvent(instanceID, reason string) {
+	fmt.Printf("⚠ WhatsApp logged out instance %s: %s\n", instanceID, reason)
 	closeLoggedOutSession(instanceID)
 
 	if err := model.UpdateInstanceOnLoggedOut(instanceID); err != nil {
 		fmt.Println("Warning: failed to update instance on logged out:", err)
 	} else {
-		publishLoggedOut(instanceID)
+		publishOffline(instanceID, "logged_out")
 	}
 
 	// Remove session from memory
@@ -311,6 +313,17 @@ func handleDisconnectedEvent(instanceID string) {
 	if err := model.UpdateInstanceOnDisconnected(instanceID); err != nil {
 		fmt.Println("Warning: failed to update instance on disconnected:", err)
 	}
+}
+
+// handlePermanentDisconnect records that WhatsApp refused or replaced the
+// connection. whatsmeow then sends no Disconnected event and does not reconnect.
+func handlePermanentDisconnect(instanceID, reason string) {
+	if isLoggingOut(instanceID) {
+		return
+	}
+	fmt.Printf("⚠ WhatsApp ended the connection of instance %s and it will not reconnect: %s\n", instanceID, reason)
+	handleDisconnectedEvent(instanceID)
+	publishOffline(instanceID, "disconnected")
 }
 
 // extractMessageText pulls the text out of whichever message variant carries it.
@@ -461,7 +474,7 @@ func LoadAllDevices() error {
 		}
 
 		// 2) Connect with the correct instanceID
-		connectStoredDevice(whatsmeow.NewClient(device, nil), instanceID, jid)
+		connectStoredDevice(whatsmeow.NewClient(device, waLog.Stdout("Client", "INFO", true)), instanceID, jid)
 	}
 
 	return nil
@@ -469,43 +482,28 @@ func LoadAllDevices() error {
 
 // connectStoredDevice connects a device that was linked before the restart. The
 // session is stored first, so the events of the client find it, and a device
-// that cannot connect yet stays known while whatsmeow keeps trying.
+// that cannot connect yet stays known while whatsmeow keeps trying. The account
+// counts as disconnected until the Connected event, because Connect returns
+// before WhatsApp accepts or refuses the login.
 func connectStoredDevice(client *whatsmeow.Client, instanceID, jid string) {
 	// By default whatsmeow gives up when the very first connection fails.
 	client.InitialAutoReconnect = true
 	client.AddEventHandler(eventHandler(instanceID))
 
-	session := &model.Session{ID: instanceID, JID: jid, Client: client}
 	sessionsLock.Lock()
-	sessions[instanceID] = session
+	sessions[instanceID] = &model.Session{ID: instanceID, JID: jid, Client: client}
 	sessionsLock.Unlock()
+
+	// The row can still say online from before the restart.
+	if err := model.UpdateInstanceOnDisconnected(instanceID); err != nil {
+		fmt.Printf("Warning: failed to update instance %s before its reconnect: %v\n", instanceID, err)
+	}
 
 	if err := client.Connect(); err != nil {
 		fmt.Printf("Failed to connect device %s: %v\n", jid, err)
-		handleDisconnectedEvent(instanceID)
 		return
 	}
-	if !client.IsConnected() {
-		// The Disconnected event updates the stored status.
-		fmt.Printf("⚠ Device %s (instance: %s) cannot connect yet, retrying in the background\n", jid, instanceID)
-		return
-	}
-
-	sessionsLock.Lock()
-	session.IsConnected = true
-	sessionsLock.Unlock()
-
-	phoneNumber := helper.ExtractPhoneFromJID(jid) // e.g. "905123456789"
-	if err := model.UpdateInstanceOnConnected(
-		instanceID,
-		jid,
-		phoneNumber,
-		"", // platform temporarily empty
-	); err != nil {
-		fmt.Printf("Warning: failed to update instance on reconnect %s: %v\n", instanceID, err)
-	}
-
-	fmt.Printf("✓ Loaded and connected: %s (instance: %s)\n", jid, instanceID)
+	fmt.Printf("✓ Loaded: %s (instance: %s)\n", jid, instanceID)
 }
 
 func CreateSession(instanceID string) (*model.Session, error) {
@@ -622,7 +620,7 @@ func DeleteSession(instanceID string) error {
 	if err != nil {
 		fmt.Printf("Warning: Failed to update instance status in DB: %v\n", err)
 	} else {
-		publishLoggedOut(instanceID)
+		publishOffline(instanceID, "logged_out")
 	}
 
 	fmt.Println("✓ Device logged out, session cleared. Instance kept in DB:", instanceID)

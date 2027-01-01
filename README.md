@@ -733,7 +733,7 @@ Every event has the same form:
 | `QR_SUCCESS`              | The account is linked                                                                                |
 | `QR_TIMEOUT`              | Nobody scanned the QR code in time                                                                   |
 | `QR_CANCELLED`            | The QR code login was cancelled                                                                      |
-| `INSTANCE_STATUS_CHANGED` | The account is now `online` or `logged_out`                                                          |
+| `INSTANCE_STATUS_CHANGED` | The account is now `online`, `logged_out`, or `disconnected` because WhatsApp refused it             |
 | `INSTANCE_ERROR`          | The QR code login failed                                                                             |
 | `warming_message`         | A line of a warming room, with the status `SUCCESS`, `FAILED`, `PAUSED` or `FINISHED`                |
 

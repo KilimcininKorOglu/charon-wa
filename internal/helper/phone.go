@@ -117,16 +117,3 @@ func FormatPhoneNumber(phone string) (types.JID, error) {
 func SkipWhatsAppRegistrationCheck() bool {
 	return config.SkipWhatsAppRegistrationCheck
 }
-
-// ExtractPhoneFromJID extracts the phone number from a WhatsApp JID string.
-// "905123456789:43@s.whatsapp.net" → "905123456789"
-// "905551234567@s.whatsapp.net"     → "905551234567"
-func ExtractPhoneFromJID(jid string) string {
-	atSplit := strings.SplitN(jid, "@", 2)
-	if len(atSplit) == 0 {
-		return jid
-	}
-	beforeAt := atSplit[0]
-	colonSplit := strings.SplitN(beforeAt, ":", 2)
-	return colonSplit[0]
-}

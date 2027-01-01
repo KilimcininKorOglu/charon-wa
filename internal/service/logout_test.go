@@ -6,6 +6,8 @@ import (
 
 	"charon/internal/dbtest"
 	"charon/internal/model"
+
+	"go.mau.fi/whatsmeow/types/events"
 )
 
 // An instance can be deleted while its session is still in memory. The logout
@@ -62,5 +64,5 @@ func TestRemoteLogoutCompletesWithoutTheInstanceRow(t *testing.T) {
 			t.Errorf("handleLoggedOutEvent panicked: %v", problem)
 		}
 	}()
-	handleLoggedOutEvent("gone")
+	eventHandler("gone")(&events.LoggedOut{Reason: events.ConnectFailureLoggedOut})
 }
