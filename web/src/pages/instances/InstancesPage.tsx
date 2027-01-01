@@ -26,6 +26,9 @@ import { WebhookForm } from "./WebhookForm"
 /** The events after which the API sends no further QR code. */
 const PAIRING_END_EVENTS = new Set(["QR_SUCCESS", "QR_TIMEOUT", "QR_CANCELLED", "INSTANCE_ERROR"])
 
+/** WhatsApp accepts a code for at most 60 seconds. The rest is time for the next one to arrive. */
+const QR_LIFETIME_MS = 65_000
+
 export function InstancesPage() {
   const [instances, setInstances] = useState<Instance[]>([])
   const [loading, setLoading] = useState(true)
@@ -75,6 +78,21 @@ export function InstancesPage() {
     globalWs.on("*", handler)
     return () => globalWs.off("*", handler)
   }, [scanningId, fetchInstances])
+
+  // The server does not repeat the events of a lost connection.
+  useEffect(() => globalWs.subscribe(() => { if (globalWs.isConnected()) fetchInstances() }), [fetchInstances])
+
+  // A running pairing renews its code in time. Without a new one it has ended, and the
+  // event that says so was lost.
+  useEffect(() => {
+    if (!scanningId) return
+    const timer = setTimeout(() => {
+      setQrData(null)
+      setScanningId(null)
+      toast.error("The QR code expired. Create a new one.")
+    }, QR_LIFETIME_MS)
+    return () => clearTimeout(timer)
+  }, [scanningId, qrData])
 
   const handleSelectInstance = async (inst: Instance) => {
     setSelected(inst)
