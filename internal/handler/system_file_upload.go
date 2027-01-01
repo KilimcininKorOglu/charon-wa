@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -22,7 +23,6 @@ import (
 const SystemDir = "./uploads/system"
 
 // systemIdentityTextFields maps each form field to the identity field it sets.
-// An empty value leaves the stored value untouched.
 var systemIdentityTextFields = []struct {
 	formKey string
 	target  func(*model.SystemIdentity) *string
@@ -39,11 +39,12 @@ var systemIdentityTextFields = []struct {
 // systemImageKeys are the three brand images the identity form can replace.
 var systemImageKeys = []string{"logo", "ico", "second_logo"}
 
-// applySystemIdentityText copies the non-empty text fields from the form.
-func applySystemIdentityText(c echo.Context, identity *model.SystemIdentity) {
+// applySystemIdentityText copies the text fields that the form sends. An empty field
+// clears the stored value, and a missing one keeps it.
+func applySystemIdentityText(form url.Values, identity *model.SystemIdentity) {
 	for _, field := range systemIdentityTextFields {
-		if val := c.FormValue(field.formKey); val != "" {
-			*field.target(identity) = val
+		if form.Has(field.formKey) {
+			*field.target(identity) = form.Get(field.formKey)
 		}
 	}
 }
@@ -180,7 +181,11 @@ func UpdateSystemIdentityFull(c echo.Context) error {
 			"Failed to fetch current settings", "DB_ERROR", err.Error())
 	}
 
-	applySystemIdentityText(c, identity)
+	form, err := c.FormParams()
+	if err != nil {
+		return ErrorResponse(c, http.StatusBadRequest, "The form is not complete", "INVALID_FORM", err.Error())
+	}
+	applySystemIdentityText(form, identity)
 
 	if errResp := replaceSystemImages(c, identity); errResp != nil {
 		return errResp

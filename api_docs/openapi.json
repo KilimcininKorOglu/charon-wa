@@ -5131,18 +5131,7 @@
                     "type": "string"
                   }
                 },
-                "required": [
-                  "ico",
-                  "logo",
-                  "second_logo",
-                  "company_name",
-                  "company_address",
-                  "company_phone",
-                  "company_email",
-                  "company_website",
-                  "company_description",
-                  "company_short_name"
-                ]
+                "description": "A field that is not sent keeps its value. An empty text field clears it."
               }
             }
           }

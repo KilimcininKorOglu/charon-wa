@@ -50,7 +50,9 @@ function identityForm(identity: SystemIdentity): FormData {
   const formData = new FormData()
   for (const field of textFields) {
     const value = identity[field]
-    if (value) formData.append(field, value)
+    // An empty value clears the stored one. A field is undefined when the server sent
+    // none or the page could not load, so it must not go along.
+    if (value !== undefined) formData.append(field, value)
   }
   for (const { inputId, formKey } of brandImages) {
     const file = fileInput(inputId)?.files?.[0]

@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- An admin could not remove a company detail, such as the phone number, from the system identity. An empty field of `POST /api/system/identity` now clears the value, and a field that is not sent keeps it
 - A system identity form that was refused, for example because of a small favicon, had already replaced the logo. All images are now checked first. Logos and avatars are replaced in one step, so a failed write keeps the old image
 - In an auto-reply room, the live event of a person's message did not reach the owner of the room or a client of `/api/listen/:instanceId`
 - A warming room could show any AI provider, such as `openai`, while its messages went to Google Gemini. The API now refuses another provider, stored rooms show `gemini`, and the web UI has no field for it. Charon warns at the start about an unsupported `AI_DEFAULT_PROVIDER`
