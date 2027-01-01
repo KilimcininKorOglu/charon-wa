@@ -581,7 +581,7 @@ func InitCustomSchema() {
 			id SERIAL PRIMARY KEY,
 			user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
 			worker_name VARCHAR(100) NOT NULL,
-			circle VARCHAR(50) NOT NULL,
+			circle VARCHAR(255) NOT NULL,
 			application VARCHAR(100) NOT NULL,
 			message_type VARCHAR(20) DEFAULT 'direct' NOT NULL CHECK (message_type IN ('direct', 'group')),
 			interval_seconds INTEGER DEFAULT 10 NOT NULL,
@@ -601,6 +601,10 @@ func InitCustomSchema() {
 		COMMENT ON TABLE outbox_worker_config IS 'Database-driven worker configuration for dynamic blast outbox processing';
 	`
 	tryExec(db, workerConfigSchema, "Could not create outbox_worker_config table", "Worker blast outbox configuration table ensured")
+
+	// As long as the circle of an instance.
+	tryExec(db, `ALTER TABLE outbox_worker_config ALTER COLUMN circle TYPE VARCHAR(255)`,
+		"Could not widen the circle of outbox_worker_config", "Circle of outbox_worker_config holds 255 characters")
 
 	// 3. Worker System Logs Table
 	workerSystemLogsSchema := `

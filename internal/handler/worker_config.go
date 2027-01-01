@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
+	"unicode/utf8"
 
 	"github.com/labstack/echo/v4"
 )
@@ -100,6 +101,10 @@ func bindWorkerConfigRequest(c echo.Context, claims *service.Claims, isAdmin boo
 		return nil, ErrorResponse(c, http.StatusBadRequest, "worker_name, circle, and application are required", "VALIDATION_ERROR", "")
 	}
 
+	if problem := longWorkerConfigField(&req); problem != "" {
+		return nil, ErrorResponse(c, http.StatusBadRequest, problem, "VALIDATION_ERROR", "")
+	}
+
 	if errResp := checkCircleAccess(c, claims, isAdmin, req.Circle); errResp != nil {
 		return nil, errResp
 	}
@@ -112,6 +117,29 @@ func bindWorkerConfigRequest(c echo.Context, claims *service.Claims, isAdmin boo
 
 	applyWorkerConfigDefaults(&req)
 	return &req, nil
+}
+
+// longWorkerConfigField names the first field that its column cannot hold, or returns
+// an empty text.
+func longWorkerConfigField(req *WorkerConfigRequest) string {
+	secret := ""
+	if req.WebhookSecret != nil {
+		secret = *req.WebhookSecret
+	}
+	for _, field := range []struct {
+		name, value string
+		limit       int
+	}{
+		{"worker_name", req.WorkerName, 100},
+		{"circle", req.Circle, 255},
+		{"webhook_url", req.WebhookURL, 255},
+		{"webhook_secret", secret, 255},
+	} {
+		if utf8.RuneCountInString(field.value) > field.limit {
+			return fmt.Sprintf("Field '%s' has more than %d characters", field.name, field.limit)
+		}
+	}
+	return ""
 }
 
 // checkCircleAccess confirms a non-admin caller owns an instance in the circle.
