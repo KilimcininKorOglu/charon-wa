@@ -10,6 +10,7 @@ import (
 	"html"
 	"log"
 	"net/http"
+	"net/netip"
 	"os"
 	"os/signal"
 	"path"
@@ -557,6 +558,25 @@ func setupCORS(e *echo.Echo) {
 	})
 }
 
+// rateLimitClient names the client that a rate limit counts. An IPv6 client owns at
+// least a /64 network and can use another address of it for each request, so all
+// addresses of the network count as one client.
+func rateLimitClient(c echo.Context) (string, error) {
+	address, err := netip.ParseAddr(c.RealIP())
+	if err != nil {
+		return c.RealIP(), nil
+	}
+	address = address.Unmap()
+	if address.Is4() {
+		return address.String(), nil
+	}
+	network, err := address.WithZone("").Prefix(64)
+	if err != nil {
+		return "", err
+	}
+	return network.String(), nil
+}
+
 // setupRateLimiter installs the global rate limiter.
 func setupRateLimiter(e *echo.Echo) {
 	rateLimit := helper.GetEnvAsInt("RATE_LIMIT_PER_SECOND", 10)
@@ -571,7 +591,8 @@ func setupRateLimiter(e *echo.Echo) {
 				ExpiresIn: time.Duration(rateWindow) * time.Minute,
 			},
 		),
-		DenyHandler: rateLimitDenyHandler(rateBurst, rateWindow*60),
+		IdentifierExtractor: rateLimitClient,
+		DenyHandler:         rateLimitDenyHandler(rateBurst, rateWindow*60),
 	}))
 }
 
@@ -586,7 +607,8 @@ func newAuthLimiter() echo.MiddlewareFunc {
 				ExpiresIn: 5 * time.Minute,
 			},
 		),
-		DenyHandler: rateLimitDenyHandler(5, 60),
+		IdentifierExtractor: rateLimitClient,
+		DenyHandler:         rateLimitDenyHandler(5, 60),
 	})
 }
 
