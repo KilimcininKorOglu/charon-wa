@@ -52,9 +52,9 @@ func SendWarmingMessage(senderInstanceID, receiverInstanceID, message string) (b
 	return sendWarmingMessageInternal(senderSession, recipientJID, message)
 }
 
-// SendWarmingMessageToPhone sends a WhatsApp message to a phone number
+// SendWarmingMessageToPerson sends a WhatsApp message to the address of a person
 // Returns (success bool, error message string)
-func SendWarmingMessageToPhone(senderInstanceID, phoneNumber, message string) (bool, string) {
+func SendWarmingMessageToPerson(senderInstanceID string, recipient types.JID, message string) (bool, string) {
 	senderSession, err := GetSession(senderInstanceID)
 	if err != nil {
 		return false, fmt.Sprintf("sender session not found: %v", err)
@@ -68,16 +68,15 @@ func SendWarmingMessageToPhone(senderInstanceID, phoneNumber, message string) (b
 		return false, "sender not logged in"
 	}
 
-	recipientJID := types.NewJID(phoneNumber, types.DefaultUserServer)
-
-	return sendWarmingMessageInternal(senderSession, recipientJID, message)
+	return sendWarmingMessageInternal(senderSession, recipient, message)
 }
 
 // sendWarmingMessageInternal contains the shared logic for sending messages with typing simulation
 func sendWarmingMessageInternal(senderSession *model.Session, recipientJID types.JID, message string) (bool, string) {
 	ctx := context.Background()
 
-	if !helper.SkipWhatsAppRegistrationCheck() {
+	// The check asks for a phone number. A hidden ID is none, and its chat exists.
+	if recipientJID.Server == types.DefaultUserServer && !helper.SkipWhatsAppRegistrationCheck() {
 		isRegistered, err := senderSession.Client.IsOnWhatsApp(ctx, []string{recipientJID.User})
 		if err != nil {
 			return false, fmt.Sprintf("failed to verify receiver number: %v", err)

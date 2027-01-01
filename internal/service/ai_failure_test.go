@@ -51,7 +51,7 @@ func TestFailedAIReplyIsInTheLogOfTheRoom(t *testing.T) {
 				dbtest.MustExec(t, `UPDATE warming_rooms SET fallback_to_script = true`)
 			}
 
-			processAutoReply(activeRoom(t), "of-7", roomSender)
+			answer(activeRoom(t))
 
 			var reason, sender string
 			if err := database.AppDB.QueryRow(`SELECT error_message, sender_instance_id FROM warming_logs WHERE status = 'FAILED'`).Scan(&reason, &sender); err != nil {

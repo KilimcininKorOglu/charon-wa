@@ -80,6 +80,16 @@ func hasContent(m *waE2E.Message) bool {
 	}, true)
 }
 
+// replyAddress returns the address of the person who wrote in the chat. sender
+// holds the phone number, or the hidden ID of a person whose number WhatsApp does
+// not reveal. A hidden ID is only valid in its own chat and never as a number.
+func replyAddress(sender string, chat types.JID) types.JID {
+	if chat.Server == types.HiddenUserServer && chat.User == sender {
+		return chat.ToNonAD()
+	}
+	return types.NewJID(sender, types.DefaultUserServer)
+}
+
 func HandleIncomingMessage(instanceID, sender, messageText string, chatJID types.JID, messageID, senderID string) error {
 	if !config.WarmingAutoReplyEnabled {
 		return nil
@@ -113,7 +123,7 @@ func HandleIncomingMessage(instanceID, sender, messageText string, chatJID types
 		return nil
 	}
 
-	go processAutoReply(room, instanceID, sender)
+	go processAutoReply(room, instanceID, sender, replyAddress(sender, chatJID))
 	return nil
 }
 
@@ -181,7 +191,7 @@ func roomStillAnswers(roomID uuid.UUID, instanceID, sender string) *warmingModel
 // processAutoReply answers a message after the delay of the room. The owner can
 // change the room during the delay and while the AI writes, so the room is read
 // again after each of them.
-func processAutoReply(room *warmingModel.WarmingRoom, instanceID, sender string) {
+func processAutoReply(room *warmingModel.WarmingRoom, instanceID, sender string, address types.JID) {
 	time.Sleep(calculateDelay(room))
 	if room = roomStillAnswers(room.ID, instanceID, sender); room == nil {
 		return
@@ -199,7 +209,7 @@ func processAutoReply(room *warmingModel.WarmingRoom, instanceID, sender string)
 	if room = roomStillAnswers(room.ID, instanceID, sender); room == nil {
 		return
 	}
-	if err := sendReply(instanceID, sender, reply, lineID, room); err != nil {
+	if err := sendReply(instanceID, address, reply, lineID, room); err != nil {
 		log.Printf("[HUMAN_VS_BOT] Error sending reply: %v", err)
 	}
 }
@@ -298,7 +308,8 @@ func calculateDelay(room *warmingModel.WarmingRoom) time.Duration {
 	return time.Duration(randomDelay) * time.Second
 }
 
-func sendReply(instanceID, recipient, message string, lineID int64, room *warmingModel.WarmingRoom) error {
+func sendReply(instanceID string, address types.JID, message string, lineID int64, room *warmingModel.WarmingRoom) error {
+	recipient := address.User
 	var userID int64
 	if room.CreatedBy.Valid {
 		userID = room.CreatedBy.Int64
@@ -310,7 +321,7 @@ func sendReply(instanceID, recipient, message string, lineID int64, room *warmin
 		return nil
 	}
 
-	success, errMsg := SendWarmingMessageToPhone(instanceID, recipient, message)
+	success, errMsg := SendWarmingMessageToPerson(instanceID, address, message)
 
 	if !success {
 		logWarming(room.ID, lineID, instanceID, recipient, message, "FAILED", errMsg, userID)

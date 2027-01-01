@@ -10,9 +10,16 @@ import (
 	"charon/database"
 	"charon/internal/dbtest"
 	warmingModel "charon/internal/model/warming"
+
+	"go.mau.fi/whatsmeow/types"
 )
 
 const roomSender = "919000000000"
+
+// answer runs the delayed part of an answer to the person of the seeded room.
+func answer(room *warmingModel.WarmingRoom) {
+	processAutoReply(room, "of-7", roomSender, types.NewJID(roomSender, types.DefaultUserServer))
+}
 
 // activeRoom returns the seeded room as a message that just arrived found it.
 func activeRoom(t *testing.T) *warmingModel.WarmingRoom {
@@ -49,7 +56,7 @@ func TestChangedRoomSendsNoPendingReply(t *testing.T) {
 			room := activeRoom(t)
 			dbtest.MustExec(t, change)
 
-			processAutoReply(room, "of-7", roomSender)
+			answer(room)
 
 			if n := countRows(t, `SELECT COUNT(*) FROM warming_logs`); n != 0 {
 				t.Errorf("%d replies after the change, want none", n)
@@ -70,7 +77,7 @@ func TestPendingReplyFollowsTheChangeToDryRun(t *testing.T) {
 	room := activeRoom(t)
 	dbtest.MustExec(t, `UPDATE warming_rooms SET send_real_message = false`)
 
-	processAutoReply(room, "of-7", roomSender)
+	answer(room)
 
 	if n := countRows(t, `SELECT COUNT(*) FROM warming_logs WHERE status = 'SUCCESS' AND error_message = 'dry-run mode'`); n != 1 {
 		t.Errorf("%d dry-run replies, want 1", n)
@@ -95,7 +102,7 @@ func TestRoomStoppedWhileTheAIWritesSendsNothing(t *testing.T) {
 	config.GeminiAPIKey, config.AIEnabled = "test-key", true
 	t.Cleanup(func() { config.GeminiAPIKey, config.AIEnabled = previousKey, previousAI })
 
-	processAutoReply(activeRoom(t), "of-7", roomSender)
+	answer(activeRoom(t))
 
 	if n := countRows(t, `SELECT COUNT(*) FROM warming_logs`); n != 0 {
 		t.Errorf("%d replies after the stop, want none", n)

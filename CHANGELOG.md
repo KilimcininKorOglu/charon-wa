@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- An auto-reply room whose `whitelistedNumber` is a hidden WhatsApp ID sent its answers to a wrong address. They now go to the chat of the person
 - An account that was logged out while it was offline came back after the next restart. The logout now always deletes the keys of the account. `confirmed` is `false` in the answer when WhatsApp did not answer, so remove the linked device on the phone too
 - A refused instance creation, for example above `MAX_INSTANCES_PER_USER`, no longer leaves a WhatsApp session in the memory of the API
 - The auto-reply answers only messages in the direct chat. Before, it also sent a private answer to a group message, a status post, a reaction, an edit or a deletion of the person
