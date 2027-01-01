@@ -343,8 +343,6 @@ func extractInstanceID(data any) string {
 		return d.InstanceID
 	case InstanceStatusChangedData:
 		return d.InstanceID
-	case InstanceErrorData:
-		return d.InstanceID
 	case WarmingMessageData:
 		return d.SenderInstanceID
 	case map[string]any:

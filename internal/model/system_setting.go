@@ -6,7 +6,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"time"
 
 	"charon/database"
 )
@@ -22,13 +21,6 @@ type SystemIdentity struct {
 	CompanyPhone       string `json:"company_phone"`
 	CompanyEmail       string `json:"company_email"`
 	CompanyWebsite     string `json:"company_website"`
-}
-
-type SystemSetting struct {
-	ID        int64           `json:"id"`
-	Key       string          `json:"key"`
-	Value     json.RawMessage `json:"value"`
-	UpdatedAt time.Time       `json:"updated_at"`
 }
 
 // PhoneConfig is the deployment-wide phone number configuration an admin edits.

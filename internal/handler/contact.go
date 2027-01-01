@@ -26,7 +26,6 @@ type ContactInfo struct {
 	PhoneNumber string `json:"phoneNumber"`
 	Name        string `json:"name"`
 	IsGroup     bool   `json:"isGroup"`
-	IsLID       bool   `json:"isLID,omitempty"`
 }
 
 // CheckNumberRequest for checking if phone number is registered

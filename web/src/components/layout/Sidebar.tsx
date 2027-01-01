@@ -8,7 +8,7 @@ import { navItems, adminItems, bottomItems } from "./navItems"
 export function Sidebar() {
   const { user, logout } = useAuthStore()
   const navigate = useNavigate()
-  const isAdmin = user?.role === "admin" || user?.role === "superadmin"
+  const isAdmin = user?.role === "admin"
 
   const handleLogout = async () => {
     try {

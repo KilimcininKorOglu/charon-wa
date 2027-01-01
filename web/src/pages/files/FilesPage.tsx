@@ -38,7 +38,7 @@ export function FilesPage() {
   const [loading, setLoading] = useState(true)
   const [preview, setPreview] = useState<string | null>(null)
   const user = useAuthStore((s) => s.user)
-  const isAdmin = user?.role === "admin" || user?.role === "superadmin"
+  const isAdmin = user?.role === "admin"
 
   const fetchFiles = useCallback(async (path: string) => {
     setLoading(true)

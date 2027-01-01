@@ -53,15 +53,6 @@ type InstanceStatusChangedData struct {
 	DisconnectedAt *time.Time `json:"disconnected_at,omitempty"` // can be nil if never disconnected
 }
 
-// InstanceErrorData is optional, for sending important instance-related errors,
-// e.g. login failed, forced logout due to unofficial app, etc.
-type InstanceErrorData struct {
-	InstanceID  string `json:"instance_id"`
-	PhoneNumber string `json:"phone_number,omitempty"`
-	Code        string `json:"code"`    // e.g.: "LOGIN_FAILED", "UNOFFICIAL_APP", "QR_CHANNEL_FAILED"
-	Message     string `json:"message"` // human readable message
-}
-
 // WarmingMessageData is sent when warming worker sends a simulation message
 // to be displayed in the live chat frontend.
 type WarmingMessageData struct {

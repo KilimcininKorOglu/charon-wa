@@ -14,12 +14,11 @@ const uploadsBaseDir = "./uploads"
 
 // FileEntry represents a file or directory in the uploads tree
 type FileEntry struct {
-	Name     string      `json:"name"`
-	Path     string      `json:"path"`
-	IsDir    bool        `json:"isDir"`
-	Size     int64       `json:"size,omitempty"`
-	ModTime  time.Time   `json:"modTime"`
-	Children []FileEntry `json:"children,omitempty"`
+	Name    string    `json:"name"`
+	Path    string    `json:"path"`
+	IsDir   bool      `json:"isDir"`
+	Size    int64     `json:"size,omitempty"`
+	ModTime time.Time `json:"modTime"`
 }
 
 // ListFiles returns the uploads directory tree

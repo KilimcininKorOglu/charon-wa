@@ -11,15 +11,6 @@ import (
 	"github.com/google/uuid"
 )
 
-// ConversationHistory represents a conversation log entry
-type ConversationHistory struct {
-	ID        int64
-	RoomID    uuid.UUID
-	Sender    string // "human" or "bot"
-	Message   string
-	CreatedAt time.Time
-}
-
 // DryRunNote marks a log entry of an answer that was only simulated.
 const DryRunNote = "dry-run mode"
 
