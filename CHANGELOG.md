@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- Small avatar files could use up to 200 MB of memory each, and ten at once about 2 GB. Charon now counts the memory that the image format really needs, refuses an image above 50 MB and processes at most two images at once
 - An auto-reply room for a contact no longer stops other WhatsApp accounts from having a room for the same contact. Only a second active or paused room on the same account is refused
 - The warming rooms, scripts and templates of a deleted user were visible to every other account. The scripts and templates now go to the admin who deletes the user, and only admins see the rooms. Scripts and templates of users who were deleted before this version stay shared, so delete the private ones as an admin
 - A worker for persons and a worker for groups of the same application no longer take and fail each other's messages. A message waits in the queue until a configuration of its type runs

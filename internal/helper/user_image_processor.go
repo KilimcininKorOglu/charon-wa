@@ -29,19 +29,26 @@ const (
 	MaxDecompressedSize   = MaxDecompressedSizeMB * 1024 * 1024
 )
 
+// imageSlots limits the images in memory at the same time. Each can need up to
+// MaxDecompressedSizeMB, so many parallel uploads could end a small server.
+var imageSlots = make(chan struct{}, 2)
+
 // CompressAndResize processes uploaded image: validates, resizes, and compresses to WebP
 func CompressAndResize(file multipart.File, fileHeader *multipart.FileHeader) ([]byte, error) {
+	imageSlots <- struct{}{}
+	defer func() { <-imageSlots }()
+
 	// Validate image content (deep validation)
 	if err := ValidateImageContent(file); err != nil {
 		return nil, err
 	}
 
 	// Refuse a decompression bomb before the decoder reserves its memory
-	declaredWidth, declaredHeight, err := declaredDimensions(file)
+	declared, err := readDeclaredSize(file)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read image dimensions: %w", err)
 	}
-	if err := ValidateDecompressedSize(declaredWidth, declaredHeight); err != nil {
+	if err := declared.validate(); err != nil {
 		return nil, err
 	}
 
@@ -124,56 +131,135 @@ func DetectMaliciousContent(data []byte) bool {
 	return false
 }
 
-// declaredDimensions reads the width and the height from the header of the image
-// without decoding it.
-func declaredDimensions(file multipart.File) (width, height int, err error) {
+// declaredSize is the size that the header of an image names, and the memory that
+// its decoder needs for each pixel.
+type declaredSize struct{ width, height, bytesPerPixel int }
+
+// rgbaBytes is the memory of a pixel in the common formats.
+const rgbaBytes = 4
+
+// pngHeaderSize covers the signature of a PNG, the size and the bits per channel.
+const pngHeaderSize = 25
+
+// readDeclaredSize reads the size from the header of the image without decoding it.
+func readDeclaredSize(file multipart.File) (declaredSize, error) {
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
-		return 0, 0, err
+		return declaredSize{}, err
 	}
 	config, format, err := image.DecodeConfig(file)
 	if err != nil {
-		return 0, 0, err
+		return declaredSize{}, err
 	}
-	if format == "ico" {
-		return embeddedIconDimensions(file)
+	switch format {
+	case "ico":
+		return embeddedIconSize(file)
+	case "png":
+		header := make([]byte, pngHeaderSize)
+		if _, err := file.ReadAt(header, 0); err != nil {
+			return declaredSize{}, err
+		}
+		return pngSize(header), nil
+	case "jpeg":
+		coefficients, err := jpegCoefficientBytes(file)
+		return declaredSize{config.Width, config.Height, rgbaBytes + coefficients}, err
 	}
-	return config.Width, config.Height, nil
+	return declaredSize{config.Width, config.Height, rgbaBytes}, nil
 }
 
-// embeddedIconDimensions reads the size of the PNG or bitmap inside an ICO file.
-// The directory of the file names at most 256 pixels, but the decoder uses the
-// size of the embedded image, which can be much larger.
-func embeddedIconDimensions(file multipart.File) (width, height int, err error) {
+// pngSize reads the size from the first bytes of a PNG. With 16 bits per channel
+// a pixel needs twice the memory.
+func pngSize(header []byte) declaredSize {
+	size := declaredSize{int(binary.BigEndian.Uint32(header[16:])), int(binary.BigEndian.Uint32(header[20:])), rgbaBytes}
+	if header[24] == 16 {
+		size.bytesPerPixel = 2 * rgbaBytes
+	}
+	return size
+}
+
+// jpegCoefficientBytes returns the memory per pixel that the decoder needs for a
+// progressive JPEG in addition to the image: it keeps an int32 for each sample
+// until the last scan. The result is 0 for every other JPEG.
+//
+// The function looks at every possible frame header and takes the largest value,
+// because the decoder skips bytes between the segments. A search that follows the
+// segments could then miss the header that the decoder uses.
+func jpegCoefficientBytes(file multipart.File) (int, error) {
 	if _, err := file.Seek(0, io.SeekStart); err != nil {
-		return 0, 0, err
+		return 0, err
+	}
+	// ValidateImageFile limited the size of the file.
+	data, err := io.ReadAll(file)
+	if err != nil {
+		return 0, err
+	}
+	most := 0
+	for {
+		start := bytes.Index(data, []byte{0xFF, 0xC2})
+		if start < 0 {
+			return most, nil
+		}
+		data = data[start+2:]
+		most = max(most, frameCoefficientBytes(data))
+	}
+}
+
+// frameCoefficientBytes reads the sampling factors after the marker of a frame:
+// length (2 bytes), precision (1), height (2), width (2), number of components
+// (1), and for each component its ID, its factors and its table.
+func frameCoefficientBytes(frame []byte) int {
+	if len(frame) < 8 {
+		return 0
+	}
+	components := int(frame[7])
+	if components < 1 || components > 4 || len(frame) < 8+3*components {
+		return 0
+	}
+	samples, horizontal, vertical := 0, 1, 1
+	for i := range components {
+		factors := int(frame[8+3*i+1])
+		h, v := factors>>4, factors&15
+		samples += h * v
+		horizontal, vertical = max(horizontal, h), max(vertical, v)
+	}
+	block := horizontal * vertical
+	return (4*samples + block - 1) / block
+}
+
+// embeddedIconSize reads the size of the PNG or bitmap inside an ICO file. The
+// directory of the file names at most 256 pixels, but the decoder uses the size
+// of the embedded image, which can be much larger.
+func embeddedIconSize(file multipart.File) (declaredSize, error) {
+	if _, err := file.Seek(0, io.SeekStart); err != nil {
+		return declaredSize{}, err
 	}
 	directory, err := ico.ParseIco(file)
 	if err != nil {
-		return 0, 0, err
+		return declaredSize{}, err
 	}
 	icon := directory.FindBestIcon()
 	if icon == nil {
-		return 0, 0, errors.New("the ICO file holds no image")
+		return declaredSize{}, errors.New("the ICO file holds no image")
 	}
 
-	header := make([]byte, 24)
+	header := make([]byte, pngHeaderSize)
 	if _, err := file.ReadAt(header, int64(icon.Offset)); err != nil {
-		return 0, 0, err
+		return declaredSize{}, err
 	}
 	if string(header[:8]) == "\x89PNG\r\n\x1a\n" {
-		return int(binary.BigEndian.Uint32(header[16:])), int(binary.BigEndian.Uint32(header[20:])), nil
+		return pngSize(header), nil
 	}
 	// The height of a bitmap covers the image and its mask.
-	return int(binary.LittleEndian.Uint32(header[4:])), int(binary.LittleEndian.Uint32(header[8:]) / 2), nil
+	return declaredSize{int(binary.LittleEndian.Uint32(header[4:])), int(binary.LittleEndian.Uint32(header[8:]) / 2), rgbaBytes}, nil
 }
 
-// ValidateDecompressedSize prevents decompression bomb attacks
-func ValidateDecompressedSize(width, height int) error {
-	const maxPixels = MaxDecompressedSize / 4 // RGBA = 4 bytes per pixel
+// validate refuses an image that needs more than MaxDecompressedSize when it is
+// decoded (a decompression bomb).
+func (s declaredSize) validate() error {
+	maxPixels := MaxDecompressedSize / s.bytesPerPixel
 
 	// The single checks keep the product from an overflow.
-	if width > maxPixels || height > maxPixels || width*height > maxPixels {
-		return fmt.Errorf("decompression bomb detected: image of %dx%d pixels is too large", width, height)
+	if s.width > maxPixels || s.height > maxPixels || s.width*s.height > maxPixels {
+		return fmt.Errorf("decompression bomb detected: image of %dx%d pixels is too large", s.width, s.height)
 	}
 
 	return nil
