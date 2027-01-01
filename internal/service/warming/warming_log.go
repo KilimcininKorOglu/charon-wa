@@ -12,8 +12,9 @@ var (
 	ErrLogNotFound = errors.New("warming log not found")
 )
 
-// GetAllWarmingLogsService retrieves logs with filters
-func GetAllWarmingLogsService(roomID, status string, limit int, userID int64, isAdmin bool) ([]warmingModel.WarmingLog, error) {
+// GetAllWarmingLogsService retrieves one page of the matching logs and the
+// number of all matching logs. The handler checks page and limit.
+func GetAllWarmingLogsService(roomID, status string, page, limit int, userID int64, isAdmin bool) ([]warmingModel.WarmingLog, int, error) {
 	// Validate status if provided
 	if status != "" {
 		validStatuses := map[string]bool{
@@ -21,27 +22,16 @@ func GetAllWarmingLogsService(roomID, status string, limit int, userID int64, is
 			"FAILED":  true,
 		}
 		if !validStatuses[status] {
-			return nil, fmt.Errorf("invalid status: must be SUCCESS or FAILED")
+			return nil, 0, fmt.Errorf("invalid status: must be SUCCESS or FAILED")
 		}
 	}
 
-	// Validate limit
-	if limit < 0 {
-		limit = 0
-	}
-	if limit > 1000 {
-		limit = 1000 // Max 1000 records
-	}
-	if limit == 0 {
-		limit = 100 // Default 100
-	}
-
-	logs, err := warmingModel.GetAllWarmingLogs(roomID, status, limit, userID, isAdmin)
+	logs, total, err := warmingModel.GetAllWarmingLogs(roomID, status, limit, (page-1)*limit, userID, isAdmin)
 	if err != nil {
-		return nil, fmt.Errorf("service: %w", err)
+		return nil, 0, fmt.Errorf("service: %w", err)
 	}
 
-	return logs, nil
+	return logs, total, nil
 }
 
 // GetWarmingLogByIDService retrieves single log by ID with RBAC

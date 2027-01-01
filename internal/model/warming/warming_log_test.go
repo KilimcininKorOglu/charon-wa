@@ -64,9 +64,12 @@ func useSeededLogs(t *testing.T) {
 
 func listedMessages(t *testing.T, roomID string, userID int64, isAdmin bool) []string {
 	t.Helper()
-	logs, err := GetAllWarmingLogs(roomID, "SUCCESS", 100, userID, isAdmin)
+	logs, total, err := GetAllWarmingLogs(roomID, "SUCCESS", 100, 0, userID, isAdmin)
 	if err != nil {
 		t.Fatalf("GetAllWarmingLogs: %v", err)
+	}
+	if total != len(logs) {
+		t.Errorf("total = %d for %d visible logs", total, len(logs))
 	}
 	var messages []string
 	for _, log := range logs {
@@ -100,7 +103,7 @@ func TestWarmingLogListShowsOnlyLogsOfOwnRooms(t *testing.T) {
 		})
 	}
 
-	if logs, err := GetAllWarmingLogs(roomOfUser8, "", 100, 7, false); err == nil {
+	if logs, _, err := GetAllWarmingLogs(roomOfUser8, "", 100, 0, 7, false); err == nil {
 		t.Errorf("user 7 read %d logs of a foreign room, want an error", len(logs))
 	}
 }

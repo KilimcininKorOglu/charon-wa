@@ -37,10 +37,10 @@ type WarmingLogResponse struct {
 	ExecutedAt         time.Time `json:"executedAt"`
 }
 
-// warmingLogFilter builds the WHERE/ORDER/LIMIT tail of the log query. A
-// non-admin caller only sees their own rows and the rows without an owner in
-// their own rooms, and may filter by a room they own.
-func warmingLogFilter(roomID, status string, limit int, userID int64, isAdmin bool) (string, []any, error) {
+// warmingLogFilter builds the conditions of the log query. A non-admin caller
+// only sees their own rows and the rows without an owner in their own rooms,
+// and may filter by a room they own.
+func warmingLogFilter(roomID, status string, userID int64, isAdmin bool) (string, []any, error) {
 	query := ""
 	var args []any
 	argIndex := 1
@@ -72,16 +72,6 @@ func warmingLogFilter(roomID, status string, limit int, userID int64, isAdmin bo
 	if status != "" {
 		query += fmt.Sprintf(" AND status = $%d", argIndex)
 		args = append(args, status)
-		argIndex++
-	}
-
-	query += " ORDER BY executed_at DESC"
-
-	if limit > 0 {
-		// The appended fragment holds only a $N placeholder. The value travels in args.
-		// #nosec G202
-		query += fmt.Sprintf(" LIMIT $%d", argIndex)
-		args = append(args, limit)
 	}
 
 	return query, args, nil
@@ -105,27 +95,32 @@ func scanWarmingLog(rows *sql.Rows) (WarmingLog, error) {
 	return log, err
 }
 
-// GetAllWarmingLogs retrieves logs with optional filters
-func GetAllWarmingLogs(roomID, status string, limit int, userID int64, isAdmin bool) ([]WarmingLog, error) {
+// GetAllWarmingLogs retrieves one page of the logs that match the filters,
+// newest first, and the number of all matching logs.
+func GetAllWarmingLogs(roomID, status string, limit, offset int, userID int64, isAdmin bool) ([]WarmingLog, int, error) {
+	filter, args, err := warmingLogFilter(roomID, status, userID, isAdmin)
+	if err != nil {
+		return nil, 0, err
+	}
+
+	// filter comes from warmingLogFilter, which only ever emits fixed column
+	// names and $N placeholders. Every value travels in args.
+	var total int
+	// #nosec G202
+	if err := database.AppDB.QueryRow(`SELECT COUNT(*) FROM warming_logs WHERE 1=1`+filter, args...).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("failed to count warming logs: %w", err)
+	}
+
+	// Logs of one second share their time, so the ID keeps the pages stable.
+	// #nosec G202
 	query := `
 		SELECT id, room_id, script_line_id, sender_instance_id, receiver_instance_id,
 		       message_content, status, error_message, created_by, executed_at
 		FROM warming_logs
-		WHERE 1=1
-	`
-
-	filter, args, err := warmingLogFilter(roomID, status, limit, userID, isAdmin)
+		WHERE 1=1` + filter + fmt.Sprintf(" ORDER BY executed_at DESC, id DESC LIMIT $%d OFFSET $%d", len(args)+1, len(args)+2)
+	rows, err := database.AppDB.Query(query, append(args, limit, offset)...)
 	if err != nil {
-		return nil, err
-	}
-	// filter comes from warmingLogFilter, which only ever emits fixed column
-	// names and $N placeholders. Every value travels in args.
-	// #nosec G202
-	query += filter
-
-	rows, err := database.AppDB.Query(query, args...)
-	if err != nil {
-		return nil, fmt.Errorf("failed to query warming logs: %w", err)
+		return nil, 0, fmt.Errorf("failed to query warming logs: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
 
@@ -133,12 +128,12 @@ func GetAllWarmingLogs(roomID, status string, limit int, userID int64, isAdmin b
 	for rows.Next() {
 		log, err := scanWarmingLog(rows)
 		if err != nil {
-			return nil, fmt.Errorf("failed to scan warming log: %w", err)
+			return nil, 0, fmt.Errorf("failed to scan warming log: %w", err)
 		}
 		logs = append(logs, log)
 	}
 
-	return logs, rows.Err()
+	return logs, total, rows.Err()
 }
 
 // GetWarmingLogByID retrieves single log by ID

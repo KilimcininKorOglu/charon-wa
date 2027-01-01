@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Changed
+- `total` of `GET /api/warming/logs` is now the number of all matching logs and not the length of the page
 - The health check has its own address, `GET /health`. `GET /` now shows the web UI in a browser and still answers other clients with the health check. A monitor that sends `Accept: text/html` must use `/health`
 - The `incoming_message` event and webhook have a new field `chat`, the address that an answer goes to. It is the group of a group message, while `from` stays the person who wrote
 - A warming room now uses its own AI model. Before, every room used `GEMINI_DEFAULT_MODEL`, which now applies only to a room without a model. Check the model of each room, because its price can differ
@@ -25,6 +26,7 @@
 
 ### Fixed
 - No instance could be linked, because WhatsApp refused the outdated client version of the whatsmeow library ("Client outdated"). The library is now at the version of 22 December 2026. It adds tables and columns to the WhatsApp database at the first start
+- `GET /api/warming/logs` ignored the `page` parameter that the README documents, so older logs could not be read
 - A warming room with a number that another active room uses, and a missing user or instance in the user management, answered with a server error. These requests now answer 409 and 404 with the reason, and the web UI shows it
 - A wrong current password on the Profile page sent the user to the login page and showed no reason
 - The default text of a new warming template was refused. The form now starts with a valid example and shows the reason of a refusal

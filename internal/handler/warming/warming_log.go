@@ -24,15 +24,21 @@ func GetAllWarmingLogs(c echo.Context) error {
 	if err != nil || limit < 1 || limit > 500 {
 		limit = 100
 	}
+	// The upper bound keeps the row offset inside the range of the database.
+	page, err := strconv.Atoi(c.QueryParam("page"))
+	if err != nil || page < 1 || page > 1_000_000 {
+		page = 1
+	}
 
 	cl, errResp := requireCaller(c)
 	if errResp != nil {
 		return errResp
 	}
 
-	logs, err := warmingService.GetAllWarmingLogsService(roomID, status, limit, cl.UserID, cl.IsAdmin)
+	logs, total, err := warmingService.GetAllWarmingLogsService(roomID, status, page, limit, cl.UserID, cl.IsAdmin)
 	if err != nil {
 		return mapServiceError(c, err, []errorRule{
+			{substring: "forbidden", status: http.StatusForbidden, message: "You don't have permission to access this room", code: "FORBIDDEN"},
 			{substring: "invalid status", status: http.StatusBadRequest, code: "INVALID_STATUS"},
 			{substring: "invalid room ID", status: http.StatusBadRequest, code: "INVALID_ROOM_ID"},
 		}, "Failed to get logs", "GET_FAILED")
@@ -44,7 +50,7 @@ func GetAllWarmingLogs(c echo.Context) error {
 	}
 
 	return handler.SuccessResponse(c, http.StatusOK, "Logs retrieved successfully", map[string]any{
-		"total": len(responses),
+		"total": total,
 		"logs":  responses,
 	})
 }
