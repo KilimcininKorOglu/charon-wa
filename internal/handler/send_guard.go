@@ -2,6 +2,7 @@
 package handler
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"fmt"
@@ -157,13 +158,39 @@ func readUploadedMedia(c echo.Context) (fileData []byte, mediaType string, filen
 	return fileData, mediaType, file.Filename, nil
 }
 
+// reserveMedia starts the memory reservation of a request that downloads a file. The
+// caller releases it after the send.
+func reserveMedia(c echo.Context) *helper.MediaReservation {
+	var userID int64
+	if claims := getClaims(c); claims != nil {
+		userID = claims.UserID
+	}
+	return helper.ReserveMedia(userID)
+}
+
+// downloadError answers a request whose file could not be downloaded. The outbox
+// worker puts a message back into the queue after a 503.
+func downloadError(c echo.Context, err error) error {
+	switch {
+	case errors.Is(err, helper.ErrMediaBusy):
+		return ErrorResponse(c, 503, "Too many files are being sent. Try again later", "MEDIA_BUSY", err.Error())
+	case errors.Is(err, helper.ErrFileTooLarge):
+		return ErrorResponse(c, 400, "File too large", "FILE_TOO_LARGE", err.Error())
+	default:
+		return ErrorResponse(c, 500, "Failed to download file", "DOWNLOAD_FAILED", err.Error())
+	}
+}
+
 // downloadRemoteMedia fetches a media URL and resolves its type, preferring the
 // caller's declared type over the one detected from the filename. The last
 // result is a written ErrorResponse for the caller to propagate.
-func downloadRemoteMedia(c echo.Context, mediaURL, declaredType string) (fileData []byte, mediaType string, filename string, errResp error) {
-	fileData, filename, err := helper.DownloadFile(mediaURL)
+func downloadRemoteMedia(c echo.Context, reservation *helper.MediaReservation, mediaURL, declaredType string) (fileData []byte, mediaType string, filename string, errResp error) {
+	limit := func(name string) int {
+		return getMaxFileSize(cmp.Or(declaredType, helper.DetectMediaType(name)))
+	}
+	fileData, filename, err := helper.DownloadFile(c.Request().Context(), mediaURL, limit, reservation)
 	if err != nil {
-		return nil, "", "", ErrorResponse(c, 500, "Failed to download file", "DOWNLOAD_FAILED", err.Error())
+		return nil, "", "", downloadError(c, err)
 	}
 
 	mediaType = declaredType

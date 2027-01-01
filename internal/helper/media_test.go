@@ -97,7 +97,7 @@ func TestDownloadReturnsTheUncompressedFile(t *testing.T) {
 	}))
 	t.Cleanup(server.Close)
 
-	req, err := newDownloadRequest(server.URL)
+	req, err := newDownloadRequest(t.Context(), server.URL)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -106,7 +106,9 @@ func TestDownloadReturnsTheUncompressedFile(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	data, err := readDownloadBody(resp)
+	reservation := ReserveMedia(1)
+	t.Cleanup(reservation.Release)
+	data, err := readDownloadBody(resp, maxDownloadSize, reservation)
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- A few parallel requests with a media URL could fill the memory of the server. All downloads together now keep at most 200 MB in memory and those of one user 100 MB. A request above this gets 503 with the code `MEDIA_BUSY`, and the outbox worker sends such a message later. A file above the limit of its type is refused while it arrives
 - Anybody who knew a username could keep its owner out with five wrong logins every 15 minutes. Five wrong passwords now lock the account only for the address that sent them, and 50 from all addresses lock it for everybody
 - The Messages page sent an uploaded file without the typed caption and still showed "Media sent"
 - A second press of Enter on the Messages page sent the same text again while the first send was running

@@ -3,6 +3,8 @@ package helper
 import (
 	"bytes"
 	"cmp"
+	"context"
+	"errors"
 	"fmt"
 	"io"
 	"mime"
@@ -216,8 +218,8 @@ var mediaDownloadClient = &http.Client{
 
 // newDownloadRequest builds the GET request used for external media downloads.
 // The browser-like headers exist because several CDNs answer 403 without them.
-func newDownloadRequest(url string) (*http.Request, error) {
-	req, err := http.NewRequest("GET", url, nil)
+func newDownloadRequest(ctx context.Context, url string) (*http.Request, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, fmt.Errorf("failed to create request: %v", err)
 	}
@@ -232,20 +234,24 @@ func newDownloadRequest(url string) (*http.Request, error) {
 	return req, nil
 }
 
+// ErrFileTooLarge reports a remote file above the limit of its media type.
+var ErrFileTooLarge = errors.New("file too large")
+
 // readDownloadBody streams the response body with a hard size ceiling. It never
-// buffers more than maxDownloadSize+1 bytes of an untrusted response.
-func readDownloadBody(resp *http.Response) ([]byte, error) {
-	if resp.ContentLength > maxDownloadSize {
-		return nil, fmt.Errorf("file too large: %d bytes (max %d)", resp.ContentLength, maxDownloadSize)
+// buffers more than limit+1 bytes of an untrusted response. The length in the
+// header says nothing about a compressed answer.
+func readDownloadBody(resp *http.Response, limit int64, reservation *MediaReservation) ([]byte, error) {
+	if resp.ContentLength > limit {
+		return nil, fmt.Errorf("%w: %d bytes (max %d)", ErrFileTooLarge, resp.ContentLength, limit)
 	}
 
 	buf := &bytes.Buffer{}
-	n, err := io.Copy(buf, io.LimitReader(resp.Body, maxDownloadSize+1))
+	n, err := io.Copy(buf, io.LimitReader(reservingReader{resp.Body, reservation}, limit+1))
 	if err != nil {
-		return nil, fmt.Errorf("failed to read response: %v", err)
+		return nil, fmt.Errorf("failed to read response: %w", err)
 	}
-	if n > maxDownloadSize {
-		return nil, fmt.Errorf("file too large: exceeds %d bytes", maxDownloadSize)
+	if n > limit {
+		return nil, fmt.Errorf("%w: exceeds %d bytes", ErrFileTooLarge, limit)
 	}
 	if n == 0 {
 		return nil, fmt.Errorf("downloaded file is empty")
@@ -277,14 +283,16 @@ func filenameFromURL(rawURL string) string {
 	return strings.Trim(path.Base(parsed.Path), "./")
 }
 
+// declaredFilename returns the name that is known before the file arrives.
+func declaredFilename(resp *http.Response, rawURL string) string {
+	return cmp.Or(filenameFromContentDisposition(resp.Header.Get("Content-Disposition")), filenameFromURL(rawURL))
+}
+
 // downloadFilename resolves the name from the Content-Disposition header, then
 // from the URL. The extension decides the type of the message, so a name without
 // a known one gets the extension of the content.
 func downloadFilename(resp *http.Response, rawURL string, data []byte) string {
-	filename := filenameFromContentDisposition(resp.Header.Get("Content-Disposition"))
-	if filename == "" {
-		filename = filenameFromURL(rawURL)
-	}
+	filename := declaredFilename(resp, rawURL)
 	if isKnownExtension(filepath.Ext(filename)) {
 		return filename
 	}
@@ -307,14 +315,16 @@ func isKnownExtension(ext string) bool {
 	return document || DetectMediaType(ext) != "document"
 }
 
-// DownloadFile downloads file from URL and returns data and filename
-func DownloadFile(url string) ([]byte, string, error) {
+// DownloadFile downloads file from URL and returns data and filename. maxSize gives
+// the limit for a file name. The file counts toward the reservation, and the download
+// ends with ctx.
+func DownloadFile(ctx context.Context, url string, maxSize func(filename string) int, reservation *MediaReservation) ([]byte, string, error) {
 	// Validate URL to prevent SSRF attacks
 	if err := ValidateExternalURL(url); err != nil {
 		return nil, "", fmt.Errorf("URL validation failed: %v", err)
 	}
 
-	req, err := newDownloadRequest(url)
+	req, err := newDownloadRequest(ctx, url)
 	if err != nil {
 		return nil, "", err
 	}
@@ -329,7 +339,8 @@ func DownloadFile(url string) ([]byte, string, error) {
 		return nil, "", fmt.Errorf("failed to download: status %d (%s)", resp.StatusCode, resp.Status)
 	}
 
-	data, err := readDownloadBody(resp)
+	limit := min(int64(maxSize(declaredFilename(resp, url))), maxDownloadSize)
+	data, err := readDownloadBody(resp, limit, reservation)
 	if err != nil {
 		return nil, "", err
 	}

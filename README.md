@@ -520,6 +520,8 @@ In the `by-number` routes `:phoneNumber` is the number of the sender.
 }
 ```
 
+The server keeps at most 100 MB of such files for one user at the same time, and 200 MB for all. A request above this gets 503 with the code `MEDIA_BUSY`. Send it again later.
+
 **Uploaded file.** Send `multipart/form-data` with the fields `to`, `file` and optionally `caption`.
 
 The answer comes after the typing delay. A client therefore needs a timeout that is longer than the largest delay.

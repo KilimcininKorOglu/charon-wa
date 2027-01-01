@@ -295,7 +295,9 @@ func SendGroupMediaURL(c echo.Context) error {
 		return errResp
 	}
 
-	fileData, mediaType, filename, errResp := downloadRemoteMedia(c, req.MediaURL, req.MediaType)
+	reservation := reserveMedia(c)
+	defer reservation.Release()
+	fileData, mediaType, filename, errResp := downloadRemoteMedia(c, reservation, req.MediaURL, req.MediaType)
 	if errResp != nil {
 		return errResp
 	}
@@ -342,7 +344,9 @@ func SendGroupMediaURLByNumber(c echo.Context) error {
 		return errResp
 	}
 
-	fileData, mediaType, filename, errResp := downloadRemoteMedia(c, req.MediaURL, req.MediaType)
+	reservation := reserveMedia(c)
+	defer reservation.Release()
+	fileData, mediaType, filename, errResp := downloadRemoteMedia(c, reservation, req.MediaURL, req.MediaType)
 	if errResp != nil {
 		return errResp
 	}
