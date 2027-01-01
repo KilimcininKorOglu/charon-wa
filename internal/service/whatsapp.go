@@ -402,7 +402,7 @@ func handleMessageEvent(instanceID string, v *events.Message) {
 		"instance_id": instanceID,
 		"from":        v.Info.Sender.String(),
 		"chat":        chatAddress(v, senderNumber),
-		"from_me":    v.Info.IsFromMe,
+		"from_me":     v.Info.IsFromMe,
 		"message":     messageText,
 		"timestamp":   v.Info.Timestamp.Unix(),
 		"is_group":    v.Info.IsGroup,
