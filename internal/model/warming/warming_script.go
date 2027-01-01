@@ -3,9 +3,12 @@ package warming
 import (
 	"charon/database"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
+
+	"github.com/lib/pq"
 )
 
 // WarmingScript represents warming_scripts table
@@ -200,11 +203,17 @@ func UpdateWarmingScript(id int, req *UpdateWarmingScriptRequest) error {
 	return nil
 }
 
+// ErrScriptInUse means that a room, also a finished one, still uses the script.
+var ErrScriptInUse = errors.New("a warming room still uses this script")
+
 // DeleteWarmingScript deletes script by ID (CASCADE to warming_script_lines)
 func DeleteWarmingScript(id int) error {
 	query := `DELETE FROM warming_scripts WHERE id = $1`
 
 	result, err := database.AppDB.Exec(query, id)
+	if conflict, ok := errors.AsType[*pq.Error](err); ok && conflict.Constraint == "fk_rooms_script" {
+		return ErrScriptInUse
+	}
 	if err != nil {
 		return fmt.Errorf("failed to delete warming script: %w", err)
 	}

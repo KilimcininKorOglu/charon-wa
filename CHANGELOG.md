@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- The deletion of a warming script that a room still uses answered 500 without a reason. It now answers 409 with the code `SCRIPT_IN_USE`
 - After a switch from a dry run to real messages, the AI still saw the simulated answers as sent and could build on text that the person never received
 - In an auto-reply room, the account also sent the script lines of the other person (`ACTOR_B`) and so answered itself. It now sends only the lines of `ACTOR_A`
 - The Messages page received no new messages after a lost connection and showed "Connecting..." without an end. It now connects again

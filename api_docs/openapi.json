@@ -2338,7 +2338,7 @@
       "delete": {
         "summary": "Del Scripts ByID",
         "deprecated": false,
-        "description": "Optional sample parameter supported.  \n`/scripts?q=motor&category=business`",
+        "description": "Answers 409 with the code `SCRIPT_IN_USE` while a warming room, also a finished one, uses the script.",
         "tags": [
           "Warming-bot/Scripts"
         ],

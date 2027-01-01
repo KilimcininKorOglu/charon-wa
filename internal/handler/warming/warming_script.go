@@ -171,10 +171,10 @@ func DeleteWarmingScript(c echo.Context) error {
 
 	err = warmingService.DeleteWarmingScriptService(id)
 	if err != nil {
-		if errors.Is(err, warmingService.ErrWarmingScriptNotFound) {
-			return handler.ErrorResponse(c, http.StatusNotFound, "Warming script not found", "NOT_FOUND", "")
-		}
-		return handler.ErrorResponse(c, http.StatusInternalServerError, "Failed to delete warming script", "DELETE_FAILED", err.Error())
+		return mapServiceError(c, err, []errorRule{
+			{sentinel: warmingService.ErrWarmingScriptNotFound, status: http.StatusNotFound, message: "Warming script not found", code: "NOT_FOUND"},
+			{sentinel: warmingModel.ErrScriptInUse, status: http.StatusConflict, message: "A warming room still uses this script. Delete the room first", code: "SCRIPT_IN_USE"},
+		}, "Failed to delete warming script", "DELETE_FAILED")
 	}
 
 	return handler.SuccessResponse(c, http.StatusOK, "Warming script deleted successfully", map[string]any{
