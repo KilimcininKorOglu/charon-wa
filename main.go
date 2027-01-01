@@ -231,7 +231,19 @@ func pingDatabase(ctx context.Context, checks map[string]string, name string, db
 	return true
 }
 
-// healthCheckHandler serves GET / as the readiness and liveness probe. It pings
+// siteRootHandler serves the web UI to a browser. Every other client gets the
+// health check, because monitors used this address before /health existed.
+func siteRootHandler(c echo.Context) error {
+	c.Response().Header().Add(echo.HeaderVary, echo.HeaderAccept)
+	if strings.Contains(c.Request().Header.Get(echo.HeaderAccept), echo.MIMETextHTML) {
+		if _, err := os.Stat(spaShellPath); err == nil {
+			return serveCachedFile(c, spaShellPath)
+		}
+	}
+	return healthCheckHandler(c)
+}
+
+// healthCheckHandler serves /health as the readiness and liveness probe. It pings
 // every configured pool with a shared 3-second budget and reports the build info.
 func healthCheckHandler(c echo.Context) error {
 	ctx, cancel := context.WithTimeout(c.Request().Context(), 3*time.Second)
@@ -362,10 +374,15 @@ const (
 	cacheNoStore        = "no-store"
 )
 
-// Paths that must never be stored: the health probe, the WebSocket upgrade and
-// the two authentication endpoints.
+// spaShellPath is the entry page of the built web UI.
+const spaShellPath = "./web/dist/index.html"
+
+// Paths that must never be stored: the health probe, the site address, whose
+// answer depends on the client, the WebSocket upgrade and the two
+// authentication endpoints.
 var noStorePaths = map[string]bool{
 	"/":       true,
+	"/health": true,
 	"/ws":     true,
 	"/login":  true,
 	"/logout": true,
@@ -586,7 +603,7 @@ func main() {
 
 	// WebSocket and health check
 	e.GET("/ws", handler.WebSocketHandler(hub)) // WebSocket listener (Gorilla)
-	e.GET("/", healthCheckHandler)              // Health check
+	registerHealthRoutes(e)
 
 	// Route group accepting session cookie (UI) or X-API-Key (outbox worker, external integrations)
 	api := e.Group("/api", customMiddleware.SessionOrAPIKeyMiddleware())
@@ -775,6 +792,14 @@ func registerAPIRoutes(e *echo.Echo, api *echo.Group, hub *ws.Hub) {
 	warming.GET("/logs/:id", warmingHandler.GetWarmingLogByID)
 }
 
+// registerHealthRoutes serves the health check and the site address.
+func registerHealthRoutes(e *echo.Echo) {
+	e.GET("/health", healthCheckHandler)
+	e.HEAD("/health", healthCheckHandler)
+	e.GET("/", siteRootHandler)
+	e.HEAD("/", siteRootHandler)
+}
+
 // registerSPARoutes serves the built frontend. The catch-all must be registered
 // last so it never shadows an API route.
 func registerSPARoutes(e *echo.Echo) {
@@ -787,7 +812,7 @@ func registerSPARoutes(e *echo.Echo) {
 	e.HEAD("/favicon.svg", favicon)
 
 	shell := func(c echo.Context) error {
-		return serveCachedFile(c, "./web/dist/index.html")
+		return serveCachedFile(c, spaShellPath)
 	}
 	e.GET("/*", shell)
 	e.HEAD("/*", shell)

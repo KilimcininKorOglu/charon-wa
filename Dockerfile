@@ -77,6 +77,6 @@ USER charon
 EXPOSE 2121
 
 HEALTHCHECK --interval=10s --timeout=3s --retries=3 \
-    CMD curl -sf http://localhost:2121/ || exit 1
+    CMD curl -sf http://localhost:2121/health || exit 1
 
 CMD ["./charon"]

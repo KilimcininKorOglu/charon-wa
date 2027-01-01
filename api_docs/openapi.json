@@ -6025,11 +6025,11 @@
         "operationId": "postWebservicesIndex.phpMainWebhookwaWhatsappStatus"
       }
     },
-    "/": {
+    "/health": {
       "get": {
         "summary": "Health Check",
         "deprecated": false,
-        "description": "",
+        "description": "Answers 503 with the same fields when a database is not reachable.",
         "tags": [],
         "parameters": [],
         "responses": {
@@ -6067,7 +6067,7 @@
           }
         },
         "security": [],
-        "operationId": "get"
+        "operationId": "getHealth"
       }
     },
     "/api/contacts/{instanceId}": {

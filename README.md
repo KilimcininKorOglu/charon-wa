@@ -210,10 +210,12 @@ On first startup, if no admin user exists in the database, Charon automatically 
 ## Health Check
 
 ```http
-GET /
+GET /health
 ```
 
 Returns `200 OK` when all dependencies are reachable, `503` otherwise. The response body summarises the state of the app database, the whatsmeow database, and the outbox database. All probes share one 3-second timeout, so the endpoint fails fast under overload — use it as your readiness/liveness probe.
+
+`GET /` serves the web UI to a browser. A client that does not send `Accept: text/html` still gets the health check there, so existing monitors keep working.
 
 ---
 

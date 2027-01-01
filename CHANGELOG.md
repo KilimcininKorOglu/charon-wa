@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Changed
+- The health check has its own address, `GET /health`. `GET /` now shows the web UI in a browser and still answers other clients with the health check. A monitor that sends `Accept: text/html` must use `/health`
 - The `incoming_message` event and webhook have a new field `chat`, the address that an answer goes to. It is the group of a group message, while `from` stays the person who wrote
 - A warming room now uses its own AI model. Before, every room used `GEMINI_DEFAULT_MODEL`, which now applies only to a room without a model. Check the model of each room, because its price can differ
 - An outbox message with a file now fails when its worker config does not allow media. Before, the worker sent the text without the file and reported the message as sent
@@ -23,6 +24,7 @@
 
 ### Fixed
 - No instance could be linked, because WhatsApp refused the outdated client version of the whatsmeow library ("Client outdated"). The library is now at the version of 22 December 2026. It adds tables and columns to the WhatsApp database at the first start
+- The site address and a reload of the Dashboard showed the JSON of the health check and not the web UI
 - The `logged_out` status event had no phone number and a connection time in the year 1
 - The logout of an instance that was deleted at the same moment failed and blocked its automatic reconnect
 - After a lock of 15 minutes, one wrong password locked the account again. The user now has five new attempts
