@@ -11,6 +11,7 @@
 ### Changed
 - `UPLOAD_DIR` holds the logos too, and the server reads all uploads from there. If you changed this setting before, move the directory `uploads/system` into the new directory once. Before, avatars were written to the new directory, but the server read only `./uploads`
 - `GET /api/instances` no longer has the fields `name`, `profilePicture`, `about`, `platform`, `batteryLevel` and `batteryCharging`. They were always empty, 0 or false
+- The table `worker_system_logs` is deleted with its rows at the first start. It only grew and nothing read it. The log of the worker has the same information
 - The API and the web UI answer as soon as the databases are ready and connect the WhatsApp accounts in the background. Before, each start took 3 to 10 seconds for every account, and with about 19 accounts Docker did not start the outbox worker. A send from an account that is not connected yet answers 400 `NOT_CONNECTED`
 - `total` of `GET /api/warming/logs` is now the number of all matching logs and not the length of the page
 - The health check has its own address, `GET /health`. `GET /` now shows the web UI in a browser and still answers other clients with the health check. A monitor that sends `Accept: text/html` must use `/health`
@@ -41,12 +42,16 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- The log names only the host of a webhook or media address. Before, it held the password and the token in the address
+- An entry of `CORS_ALLOW_ORIGINS` with a slash, a path, a default port or upper-case letters works. Before, the API started, but no browser could open a WebSocket, so the QR code did not appear
 - A media download no longer sends the password and the token of its address to the host behind a redirect
 - A QR code for an instance that does not exist answers 404. Before, it linked an account that was in no list
 - A text that you type while a message is sent stays in the field of the Messages page
 - A failed avatar upload keeps the old avatar. Before, it was deleted
 - Semi-transparent parts of an uploaded avatar or logo keep their color. Before, they became darker. Upload such a logo again to correct it
 - An uploaded MOV video arrives as a video. AVI, MKV, PNG, BMP and ICO files carry their real type
+- `make build-darwin` works on a Mac
+- `make build-linux` works on a Mac
 - The Instances page shows at once that an account lost its connection
 - The `by-number` routes use the own instance of the caller. Before, a user got 403 when another user had linked the same phone later
 - A logout or a password change that cannot end the sessions answers with an error. Before, it reported a success while the other sessions stayed valid. A failed change also keeps the old password

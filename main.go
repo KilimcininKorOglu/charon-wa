@@ -22,6 +22,7 @@ import (
 	"strings"
 	"syscall"
 	"time"
+	"unicode"
 
 	"charon/config"
 	"charon/database"
@@ -217,11 +218,12 @@ func parseCORSOrigins() ([]string, error) {
 	rawOrigins := strings.Split(os.Getenv("CORS_ALLOW_ORIGINS"), ",")
 	allowOrigins := make([]string, 0, len(rawOrigins))
 	for _, o := range rawOrigins {
-		origin := strings.TrimSpace(o)
-		if origin == "" {
+		entry := strings.TrimSpace(o)
+		if entry == "" {
 			continue
 		}
-		if err := checkCORSOrigin(origin); err != nil {
+		origin, err := canonicalOrigin(entry)
+		if err != nil {
 			return nil, err
 		}
 		allowOrigins = append(allowOrigins, origin)
@@ -233,16 +235,24 @@ func parseCORSOrigins() ([]string, error) {
 	return allowOrigins, nil
 }
 
-// checkCORSOrigin refuses an entry that is unusable with credentialed requests. Echo
-// also reads * and ? inside an entry as wildcards.
-func checkCORSOrigin(origin string) error {
-	if strings.ContainsAny(origin, "*?") {
-		return fmt.Errorf("CORS_ALLOW_ORIGINS entry %q holds a wildcard. List every origin, because the answers carry the login", origin)
+// canonicalOrigin returns the entry in the form that a browser sends, because the origins
+// are compared as text: a lower-case host without a default port, a path or a slash. It
+// refuses an entry that is unusable with credentialed requests. Echo also reads * and ?
+// inside an entry as wildcards.
+func canonicalOrigin(entry string) (string, error) {
+	if strings.ContainsAny(entry, "*?") {
+		return "", fmt.Errorf("CORS_ALLOW_ORIGINS entry %q holds a wildcard. List every origin, because the answers carry the login", entry)
 	}
-	if !strings.HasPrefix(origin, "http://") && !strings.HasPrefix(origin, "https://") {
-		return fmt.Errorf("CORS_ALLOW_ORIGINS entry %q must include the scheme (http:// or https://)", origin)
+	parsed, err := url.Parse(entry)
+	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Hostname() == "" {
+		return "", fmt.Errorf("CORS_ALLOW_ORIGINS entry %q is no origin. Write the scheme and the host, such as https://app.example.com", entry)
 	}
-	return nil
+	host := strings.ToLower(parsed.Host)
+	if strings.ContainsFunc(host, func(r rune) bool { return r > unicode.MaxASCII }) {
+		return "", fmt.Errorf("CORS_ALLOW_ORIGINS entry %q has a host with special letters. Write it as a browser sends it, with xn--", entry)
+	}
+	defaultPort := map[string]string{"http": ":80", "https": ":443"}[parsed.Scheme]
+	return parsed.Scheme + "://" + strings.TrimSuffix(strings.TrimSuffix(host, defaultPort), ":"), nil
 }
 
 // pingDatabase records the health of one pool and reports whether it is up.
@@ -587,6 +597,9 @@ func setupCORS(e *echo.Echo) {
 		// #nosec G706
 		log.Fatal(err)
 	}
+	// The values come from the environment of the operator.
+	// #nosec G706
+	log.Printf("Allowed browser origins: %s", strings.Join(allowOrigins, ", "))
 	config.CorsAllowOrigins = allowOrigins
 	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
 		AllowOrigins: allowOrigins,
