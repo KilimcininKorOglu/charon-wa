@@ -33,11 +33,13 @@ build-windows: check-zig
 	CGO_ENABLED=1 GOOS=windows GOARCH=amd64 CC="zig cc -target x86_64-windows" CXX="zig c++ -target x86_64-windows" go build -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/charon_windows_amd64.exe .
 	CGO_ENABLED=0 GOOS=windows GOARCH=amd64 go build -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/worker_windows_amd64.exe ./cmd/worker/
 
-build-darwin: check-zig
+# Needs a Mac, because zig does not find the system libraries of macOS. The compiler of
+# Xcode builds both architectures.
+build-darwin:
 	@mkdir -p $(BUILD_DIR)
-	CGO_ENABLED=1 GOOS=darwin GOARCH=amd64 CC="zig cc -target x86_64-macos" CXX="zig c++ -target x86_64-macos" go build -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/charon_darwin_amd64 .
+	CGO_ENABLED=1 GOOS=darwin GOARCH=amd64 go build -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/charon_darwin_amd64 .
 	CGO_ENABLED=0 GOOS=darwin GOARCH=amd64 go build -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/worker_darwin_amd64 ./cmd/worker/
-	CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 CC="zig cc -target aarch64-macos" CXX="zig c++ -target aarch64-macos" go build -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/charon_darwin_arm64 .
+	CGO_ENABLED=1 GOOS=darwin GOARCH=arm64 go build -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/charon_darwin_arm64 .
 	CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -ldflags "$(LDFLAGS)" -o $(BUILD_DIR)/worker_darwin_arm64 ./cmd/worker/
 
 build-all: build-linux build-windows build-darwin
@@ -115,7 +117,7 @@ help:
 	@echo "  build-worker   - Build worker only"
 	@echo "  build-linux    - Cross-compile for Linux (amd64 + arm64)"
 	@echo "  build-windows  - Cross-compile for Windows (amd64)"
-	@echo "  build-darwin   - Cross-compile for macOS (amd64 + arm64)"
+	@echo "  build-darwin   - Build for macOS (amd64 + arm64), on a Mac only"
 	@echo "  build-all      - Cross-compile for all platforms"
 	@echo "  goreleaser     - Build the release archives in Docker without publishing"
 	@echo "  build-web      - Install the npm packages and build the web UI"
@@ -128,5 +130,5 @@ help:
 	@echo "  vet            - Run go vet"
 	@echo "  lint           - Run fmt and vet"
 	@echo ""
-	@echo "Cross-compilation requires zig: brew install zig"
+	@echo "The Linux and Windows builds require zig: brew install zig"
 	@echo "CI releases use goreleaser-cross (no zig needed)."
