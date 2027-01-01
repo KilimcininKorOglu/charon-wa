@@ -416,7 +416,8 @@ func ensureWhitelistedNumberFree(number, instanceID string, roomID *uuid.UUID, c
 	return nil
 }
 
-// UpdateWarmingRoom updates existing room
+// UpdateWarmingRoom updates existing room. A new script starts at its first line,
+// because the position in the old one means nothing there.
 func UpdateWarmingRoom(id string, req *UpdateWarmingRoomRequest) error {
 	roomID, err := uuid.Parse(id)
 	if err != nil {
@@ -441,6 +442,7 @@ func UpdateWarmingRoom(id string, req *UpdateWarmingRoomRequest) error {
 		    room_type = $6, whitelisted_number = $7, reply_delay_min = $8, reply_delay_max = $9,
 		    ai_enabled = $10, ai_provider = $11, ai_model = $12, ai_system_prompt = $13,
 		    ai_temperature = $14, ai_max_tokens = $15, fallback_to_script = $16,
+		    current_sequence = CASE WHEN script_id = $2 THEN current_sequence ELSE 0 END,
 		    updated_at = NOW()
 		WHERE id = $17
 	`

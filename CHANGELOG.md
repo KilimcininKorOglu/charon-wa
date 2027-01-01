@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- A warming room that got another script went on at the position of the old one, so it skipped lines or ended at once. It now starts at the first line of the new script
 - `CORS_ALLOW_ORIGINS` accepted a wildcard inside an entry, such as `https://*.example.com`, and so gave the login of a user to every matching site. The API now refuses to start with such an entry. List every origin
 - After a logout while a QR code was shown, an account could not be linked until the API restarted
 - The deletion of a warming script that a room still uses answered 500 without a reason. It now answers 409 with the code `SCRIPT_IN_USE`
