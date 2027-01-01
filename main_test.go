@@ -29,6 +29,15 @@ func TestErrorHandlerKeepsAWrittenResponse(t *testing.T) {
 	}
 }
 
+// A link from the web UI to another site must not tell that site the address of
+// the admin panel.
+func TestOtherSitesDoNotLearnThePanelAddress(t *testing.T) {
+	e := newCacheTestServer(t, "1000")
+	if got := serveGet(e, "/instances", nil).Header().Get("Referrer-Policy"); got != "same-origin" {
+		t.Errorf("Referrer-Policy = %q, want same-origin", got)
+	}
+}
+
 // An uploaded SVG can carry a script, so every URL that reaches it must carry
 // the upload security headers. A URL without the slash after the prefix must
 // not reach the file, because the headers match on the prefix with the slash.

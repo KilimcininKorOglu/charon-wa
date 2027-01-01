@@ -614,6 +614,7 @@ func setupMiddleware(e *echo.Echo) echo.MiddlewareFunc {
 		ContentSecurityPolicy: "frame-ancestors 'none'",
 		ContentTypeNosniff:    "nosniff",
 		HSTSMaxAge:            31536000,
+		ReferrerPolicy:        "same-origin",
 	}))
 
 	setupCORS(e)
