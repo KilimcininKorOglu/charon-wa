@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react"
 import toast from "react-hot-toast"
 import api from "../../lib/api"
+import { apiFailure } from "../../lib/apiError"
 import type { ApiResponse, WarmingScript } from "../../lib/types"
 import { useScriptLines } from "./useScriptLines"
 
@@ -8,6 +9,7 @@ import { useScriptLines } from "./useScriptLines"
 export function useScripts() {
   const [scripts, setScripts] = useState<WarmingScript[]>([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState("")
   const [showCreate, setShowCreate] = useState(false)
   const [newScript, setNewScript] = useState({ title: "", description: "", category: "casual" })
   const [selectedScript, setSelectedScript] = useState<WarmingScript | null>(null)
@@ -20,7 +22,8 @@ export function useScripts() {
     try {
       const res = await api.get<ApiResponse<{ scripts: WarmingScript[]; total: number }>>("/api/warming/scripts?q=&category=")
       if (res.data.success && res.data.data) setScripts(res.data.data.scripts || [])
-    } catch { /* */ } finally { setLoading(false) }
+      setError("")
+    } catch (err) { setError(apiFailure(err, "Failed to load the scripts").message) } finally { setLoading(false) }
   }, [])
 
   const createScript = async () => {
@@ -46,7 +49,7 @@ export function useScripts() {
   }
 
   return {
-    scripts, loading, fetchScripts, lines,
+    scripts, loading, error, fetchScripts, lines,
     showCreate, setShowCreate, newScript, setNewScript, createScript, deleteScript,
     selectedScript, selectScript, closeScript: () => setSelectedScript(null),
     editScript, setEditScript, saving, saveScript,

@@ -44,7 +44,7 @@ function ScriptCard({ script, scripts }: { script: WarmingScript; scripts: Scrip
 }
 
 function ScriptList({ scripts }: { scripts: Scripts }) {
-  if (scripts.loading || scripts.scripts.length === 0) return <ListNotice loading={scripts.loading} text="No scripts yet." />
+  if (scripts.loading || scripts.error || scripts.scripts.length === 0) return <ListNotice loading={scripts.loading} error={scripts.error} onRetry={scripts.fetchScripts} text="No scripts yet." />
   return <div className="space-y-2">{scripts.scripts.map(script => <ScriptCard key={script.id} script={script} scripts={scripts} />)}</div>
 }
 

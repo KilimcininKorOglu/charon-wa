@@ -42,7 +42,7 @@ function TemplateCard({ template, templates }: { template: WarmingTemplate; temp
 }
 
 function TemplateList({ templates }: { templates: Templates }) {
-  if (templates.loading || templates.templates.length === 0) return <ListNotice loading={templates.loading} text="No templates yet." />
+  if (templates.loading || templates.error || templates.templates.length === 0) return <ListNotice loading={templates.loading} error={templates.error} onRetry={templates.fetchTemplates} text="No templates yet." />
   return <div className="space-y-2">{templates.templates.map(t => <TemplateCard key={t.id} template={t} templates={templates} />)}</div>
 }
 

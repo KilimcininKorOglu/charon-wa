@@ -9,6 +9,7 @@ import { defaultRoom, roomToForm } from "./forms"
 export function useRooms() {
   const [rooms, setRooms] = useState<WarmingRoom[]>([])
   const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
   const [showWizard, setShowWizard] = useState(false)
   const [wizardStep, setWizardStep] = useState(1)
   const [roomForm, setRoomForm] = useState<CreateWarmingRoomRequest>({ ...defaultRoom })
@@ -22,7 +23,8 @@ export function useRooms() {
     try {
       const res = await api.get<ApiResponse<{ rooms: WarmingRoom[]; total: number }>>("/api/warming/rooms")
       if (res.data.success && res.data.data) setRooms(res.data.data.rooms || [])
-    } catch { /* */ } finally { setLoading(false) }
+      setError("")
+    } catch (err) { setError(apiFailure(err, "Failed to load the rooms").message) } finally { setLoading(false) }
   }, [])
 
   const openWizard = () => { setShowWizard(true); setWizardStep(1); setRoomForm({ ...defaultRoom }) }
@@ -69,7 +71,7 @@ export function useRooms() {
   }
 
   return {
-    rooms, loading, fetchRooms,
+    rooms, loading, error, fetchRooms,
     showWizard, openWizard, closeWizard: () => setShowWizard(false), wizardStep, setWizardStep,
     roomForm, changeRoomForm: (patch: Partial<CreateWarmingRoomRequest>) => setRoomForm({ ...roomForm, ...patch }),
     creating, createRoom,

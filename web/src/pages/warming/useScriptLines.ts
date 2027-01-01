@@ -21,7 +21,7 @@ export function useScriptLines(scripts: WarmingScript[]) {
     try {
       const res = await api.get<ApiResponse<{ lines: WarmingScriptLine[]; total: number }>>(`/api/warming/scripts/${scriptId}/lines`)
       if (res.data.success && res.data.data) setLines(res.data.data.lines || [])
-    } catch { setLines([]) } finally { setLoading(false) }
+    } catch (err) { setLines([]); toast.error(apiFailure(err, "Failed to load the lines").message) } finally { setLoading(false) }
   }, [])
 
   const toggleScript = (id: number) => {

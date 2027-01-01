@@ -49,7 +49,7 @@ function RoomCard({ room, rooms, onShowLogs }: RoomListProps & { room: WarmingRo
 }
 
 function RoomList({ rooms, onShowLogs }: RoomListProps) {
-  if (rooms.loading || rooms.rooms.length === 0) return <ListNotice loading={rooms.loading} text="No warming rooms yet." />
+  if (rooms.loading || rooms.error || rooms.rooms.length === 0) return <ListNotice loading={rooms.loading} error={rooms.error} onRetry={rooms.fetchRooms} text="No warming rooms yet." />
   return <div className="space-y-2">{rooms.rooms.map(room => <RoomCard key={room.id} room={room} rooms={rooms} onShowLogs={onShowLogs} />)}</div>
 }
 

@@ -116,7 +116,9 @@ export function SystemPage() {
         if (res.data.success && res.data.data) {
           setIdentity(res.data.data)
         }
-      } catch { /* ignore */ } finally { setLoading(false) }
+      } catch (err) {
+        toast.error(apiFailure(err, "Failed to load the system identity").message)
+      } finally { setLoading(false) }
     }
     fetch()
   }, [])

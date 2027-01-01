@@ -1,11 +1,13 @@
 import { useCallback, useState } from "react"
 import api from "../../lib/api"
+import { apiFailure } from "../../lib/apiError"
 import type { ApiResponse, WarmingLog } from "../../lib/types"
 
 /** Holds the logs of one room and the entry that is open. */
 export function useLogs() {
   const [logs, setLogs] = useState<WarmingLog[]>([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState("")
   const [roomId, setRoomId] = useState("")
   const [status, setStatus] = useState("")
   const [selectedLog, setSelectedLog] = useState<WarmingLog | null>(null)
@@ -22,7 +24,8 @@ export function useLogs() {
         const d = res.data.data
         setLogs(Array.isArray(d) ? d : d.logs || [])
       }
-    } catch { /* */ } finally { setLoading(false) }
+      setError("")
+    } catch (err) { setError(apiFailure(err, "Failed to load the logs").message) } finally { setLoading(false) }
   }, [roomId, status])
 
   const selectLog = async (log: WarmingLog) => {
@@ -36,7 +39,7 @@ export function useLogs() {
   }
 
   return {
-    logs, loading, fetchLogs,
+    logs, loading, error, fetchLogs,
     roomId, setRoomId, status, setStatus,
     selectedLog, selectLog, closeLog: () => { setSelectedLog(null); setDetail(null) },
     detail, loadingDetail,

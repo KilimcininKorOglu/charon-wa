@@ -1,12 +1,21 @@
 import type { ReactNode } from "react"
 import { X } from "lucide-react"
 import { Card } from "../../components/ui/Card"
+import { LoadError } from "../../components/ui/LoadError"
 import type { WarmingScript } from "../../lib/types"
 import { selectClass } from "./forms"
 
-/** Stands in for a list while it loads or when it is empty. */
-export function ListNotice({ loading, text }: { loading: boolean; text: string }) {
+interface ListNoticeProps {
+  loading: boolean
+  error: string
+  onRetry: () => Promise<void>
+  text: string
+}
+
+/** Stands in for a list while it loads, after it failed to load or when it is empty. */
+export function ListNotice({ loading, error, onRetry, text }: ListNoticeProps) {
   if (loading) return <Card className="animate-pulse"><div className="h-32 bg-bg-hover rounded" /></Card>
+  if (error) return <Card><LoadError message={error} onRetry={onRetry} /></Card>
   return <Card><p className="text-cyber-green-muted text-sm text-center py-8">{text}</p></Card>
 }
 

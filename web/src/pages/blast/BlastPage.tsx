@@ -3,6 +3,7 @@ import { Card } from "../../components/ui/Card"
 import { Button } from "../../components/ui/Button"
 import { Badge } from "../../components/ui/Badge"
 import { Input } from "../../components/ui/Input"
+import { LoadError } from "../../components/ui/LoadError"
 import {
   Rocket,
   Plus,
@@ -33,6 +34,7 @@ const emptyForm = {
 export function BlastPage() {
   const [configs, setConfigs] = useState<WorkerConfig[]>([])
   const [loading, setLoading] = useState(true)
+  const [loadError, setLoadError] = useState("")
   const [showCreate, setShowCreate] = useState(false)
   const [creating, setCreating] = useState(false)
   const [circles, setCircles] = useState<string[]>([])
@@ -53,7 +55,8 @@ export function BlastPage() {
       if (res.data.success && res.data.data) {
         setConfigs(res.data.data)
       }
-    } catch { /* ignore */ } finally { setLoading(false) }
+      setLoadError("")
+    } catch (err) { setLoadError(apiFailure(err, "Failed to load the worker configs").message) } finally { setLoading(false) }
   }, [])
 
   const fetchMeta = useCallback(async () => {
@@ -64,7 +67,7 @@ export function BlastPage() {
       ])
       if (circlesRes.data.success && circlesRes.data.data) setCircles(circlesRes.data.data)
       if (appsRes.data.success && appsRes.data.data) setApplications(appsRes.data.data)
-    } catch { /* ignore */ }
+    } catch (err) { toast.error(apiFailure(err, "Failed to load the circles and applications").message) }
   }, [])
 
   useEffect(() => {
@@ -226,6 +229,8 @@ export function BlastPage() {
       {/* Config List */}
       {loading ? (
         <Card className="animate-pulse"><div className="h-32 bg-bg-hover rounded" /></Card>
+      ) : loadError ? (
+        <Card><LoadError message={loadError} onRetry={fetchConfigs} /></Card>
       ) : configs.length === 0 ? (
         <Card><p className="text-cyber-green-muted text-sm text-center py-8">No worker configs. Create one to start blast messaging.</p></Card>
       ) : (

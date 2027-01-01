@@ -33,7 +33,7 @@ function LogFilters({ logs, rooms }: { logs: Logs; rooms: WarmingRoom[] }) {
 }
 
 function LogTable({ logs }: { logs: Logs }) {
-  if (logs.loading || logs.logs.length === 0) return <ListNotice loading={logs.loading} text={logs.roomId ? "No logs found." : "Select a room."} />
+  if (logs.loading || logs.error || logs.logs.length === 0) return <ListNotice loading={logs.loading} error={logs.error} onRetry={logs.fetchLogs} text={logs.roomId ? "No logs found." : "Select a room."} />
   return (
     <Card className="p-0 overflow-hidden">
       <table className="w-full text-xs">

@@ -5,11 +5,12 @@ import { Button } from "../../components/ui/Button"
 import { Input } from "../../components/ui/Input"
 import { Badge } from "../../components/ui/Badge"
 import { CountrySelect } from "../../components/ui/CountrySelect"
-import { UserCircle, Key, Upload, Plus, Trash2, Copy, X } from "lucide-react"
+import { UserCircle, Key, Upload, Plus, Copy, X } from "lucide-react"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
 import { useSystemRegion } from "../../lib/phone"
 import type { ApiResponse, User, APIKey } from "../../lib/types"
+import { ApiKeyList } from "./ApiKeyList"
 import toast from "react-hot-toast"
 
 export function ProfilePage() {
@@ -27,6 +28,7 @@ export function ProfilePage() {
 
   // API Keys
   const [apiKeys, setApiKeys] = useState<APIKey[]>([])
+  const [keysError, setKeysError] = useState("")
   const [showCreateKey, setShowCreateKey] = useState(false)
   const [newKeyName, setNewKeyName] = useState("")
   const [newKeyApp, setNewKeyApp] = useState("")
@@ -44,7 +46,8 @@ export function ProfilePage() {
     try {
       const res = await api.get<ApiResponse<APIKey[]>>("/api/api-keys")
       if (res.data.success && res.data.data) setApiKeys(res.data.data)
-    } catch { /* ignore */ }
+      setKeysError("")
+    } catch (err) { setKeysError(apiFailure(err, "Failed to load the API keys").message) }
   }, [])
 
   useEffect(() => { fetchApiKeys() }, [fetchApiKeys])
@@ -300,31 +303,7 @@ export function ProfilePage() {
           </div>
         )}
 
-        {/* Key list */}
-        {apiKeys.length === 0 ? (
-          <p className="text-cyber-green-muted text-xs text-center py-4">No API keys. Generate one to integrate external applications.</p>
-        ) : (
-          <div className="space-y-2">
-            {apiKeys.map((k) => (
-              <div key={k.id} className="flex items-center justify-between text-xs px-2 py-2 border border-border hover:bg-bg-hover transition-colors">
-                <div className="min-w-0">
-                  <div className="flex items-center gap-2">
-                    <span className="text-cyber-green font-bold">{k.name}</span>
-                    <code className="text-cyber-green-muted font-mono text-[10px]">{k.key_prefix}...</code>
-                    {k.application && <Badge variant="info">{k.application}</Badge>}
-                  </div>
-                  <p className="text-[10px] text-cyber-green-muted mt-0.5">
-                    Created: {new Date(k.created_at).toLocaleDateString()}
-                    {k.last_used_at && ` | Last used: ${new Date(k.last_used_at).toLocaleDateString()}`}
-                  </p>
-                </div>
-                <Button variant="danger" size="sm" onClick={() => handleDeleteKey(k.id)}>
-                  <Trash2 size={12} />
-                </Button>
-              </div>
-            ))}
-          </div>
-        )}
+        <ApiKeyList keys={apiKeys} error={keysError} onRetry={fetchApiKeys} onDelete={handleDeleteKey} />
       </Card>
     </div>
   )

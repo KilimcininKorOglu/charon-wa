@@ -1,5 +1,6 @@
-import { useEffect, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import { Card } from "../../components/ui/Card"
+import { LoadError } from "../../components/ui/LoadError"
 import { Badge } from "../../components/ui/Badge"
 import {
   Smartphone,
@@ -10,7 +11,9 @@ import {
   Activity,
 } from "lucide-react"
 import api from "../../lib/api"
+import { apiFailure } from "../../lib/apiError"
 import { globalWs } from "../../lib/ws"
+import { useAuthStore } from "../../stores/authStore"
 import type { AdminStats, ApiResponse, WsEvent } from "../../lib/types"
 
 interface StatCardProps {
@@ -34,26 +37,53 @@ function StatCard({ icon: Icon, label, value, glow }: StatCardProps) {
   )
 }
 
-export function DashboardPage() {
+/** The numbers of the whole server, which only an admin may read. */
+function Stats() {
   const [stats, setStats] = useState<AdminStats | null>(null)
-  const [events, setEvents] = useState<WsEvent[]>([])
-  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState("")
+
+  const fetchStats = useCallback(async () => {
+    try {
+      const res = await api.get<ApiResponse<AdminStats>>("/api/admin/stats")
+      setStats(res.data.data ?? null)
+      setError("")
+    } catch (err) {
+      setError(apiFailure(err, "Failed to load the stats").message)
+    }
+  }, [])
 
   useEffect(() => {
-    const fetchStats = async () => {
-      try {
-        const res = await api.get<ApiResponse<AdminStats>>("/api/admin/stats")
-        if (res.data.success && res.data.data) {
-          setStats(res.data.data)
-        }
-      } catch {
-        // User may not be admin — stats unavailable
-      } finally {
-        setLoading(false)
-      }
-    }
-    fetchStats()
-  }, [])
+    const load = async () => { await fetchStats() }
+    load()
+  }, [fetchStats])
+
+  if (error) return <Card><LoadError message={error} onRetry={fetchStats} /></Card>
+  if (!stats) {
+    return (
+      <div className="grid grid-cols-3 gap-4">
+        {[...Array(6)].map((_, i) => (
+          <Card key={i} className="animate-pulse">
+            <div className="h-16 bg-bg-hover rounded" />
+          </Card>
+        ))}
+      </div>
+    )
+  }
+  return (
+    <div className="grid grid-cols-3 gap-4">
+      <StatCard icon={Users} label="Total Users" value={stats.totalUsers} />
+      <StatCard icon={Activity} label="Active Users" value={stats.activeUsers} />
+      <StatCard icon={Smartphone} label="Total Instances" value={stats.totalInstances} glow />
+      <StatCard icon={Wifi} label="Connected" value={stats.connectedInstances} glow />
+      <StatCard icon={Flame} label="Active Warming" value={stats.activeWarmingRooms} />
+      <StatCard icon={Rocket} label="Active Workers" value={stats.activeWorkers} />
+    </div>
+  )
+}
+
+export function DashboardPage() {
+  const isAdmin = useAuthStore((state) => state.user?.role === "admin")
+  const [events, setEvents] = useState<WsEvent[]>([])
 
   // WebSocket events
   useEffect(() => {
@@ -79,25 +109,7 @@ export function DashboardPage() {
         </Badge>
       </div>
 
-      {/* Stats Grid */}
-      {loading ? (
-        <div className="grid grid-cols-3 gap-4">
-          {[...Array(6)].map((_, i) => (
-            <Card key={i} className="animate-pulse">
-              <div className="h-16 bg-bg-hover rounded" />
-            </Card>
-          ))}
-        </div>
-      ) : stats ? (
-        <div className="grid grid-cols-3 gap-4">
-          <StatCard icon={Users} label="Total Users" value={stats.totalUsers} />
-          <StatCard icon={Activity} label="Active Users" value={stats.activeUsers} />
-          <StatCard icon={Smartphone} label="Total Instances" value={stats.totalInstances} glow />
-          <StatCard icon={Wifi} label="Connected" value={stats.connectedInstances} glow />
-          <StatCard icon={Flame} label="Active Warming" value={stats.activeWarmingRooms} />
-          <StatCard icon={Rocket} label="Active Workers" value={stats.activeWorkers} />
-        </div>
-      ) : (
+      {isAdmin ? <Stats /> : (
         <Card>
           <p className="text-cyber-green-muted text-sm">
             Stats are available for admin users only.

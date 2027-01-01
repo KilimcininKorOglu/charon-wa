@@ -9,6 +9,7 @@ import { defaultTemplate } from "./forms"
 export function useTemplates() {
   const [templates, setTemplates] = useState<WarmingTemplate[]>([])
   const [loading, setLoading] = useState(false)
+  const [error, setError] = useState("")
   const [showCreate, setShowCreate] = useState(false)
   const [newTemplate, setNewTemplate] = useState(defaultTemplate)
   const [selectedTemplate, setSelectedTemplate] = useState<WarmingTemplate | null>(null)
@@ -20,7 +21,8 @@ export function useTemplates() {
     try {
       const res = await api.get<ApiResponse<{ templates: WarmingTemplate[]; total: number }>>("/api/warming/templates")
       if (res.data.success && res.data.data) setTemplates(res.data.data.templates || [])
-    } catch { /* */ } finally { setLoading(false) }
+      setError("")
+    } catch (err) { setError(apiFailure(err, "Failed to load the templates").message) } finally { setLoading(false) }
   }, [])
 
   const createTemplate = async () => {
@@ -52,7 +54,7 @@ export function useTemplates() {
   }
 
   return {
-    templates, loading, fetchTemplates,
+    templates, loading, error, fetchTemplates,
     showCreate, setShowCreate, newTemplate, setNewTemplate, createTemplate, deleteTemplate,
     selectedTemplate, selectTemplate, closeTemplate: () => setSelectedTemplate(null),
     editTemplate, setEditTemplate, saving, saveTemplate,
