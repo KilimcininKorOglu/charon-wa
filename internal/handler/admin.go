@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"log"
 	"net/http"
 	"strconv"
@@ -100,28 +101,8 @@ func GetUser(c echo.Context) error {
 	return SuccessResponse(c, http.StatusOK, "User retrieved", user.ToResponse())
 }
 
-// isLastAdmin reports whether demoting this user would leave the system without
-// an admin account.
-func isLastAdmin(userID int64) bool {
-	targetUser, err := model.GetUserByID(userID)
-	if err != nil {
-		log.Printf("⚠️ Last-admin check: failed to load user %d: %v", userID, err)
-		return false
-	}
-	if targetUser.Role != "admin" {
-		return false
-	}
-
-	adminCount, err := model.CountAdminUsers()
-	if err != nil {
-		log.Printf("⚠️ Last-admin check: failed to count admins: %v", err)
-		return false
-	}
-	return adminCount <= 1
-}
-
-// validateRoleChange rejects an unknown role, a self-demotion, and the removal
-// of the last admin. The result is a written ErrorResponse, or nil.
+// validateRoleChange rejects an unknown role and a self-demotion. The result is
+// a written ErrorResponse, or nil. The model protects the last admin.
 func validateRoleChange(c echo.Context, userID int64, role string) error {
 	validRoles := map[string]bool{"admin": true, "user": true, "viewer": true}
 	if !validRoles[role] {
@@ -136,9 +117,21 @@ func validateRoleChange(c echo.Context, userID int64, role string) error {
 	if claims != nil && claims.UserID == userID {
 		return ErrorResponse(c, http.StatusBadRequest, "Cannot demote your own admin account", "SELF_DEMOTE", "")
 	}
+	return nil
+}
 
-	if isLastAdmin(userID) {
-		return ErrorResponse(c, http.StatusBadRequest, "Cannot demote the last admin user", "LAST_ADMIN", "")
+// validateUserUpdate checks the role change and rejects the deactivation of the
+// caller's own account. The result is a written ErrorResponse, or nil.
+func validateUserUpdate(c echo.Context, userID int64, req model.AdminUpdateUserRequest) error {
+	if req.Role != nil {
+		if errResp := validateRoleChange(c, userID, *req.Role); errResp != nil {
+			return errResp
+		}
+	}
+
+	claims := getClaims(c)
+	if req.IsActive != nil && !*req.IsActive && claims != nil && claims.UserID == userID {
+		return ErrorResponse(c, http.StatusBadRequest, "Cannot deactivate your own account", "SELF_DEACTIVATE", "")
 	}
 	return nil
 }
@@ -155,13 +148,14 @@ func UpdateUser(c echo.Context) error {
 		return ErrorResponse(c, http.StatusBadRequest, "Invalid request body", "INVALID_BODY", err.Error())
 	}
 
-	if req.Role != nil {
-		if errResp := validateRoleChange(c, userID, *req.Role); errResp != nil {
-			return errResp
-		}
+	if errResp := validateUserUpdate(c, userID, req); errResp != nil {
+		return errResp
 	}
 
 	user, err := model.AdminUpdateUser(userID, req)
+	if errors.Is(err, model.ErrLastAdmin) {
+		return ErrorResponse(c, http.StatusBadRequest, "Cannot demote or deactivate the last admin user", "LAST_ADMIN", "")
+	}
 	if err != nil {
 		return ErrorResponse(c, http.StatusInternalServerError, "Failed to update user", "DB_ERROR", err.Error())
 	}
@@ -191,7 +185,7 @@ func DeleteUser(c echo.Context) error {
 
 	// Atomic delete with last-admin protection (prevents TOCTOU race)
 	if err := model.AdminDeleteUserAtomic(userID); err != nil {
-		if err.Error() == "cannot delete the last admin user" {
+		if errors.Is(err, model.ErrLastAdmin) {
 			return ErrorResponse(c, http.StatusBadRequest, "Cannot delete the last admin user", "LAST_ADMIN", "")
 		}
 		return ErrorResponse(c, http.StatusInternalServerError, "Failed to delete user", "DB_ERROR", err.Error())

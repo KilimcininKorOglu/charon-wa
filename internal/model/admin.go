@@ -1,6 +1,7 @@
 package model
 
 import (
+	"database/sql"
 	"errors"
 	"fmt"
 
@@ -132,33 +133,87 @@ func GetAllUsers(params ListUsersParams) (*PaginatedUsers, error) {
 	}, rows.Err()
 }
 
-// AdminUpdateUser updates user fields by admin
-func AdminUpdateUser(userID int64, req AdminUpdateUserRequest) (*User, error) {
-	db := database.AppDB
+// ErrLastAdmin reports a change that would leave no active admin.
+var ErrLastAdmin = errors.New("no other active admin remains")
 
-	user, err := GetUserByID(userID)
+// requireOtherAdmin returns ErrLastAdmin when the user is the only active admin.
+// It locks the rows of every active admin in a fixed order, so two requests that
+// each remove one of the last two admins run one after the other.
+func requireOtherAdmin(tx *sql.Tx, userID int64) error {
+	rows, err := tx.Query(`SELECT id FROM users WHERE role = 'admin' AND is_active ORDER BY id FOR UPDATE`)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = rows.Close() }()
+
+	isAdmin, others := false, 0
+	for rows.Next() {
+		var id int64
+		if err := rows.Scan(&id); err != nil {
+			return err
+		}
+		if id == userID {
+			isAdmin = true
+		} else {
+			others++
+		}
+	}
+	if err := rows.Err(); err != nil {
+		return err
+	}
+	if isAdmin && others == 0 {
+		return ErrLastAdmin
+	}
+	return nil
+}
+
+// takesAdminAccess reports whether the request ends the admin access of an
+// account that has it.
+func (r AdminUpdateUserRequest) takesAdminAccess() bool {
+	return (r.Role != nil && *r.Role != "admin") || (r.IsActive != nil && !*r.IsActive)
+}
+
+// changeUser runs a statement on one user and returns ErrUserNotFound when it
+// matched no row.
+func changeUser(tx *sql.Tx, query string, args ...any) error {
+	result, err := tx.Exec(query, args...)
+	if err != nil {
+		return err
+	}
+	changed, err := result.RowsAffected()
+	if err != nil {
+		return err
+	}
+	if changed == 0 {
+		return ErrUserNotFound
+	}
+	return nil
+}
+
+// AdminUpdateUser updates the user fields that the request names. It returns
+// ErrLastAdmin when the change would leave no active admin.
+func AdminUpdateUser(userID int64, req AdminUpdateUserRequest) (*User, error) {
+	tx, err := database.AppDB.Begin()
 	if err != nil {
 		return nil, err
 	}
+	defer func() { _ = tx.Rollback() }()
 
-	if req.Role != nil {
-		user.Role = *req.Role
-	}
-	if req.IsActive != nil {
-		user.IsActive = *req.IsActive
-	}
-	if req.FullName != nil {
-		user.FullName.String = *req.FullName
-		user.FullName.Valid = true
+	if req.takesAdminAccess() {
+		if err := requireOtherAdmin(tx, userID); err != nil {
+			return nil, err
+		}
 	}
 
-	query := `
+	if err := changeUser(tx, `
 		UPDATE users
-		SET role = $1, is_active = $2, full_name = $3, updated_at = NOW()
+		SET role = COALESCE($1, role), is_active = COALESCE($2, is_active),
+		    full_name = COALESCE($3, full_name), updated_at = NOW()
 		WHERE id = $4
-	`
-	_, err = db.Exec(query, user.Role, user.IsActive, user.FullName, userID)
-	if err != nil {
+	`, req.Role, req.IsActive, req.FullName, userID); err != nil {
+		return nil, err
+	}
+	if err := tx.Commit(); err != nil {
 		return nil, err
 	}
 
@@ -177,38 +232,20 @@ func AdminDeleteUser(userID int64) error {
 	return err
 }
 
-// AdminDeleteUserAtomic deletes a user within a transaction, checking that
-// at least one admin remains if the target is an admin. This prevents the
-// TOCTOU race where two admins delete each other simultaneously.
+// AdminDeleteUserAtomic deletes a user. It returns ErrLastAdmin when the user is
+// the only active admin, also when two admins delete each other at once.
 func AdminDeleteUserAtomic(userID int64) error {
-	db := database.AppDB
-
-	tx, err := db.Begin()
+	tx, err := database.AppDB.Begin()
 	if err != nil {
 		return err
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	// Lock the target user row
-	var role string
-	err = tx.QueryRow(`SELECT role FROM users WHERE id = $1 FOR UPDATE`, userID).Scan(&role)
-	if err != nil {
+	if err := requireOtherAdmin(tx, userID); err != nil {
 		return err
 	}
 
-	if role == "admin" {
-		var adminCount int
-		err = tx.QueryRow(`SELECT COUNT(*) FROM users WHERE role = 'admin' AND is_active = true`).Scan(&adminCount)
-		if err != nil {
-			return err
-		}
-		if adminCount <= 1 {
-			return errors.New("cannot delete the last admin user")
-		}
-	}
-
-	_, err = tx.Exec(`DELETE FROM users WHERE id = $1`, userID)
-	if err != nil {
+	if err := changeUser(tx, `DELETE FROM users WHERE id = $1`, userID); err != nil {
 		return err
 	}
 

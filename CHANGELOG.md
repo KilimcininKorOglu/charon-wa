@@ -12,6 +12,7 @@
 - The outbox worker sent the messages of a user through the WhatsApp accounts of other users whose circle had the same name; it now uses only the instances that the owner of the worker config can access
 - The warming auto-reply stored messages that a person sent to the instance of another user, and answered them from that instance; a room now reacts only to messages that arrive at its own instance
 - The web UI sent the WhatsApp pairing code to an external website to draw the QR code, and the API wrote it to the log; the browser now draws the QR code itself and the log no longer holds the code
+- The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
 - Incoming messages on `/api/listen/:instanceId` arrived inside a second envelope, so the Messages page showed empty bubbles; the fields are now directly in `data`, as the README documents
