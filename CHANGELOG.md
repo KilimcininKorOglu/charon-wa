@@ -17,6 +17,7 @@
 
 ### Fixed
 - The pause button of a warming room had no effect
+- The Warming page could not save an edited script line
 - The Blast page could not save any edit of a worker config and could not create one for all applications
 - An edit of a worker config deleted its webhook secret, so later callbacks had no signature. An update without `webhook_secret` now keeps the secret, and an empty text removes it
 - The worker container of `docker-compose.yml` was always reported as unhealthy, because the health check used a command that the image does not contain

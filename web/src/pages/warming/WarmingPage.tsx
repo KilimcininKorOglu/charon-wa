@@ -10,6 +10,7 @@ import {
   Sparkles, LayoutTemplate, Edit3, Check, Save,
 } from "lucide-react"
 import api from "../../lib/api"
+import { apiFailure } from "../../lib/apiError"
 import { fetchAllInstances } from "../../lib/instances"
 import { formatPhoneDisplay } from "../../lib/phone"
 import type {
@@ -231,10 +232,12 @@ export function WarmingPage() {
     try { await api.delete(`/api/warming/scripts/${expandedScript}/lines/${lineId}`); toast.success("Deleted"); fetchScriptLines(expandedScript) }
     catch { toast.error("Failed") }
   }
-  const saveLine = async (lineId: number) => {
+  const saveLine = async (line: WarmingScriptLine) => {
     if (!expandedScript) return
-    try { await api.put(`/api/warming/scripts/${expandedScript}/lines/${lineId}`, { messageContent: editContent }); toast.success("Updated"); setEditingLine(null); fetchScriptLines(expandedScript) }
-    catch { toast.error("Failed") }
+    // The API replaces the whole line, so the unchanged fields go along.
+    const { sequenceOrder, actorRole, typingDurationSec } = line
+    try { await api.put(`/api/warming/scripts/${expandedScript}/lines/${line.id}`, { sequenceOrder, actorRole, typingDurationSec, messageContent: editContent }); toast.success("Updated"); setEditingLine(null); fetchScriptLines(expandedScript) }
+    catch (err) { toast.error(apiFailure(err, "Failed to update the line").message) }
   }
   const generateLines = async () => {
     if (!expandedScript) return
@@ -607,7 +610,7 @@ export function WarmingPage() {
                                   <>
                                     <input value={editContent} onChange={(e) => setEditContent(e.target.value)}
                                       className="flex-1 bg-bg-input border border-cyber-green/30 text-cyber-green px-2 py-0.5 text-xs font-mono" autoFocus />
-                                    <button onClick={() => saveLine(line.id)} className="text-cyber-green cursor-pointer"><Check size={12} /></button>
+                                    <button onClick={() => saveLine(line)} className="text-cyber-green cursor-pointer"><Check size={12} /></button>
                                     <button onClick={() => setEditingLine(null)} className="text-cyber-green-muted cursor-pointer"><X size={12} /></button>
                                   </>
                                 ) : (
