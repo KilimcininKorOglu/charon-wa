@@ -13,6 +13,7 @@ import (
 	"log"
 	"math/rand"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -163,10 +164,27 @@ func (w *WorkerInstance) resolveDestination(msg *OutboxMessage) (string, bool) {
 	return cleaned, true
 }
 
-// pickInstance returns the next instance in the circle by round-robin. It marks
+// ownerInstances returns the instances of the circle that the config owner may
+// use. The API lists the instances of every user to the worker's admin key, and
+// two users can give their circles the same name.
+func (w *WorkerInstance) ownerInstances() ([]InstanceInfo, error) {
+	instances, err := w.client.GetInstances(w.ctx, w.config.Circle)
+	if err != nil {
+		return nil, err
+	}
+	owned, err := FetchOwnerInstanceIDs(w.ctx, w.config.UserID)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(instances, func(inst InstanceInfo) bool {
+		return !owned[inst.InstanceID]
+	}), nil
+}
+
+// pickInstance returns the next usable instance by round-robin. It marks
 // the message failed and returns false when no instance is available.
 func (w *WorkerInstance) pickInstance(msgID int64) (InstanceInfo, bool) {
-	instances, err := w.client.GetInstances(w.ctx, w.config.Circle)
+	instances, err := w.ownerInstances()
 	if err != nil {
 		w.failOutbox(msgID, "ERROR", fmt.Sprintf("Error fetching instances: %v", err))
 		return InstanceInfo{}, false

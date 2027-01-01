@@ -82,6 +82,36 @@ func FetchWorkerConfigs(ctx context.Context) ([]WorkerConfig, error) {
 	return configs, rows.Err()
 }
 
+// FetchOwnerInstanceIDs returns the instances that the owner of a config may
+// send from. It applies the rules of the API's RequireInstanceAccess: an admin
+// reaches every instance, a user the assigned ones, and a viewer or an inactive
+// account none.
+func FetchOwnerInstanceIDs(ctx context.Context, userID int) (map[string]bool, error) {
+	rows, err := ConfigDB.QueryContext(ctx, `
+		SELECT i.instance_id
+		FROM instances i
+		JOIN users u ON u.id = $1 AND u.is_active
+		WHERE u.role = 'admin'
+		   OR (u.role = 'user' AND EXISTS (
+				SELECT 1 FROM user_instances ui
+				WHERE ui.user_id = u.id AND ui.instance_id = i.instance_id))
+	`, userID)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rows.Close() }()
+
+	owned := make(map[string]bool)
+	for rows.Next() {
+		var id string
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		owned[id] = true
+	}
+	return owned, rows.Err()
+}
+
 // ClaimPendingOutbox atomically claims one pending message scoped to the worker's owner.
 // clientID=0 means "admin worker" and matches any client_id (including legacy NULL rows);
 // any other value enforces tenant isolation via client_id = $N.
