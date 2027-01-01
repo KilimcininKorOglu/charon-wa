@@ -301,11 +301,10 @@ func handleQREvent(instanceID, event, code string) bool {
 }
 
 // publishQRCode stores a freshly issued QR code and broadcasts it. The code is
-// valid for 60 seconds, after which whatsmeow issues a replacement.
+// valid for 60 seconds, after which whatsmeow issues a replacement. It is a
+// pairing secret, so it must not reach the log.
 func publishQRCode(instanceID, code string) {
-	println("\n=== QR Code String ===")
-	println(code)
-	println("Instance ID:", instanceID)
+	println("\n=== QR code issued for instance:", instanceID)
 
 	expiresAt := time.Now().Add(60 * time.Second)
 	if err := model.UpdateInstanceQR(instanceID, code, expiresAt); err != nil {

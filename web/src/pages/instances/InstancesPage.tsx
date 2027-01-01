@@ -14,6 +14,7 @@ import {
   Webhook,
   Smartphone,
 } from "lucide-react"
+import { QRCodeSVG } from "qrcode.react"
 import api from "../../lib/api"
 import { globalWs } from "../../lib/ws"
 import { formatPhoneDisplay } from "../../lib/phone"
@@ -209,7 +210,8 @@ export function InstancesPage() {
             </div>
             <div className="flex justify-center p-4">
               <div className="bg-white p-3 rounded">
-                <img src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(qrData.qr)}`} alt="QR Code" width={200} height={200} />
+                {/* The code is a pairing secret, so it is drawn here and sent nowhere. */}
+                <QRCodeSVG value={qrData.qr} size={200} title="QR Code" />
               </div>
             </div>
             <p className="text-xs text-cyber-green-muted text-center mt-2">Open WhatsApp → Linked Devices → Scan this QR code</p>

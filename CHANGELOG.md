@@ -11,6 +11,7 @@
 - Webhook and media URLs could reach the server itself or its local network through the IPv6 address `::` and through NAT64 and 6to4 addresses; these are now blocked
 - The outbox worker sent the messages of a user through the WhatsApp accounts of other users whose circle had the same name; it now uses only the instances that the owner of the worker config can access
 - The warming auto-reply stored messages that a person sent to the instance of another user, and answered them from that instance; a room now reacts only to messages that arrive at its own instance
+- The web UI sent the WhatsApp pairing code to an external website to draw the QR code, and the API wrote it to the log; the browser now draws the QR code itself and the log no longer holds the code
 
 ### Fixed
 - Webhooks, worker callbacks and media URLs failed for every host with an IPv4 address since 1.2.1, because the address filter treated all of IPv4 as private

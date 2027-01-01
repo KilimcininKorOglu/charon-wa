@@ -13,6 +13,7 @@
     "axios": "^1.23.0",
     "libphonenumber-js": "^1.13.13",
     "lucide-react": "^1.7.0",
+    "qrcode.react": "^4.2.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4",
     "react-hot-toast": "^2.6.0",
