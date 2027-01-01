@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react"
+import { useCallback, useEffect, useState, useSyncExternalStore } from "react"
 import { Card } from "../../components/ui/Card"
 import { LoadError } from "../../components/ui/LoadError"
 import { Badge } from "../../components/ui/Badge"
@@ -84,6 +84,7 @@ function Stats() {
 export function DashboardPage() {
   const isAdmin = useAuthStore((state) => state.user?.role === "admin")
   const [events, setEvents] = useState<WsEvent[]>([])
+  const connected = useSyncExternalStore(globalWs.subscribe, globalWs.isConnected)
 
   // WebSocket events
   useEffect(() => {
@@ -103,10 +104,7 @@ export function DashboardPage() {
     <div>
       <div className="flex items-center justify-between mb-6">
         <h2 className="text-xl font-bold text-cyber-green">Dashboard</h2>
-        <Badge variant="success">
-          <span className="inline-block w-1.5 h-1.5 bg-cyber-green rounded-full mr-1.5 animate-pulse" />
-          Live
-        </Badge>
+        <Badge variant={connected ? "success" : "danger"}>{connected ? "Live" : "Disconnected"}</Badge>
       </div>
 
       {isAdmin ? <Stats /> : (

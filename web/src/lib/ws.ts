@@ -9,11 +9,26 @@ export class WebSocketClient {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private url: string
   private onConnected?: (connected: boolean) => void
+  private listeners: Set<() => void> = new Set()
 
   constructor(path: string, onConnected?: (connected: boolean) => void) {
     const proto = window.location.protocol === "https:" ? "wss:" : "ws:"
     this.url = `${proto}//${window.location.host}${path}`
     this.onConnected = onConnected
+  }
+
+  /** Reports whether the connection is open. Fits useSyncExternalStore with subscribe. */
+  isConnected = () => this.ws?.readyState === WebSocket.OPEN
+
+  /** Calls the listener after each change of isConnected. Returns the function that stops it. */
+  subscribe = (listener: () => void) => {
+    this.listeners.add(listener)
+    return () => { this.listeners.delete(listener) }
+  }
+
+  private announce(connected: boolean) {
+    this.onConnected?.(connected)
+    this.listeners.forEach((listener) => listener())
   }
 
   connect() {
@@ -25,7 +40,7 @@ export class WebSocketClient {
 
     socket.onopen = () => {
       this.reconnectAttempts = 0
-      if (this.ws === socket) this.onConnected?.(true)
+      if (this.ws === socket) this.announce(true)
     }
 
     socket.onmessage = (event) => {
@@ -45,7 +60,7 @@ export class WebSocketClient {
     socket.onclose = () => {
       // disconnect() drops the socket first, so only a lost connection matches.
       if (this.ws !== socket) return
-      this.onConnected?.(false)
+      this.announce(false)
       this.scheduleReconnect()
     }
 
