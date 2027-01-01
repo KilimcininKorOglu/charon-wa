@@ -140,12 +140,13 @@ func LogoutUser(c echo.Context) error {
 	if err == nil && cookie.Value != "" {
 		// Attempt to read session for audit before destroying
 		session, validateErr := model.GetAuthSessionByToken(cookie.Value)
+
+		// The cookie stays after a failure, so the user can try again.
+		if err := service.DestroySession(cookie.Value); err != nil {
+			return ErrorResponse(c, http.StatusInternalServerError, "Failed to end the session. Please try again", "LOGOUT_FAILED", err.Error())
+		}
 		if validateErr == nil && session != nil {
 			writeUserAuditLog(c, session.UserID, session.Username, "user.logout")
-		}
-
-		if destroyErr := service.DestroySession(cookie.Value); destroyErr != nil {
-			log.Printf("⚠️ Failed to destroy session: %v", destroyErr)
 		}
 	}
 	clearSessionCookie(c)
@@ -276,15 +277,8 @@ func ChangePassword(c echo.Context) error {
 		return ErrorResponse(c, http.StatusInternalServerError, "Failed to hash password", "HASH_FAILED", err.Error())
 	}
 
-	if err := model.UpdateUserPassword(user.ID, newPasswordHash); err != nil {
+	if err := service.ChangePassword(user.ID, newPasswordHash); err != nil {
 		return ErrorResponse(c, http.StatusInternalServerError, "Failed to update password", "UPDATE_FAILED", err.Error())
-	}
-
-	// Destroy all sessions for security
-	if err := service.DestroyAllUserSessions(user.ID); err != nil {
-		log.Printf("❌ ERROR: Failed to destroy sessions: %v", err)
-	} else {
-		log.Printf("✅ SUCCESS: All sessions destroyed for user ID: %d", user.ID)
 	}
 	clearSessionCookie(c)
 

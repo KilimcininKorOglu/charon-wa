@@ -56,11 +56,26 @@ func DestroySession(rawToken string) error {
 	return err
 }
 
+// ChangePassword stores a new password and ends every session of the user. When one
+// of them fails, neither happens.
+func ChangePassword(userID int64, passwordHash string) error {
+	if err := model.UpdateUserPassword(userID, passwordHash); err != nil {
+		return err
+	}
+	closeUserSockets(userID)
+	return nil
+}
+
+// closeUserSockets closes every WebSocket of the user, also one that an API key opened.
+func closeUserSockets(userID int64) {
+	CloseSockets(func(client *ws.Client) bool { return int64(client.UserID) == userID })
+}
+
 // DestroyAllUserSessions removes all sessions for a user and closes every
 // WebSocket of the user, also one that an API key opened
 func DestroyAllUserSessions(userID int64) error {
 	err := model.DeleteAllUserAuthSessions(userID)
-	CloseSockets(func(client *ws.Client) bool { return int64(client.UserID) == userID })
+	closeUserSockets(userID)
 	return err
 }
 

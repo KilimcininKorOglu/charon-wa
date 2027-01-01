@@ -269,9 +269,14 @@ func UpdateUser(user *User) error {
 	return nil
 }
 
-// UpdateUserPassword updates user password hash
+// UpdateUserPassword stores a new password hash and deletes every session of the user,
+// both or neither.
 func UpdateUserPassword(userID int64, newPasswordHash string) error {
-	db := database.AppDB
+	tx, err := database.AppDB.Begin()
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
 
 	query := `
 		UPDATE users
@@ -279,7 +284,7 @@ func UpdateUserPassword(userID int64, newPasswordHash string) error {
 		WHERE id = $2 AND auth_provider = 'local'
 	`
 
-	result, err := db.Exec(query, newPasswordHash, userID)
+	result, err := tx.Exec(query, newPasswordHash, userID)
 	if err != nil {
 		return err
 	}
@@ -293,7 +298,12 @@ func UpdateUserPassword(userID int64, newPasswordHash string) error {
 		return errors.New("cannot change password for OAuth users or user not found")
 	}
 
-	return nil
+	// A second statement, because it must also see the session of a login that the
+	// update waited for.
+	if _, err := tx.Exec(`DELETE FROM sessions WHERE user_id = $1`, userID); err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // UpdateLastLogin updates the last login timestamp
