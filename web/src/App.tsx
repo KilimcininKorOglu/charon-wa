@@ -1,9 +1,10 @@
-import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom"
+import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom"
 import { Toaster } from "react-hot-toast"
 import { useEffect } from "react"
 
 import { useAuthStore } from "./stores/authStore"
 import { Layout } from "./components/layout/Layout"
+import { pageTitle } from "./components/layout/navItems"
 import { LoginPage } from "./pages/auth/LoginPage"
 import { DashboardPage } from "./pages/dashboard/DashboardPage"
 import { InstancesPage } from "./pages/instances/InstancesPage"
@@ -29,6 +30,14 @@ function GuestRoute({ children }: { children: React.ReactNode }) {
   return <>{children}</>
 }
 
+function PageTitle() {
+  const { pathname } = useLocation()
+  useEffect(() => {
+    document.title = pageTitle(pathname)
+  }, [pathname])
+  return null
+}
+
 export default function App() {
   const { sessionChecked, fetchProfile } = useAuthStore()
 
@@ -42,6 +51,7 @@ export default function App() {
 
   return (
     <BrowserRouter>
+      <PageTitle />
       <Toaster
         position="top-right"
         toastOptions={{

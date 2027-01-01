@@ -1,39 +1,7 @@
 import { NavLink, useNavigate } from "react-router-dom"
-import {
-  LayoutDashboard,
-  Smartphone,
-  MessageSquare,
-  BookUser,
-  FolderOpen,
-  Flame,
-  Rocket,
-  Mail,
-  Users,
-  UserCircle,
-  Settings,
-  LogOut,
-} from "lucide-react"
+import { LogOut } from "lucide-react"
 import { useAuthStore } from "../../stores/authStore"
-
-const navItems = [
-  { to: "/", icon: LayoutDashboard, label: "Dashboard" },
-  { to: "/instances", icon: Smartphone, label: "Instances" },
-  { to: "/messages", icon: MessageSquare, label: "Messages" },
-  { to: "/contacts", icon: BookUser, label: "Contacts" },
-  { to: "/files", icon: FolderOpen, label: "Files" },
-  { to: "/warming/rooms", icon: Flame, label: "Warming" },
-  { to: "/blast", icon: Rocket, label: "Blast" },
-  { to: "/outbox", icon: Mail, label: "Outbox" },
-]
-
-const adminItems = [
-  { to: "/admin/users", icon: Users, label: "Users" },
-]
-
-const bottomItems = [
-  { to: "/profile", icon: UserCircle, label: "Profile" },
-  { to: "/system", icon: Settings, label: "System" },
-]
+import { navItems, adminItems, bottomItems } from "./navItems"
 
 export function Sidebar() {
   const { user, logout } = useAuthStore()
