@@ -58,37 +58,33 @@ func readAvatarUpload(c echo.Context, file *multipart.FileHeader, userID int64) 
 	return compressedData, nil
 }
 
-// storeAvatar writes the avatar to the user's upload directory, overwriting any
-// previous one, and returns its path. The returned error is an already-written
-// ErrorResponse.
-func storeAvatar(c echo.Context, userID int64, data []byte) (string, error) {
+// storeAvatar replaces the avatar of the user and its stored address. The file name is
+// the same for every upload, so the old avatar stays until the database has the new
+// address. The returned error is an already-written ErrorResponse.
+func storeAvatar(c echo.Context, userID int64, avatarURL string, data []byte) error {
 	if err := os.MkdirAll(helper.GetUserUploadDir(userID), 0750); err != nil {
-		return "", ErrorResponse(c, http.StatusInternalServerError, "Failed to create user directory", "DIRECTORY_ERROR", err.Error())
+		return ErrorResponse(c, http.StatusInternalServerError, "Failed to create user directory", "DIRECTORY_ERROR", err.Error())
 	}
-
-	filePath := helper.GetUserAvatarPath(userID)
-	if err := helper.WriteFileAtomic(filePath, data); err != nil {
-		return "", ErrorResponse(c, http.StatusInternalServerError, "Failed to save file", "SAVE_ERROR", err.Error())
-	}
-	return filePath, nil
-}
-
-// persistAvatarURL points the user record at the new avatar. A database failure
-// removes the just-written file so no orphan is left behind.
-func persistAvatarURL(c echo.Context, userID int64, avatarURL, filePath string) error {
-	user, err := model.GetUserByID(userID)
+	avatar, err := helper.StageFile(helper.GetUserAvatarPath(userID), data)
 	if err != nil {
-		return ErrorResponse(c, http.StatusInternalServerError, "Failed to get user data", "DATABASE_ERROR", err.Error())
+		return ErrorResponse(c, http.StatusInternalServerError, "Failed to save file", "SAVE_ERROR", err.Error())
 	}
-
-	user.AvatarURL = sql.NullString{String: avatarURL, Valid: true}
-	if err := model.UpdateUser(user); err != nil {
-		if delErr := helper.DeleteFile(filePath); delErr != nil {
-			log.Printf("⚠️ Failed to remove orphaned avatar %s: %v", filepath.Base(filePath), delErr)
-		}
-		return ErrorResponse(c, http.StatusInternalServerError, "Failed to update user profile", "DATABASE_ERROR", err.Error())
+	if err := saveAvatarURL(userID, avatarURL); err != nil {
+		return ErrorResponse(c, http.StatusInternalServerError, "Failed to update user profile", "DATABASE_ERROR", errors.Join(err, avatar.Discard()).Error())
+	}
+	if err := avatar.Commit(); err != nil {
+		return ErrorResponse(c, http.StatusInternalServerError, "Failed to save file", "SAVE_ERROR", err.Error())
 	}
 	return nil
+}
+
+func saveAvatarURL(userID int64, avatarURL string) error {
+	user, err := model.GetUserByID(userID)
+	if err != nil {
+		return err
+	}
+	user.AvatarURL = sql.NullString{String: avatarURL, Valid: true}
+	return model.UpdateUser(user)
 }
 
 // logAvatarUpload records the upload in audit_logs.
@@ -131,17 +127,12 @@ func UploadAvatar(c echo.Context) error {
 		return errResp
 	}
 
-	filePath, errResp := storeAvatar(c, userClaims.UserID, compressedData)
-	if errResp != nil {
-		return errResp
-	}
-
 	avatarURL := helper.VersionedURL(helper.GetUserAvatarURL(userClaims.UserID), compressedData)
-	if errResp := persistAvatarURL(c, userClaims.UserID, avatarURL, filePath); errResp != nil {
+	if errResp := storeAvatar(c, userClaims.UserID, avatarURL, compressedData); errResp != nil {
 		return errResp
 	}
 
-	logAvatarUpload(c, userClaims, file, filePath, len(compressedData))
+	logAvatarUpload(c, userClaims, file, helper.GetUserAvatarPath(userClaims.UserID), len(compressedData))
 	log.Printf("✅ Avatar uploaded successfully for user %d: %s", userClaims.UserID, avatarURL)
 
 	return SuccessResponse(c, http.StatusOK, "Avatar uploaded successfully", map[string]any{
