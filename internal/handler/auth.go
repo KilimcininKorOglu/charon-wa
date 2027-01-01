@@ -131,10 +131,27 @@ func persistNewInstance(c echo.Context, instance *model.Instance, userClaims *se
 	return nil
 }
 
+// requireStoredInstance answers 404 for an instance that does not exist or was deleted.
+func requireStoredInstance(c echo.Context, instanceID string) error {
+	_, err := model.GetInstanceByInstanceID(instanceID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrorResponse(c, http.StatusNotFound, "Instance not found", "INSTANCE_NOT_FOUND", "")
+	}
+	if err != nil {
+		return ErrorResponse(c, http.StatusInternalServerError, "Failed to get instance", "DB_QUERY_FAILED", err.Error())
+	}
+	return nil
+}
+
 // GET /qr/:instanceId
 func GetQR(c echo.Context) error {
 
 	instanceID := c.Param("instanceId")
+
+	// Without its row the linked account would be in no list, and nobody could end it.
+	if errResp := requireStoredInstance(c, instanceID); errResp != nil {
+		return errResp
+	}
 
 	// Check if QR generation is already in progress
 	qrCancelMutex.RLock()

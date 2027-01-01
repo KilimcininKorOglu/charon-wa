@@ -42,6 +42,7 @@
 
 ### Fixed
 - A media download no longer sends the password and the token of its address to the host behind a redirect
+- A QR code for an instance that does not exist answers 404. Before, it linked an account that was in no list
 - A text that you type while a message is sent stays in the field of the Messages page
 - A failed avatar upload keeps the old avatar. Before, it was deleted
 - Semi-transparent parts of an uploaded avatar or logo keep their color. Before, they became darker. Upload such a logo again to correct it

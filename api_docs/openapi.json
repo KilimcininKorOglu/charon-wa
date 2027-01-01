@@ -23,6 +23,7 @@
         ],
         "parameters": [],
         "responses": {
+          "404": { "description": "The instance does not exist" },
           "200": {
             "description": "",
             "content": {
