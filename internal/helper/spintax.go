@@ -2,7 +2,8 @@ package helper
 
 import (
 	"fmt"
-	"math/rand"
+	// The random numbers only pick a text variant and protect nothing.
+	"math/rand" // nosemgrep: go.lang.security.audit.crypto.math_random.math-random-used
 	"strings"
 	"time"
 )

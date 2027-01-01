@@ -134,6 +134,8 @@ func ClaimPendingOutbox(ctx context.Context, applications []string, clientID int
 		appFilter = fmt.Sprintf(" AND application IN (%s)", strings.Join(placeholders, ","))
 	}
 
+	// The fragments hold only $N placeholders; the values travel in args.
+	// nosemgrep: go.lang.security.audit.database.string-formatted-query.string-formatted-query
 	query := fmt.Sprintf(`
 		UPDATE outbox
 		SET status = 3, claimed_at = NOW()

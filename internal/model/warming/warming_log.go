@@ -112,7 +112,9 @@ func GetAllWarmingLogs(roomID, status string, limit, offset int, userID int64, i
 	}
 
 	// Logs of one second share their time, so the ID keeps the pages stable.
+	// filter is safe here for the reason given above the count query.
 	// #nosec G202
+	// nosemgrep: go.lang.security.audit.database.string-formatted-query.string-formatted-query
 	query := `
 		SELECT id, room_id, script_line_id, sender_instance_id, receiver_instance_id,
 		       message_content, status, error_message, created_by, executed_at

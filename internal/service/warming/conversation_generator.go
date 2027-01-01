@@ -5,7 +5,8 @@ import (
 	"database/sql"
 	"encoding/json"
 	"fmt"
-	"math/rand"
+	// The random numbers only pick a template text and a typing time and protect nothing.
+	"math/rand" // nosemgrep: go.lang.security.audit.crypto.math_random.math-random-used
 )
 
 // TemplateLine represents a single line in template

@@ -6,7 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"log"
-	"math/rand"
+	// The random numbers only vary the reply delay and protect nothing.
+	"math/rand" // nosemgrep: go.lang.security.audit.crypto.math_random.math-random-used
 	"sync"
 	"time"
 

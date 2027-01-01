@@ -18,7 +18,7 @@ func setSessionCookie(c echo.Context, rawToken string) {
 	// development over plain http can still log in. HttpOnly and SameSite=Strict
 	// are unconditional.
 	// #nosec G124
-	cookie := &http.Cookie{
+	cookie := &http.Cookie{ // nosemgrep: go.lang.security.audit.net.cookie-missing-secure.cookie-missing-secure
 		Name:     "session",
 		Value:    rawToken,
 		Path:     "/",
@@ -33,7 +33,7 @@ func setSessionCookie(c echo.Context, rawToken string) {
 func clearSessionCookie(c echo.Context) {
 	// Same COOKIE_SECURE reasoning as setSessionCookie.
 	// #nosec G124
-	cookie := &http.Cookie{
+	cookie := &http.Cookie{ // nosemgrep: go.lang.security.audit.net.cookie-missing-secure.cookie-missing-secure
 		Name:     "session",
 		Value:    "",
 		Path:     "/",

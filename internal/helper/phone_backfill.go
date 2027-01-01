@@ -197,6 +197,7 @@ func reportUnchangedRows(t backfillTarget, skipped []phoneRow, collisions [][]ph
 
 func ensureBackfillBackupTable(db *sql.DB) error {
 	// #nosec G201 -- the table name is a package-level constant, never user input.
+	// nosemgrep: go.lang.security.audit.database.string-formatted-query.string-formatted-query
 	stmt := fmt.Sprintf(`
 		CREATE TABLE IF NOT EXISTS %s (
 			id BIGSERIAL PRIMARY KEY,
@@ -209,12 +210,14 @@ func ensureBackfillBackupTable(db *sql.DB) error {
 		)
 	`, phoneBackfillBackupTable)
 
-	_, err := db.Exec(stmt)
+	// The only inserted value is the constant table name.
+	_, err := db.Exec(stmt) // nosemgrep: go.lang.security.audit.sqli.gosql-sqli.gosql-sqli
 	return err
 }
 
 func loadPhoneRows(t backfillTarget) ([]phoneRow, error) {
 	// #nosec G201 -- every identifier comes from phoneBackfillTargets, never from a request.
+	// nosemgrep: go.lang.security.audit.database.string-formatted-query.string-formatted-query
 	query := fmt.Sprintf("SELECT %s::text, %s, %s FROM %s WHERE %s",
 		t.idColumn, t.column, t.timestampExpr, t.table, t.where)
 

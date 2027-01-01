@@ -243,7 +243,7 @@ func ListOutboxMessages(ctx context.Context, filter OutboxFilter) ([]OutboxMessa
 	// column names and $N placeholders. Every value travels in args.
 	var total int
 	// #nosec G202
-	countQuery := "SELECT COUNT(*) FROM outbox " + whereClause
+	countQuery := "SELECT COUNT(*) FROM outbox " + whereClause // nosemgrep: go.lang.security.audit.database.string-formatted-query.string-formatted-query
 	if err := database.OutboxDB.QueryRowContext(ctx, countQuery, args...).Scan(&total); err != nil {
 		return nil, 0, err
 	}

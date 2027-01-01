@@ -12,7 +12,8 @@ import (
 	"fmt"
 	"io"
 	"log"
-	"math/rand"
+	// The random numbers only vary the send delay and protect nothing.
+	"math/rand" // nosemgrep: go.lang.security.audit.crypto.math_random.math-random-used
 	"net/http"
 	"slices"
 	"strconv"
