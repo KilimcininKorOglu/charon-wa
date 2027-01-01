@@ -464,13 +464,21 @@ func instanceRespWithSession(inst model.Instance, sessions map[string]*model.Ses
 func Logout(c echo.Context) error {
 	instanceID := c.Param("instanceId")
 
-	err := service.DeleteSession(instanceID)
-	if err != nil {
+	confirmed, err := service.DeleteSession(instanceID)
+	if errors.Is(err, service.ErrSessionNotFound) {
 		return ErrorResponse(c, 404, "Session not found", "SESSION_NOT_FOUND", err.Error())
 	}
+	if err != nil {
+		return ErrorResponse(c, 500, "Failed to log out", "LOGOUT_FAILED", err.Error())
+	}
 
-	return SuccessResponse(c, 200, "Logged out successfully", map[string]any{
+	message := "Logged out successfully"
+	if !confirmed {
+		message = "Logged out, but WhatsApp did not answer. Remove the linked device on your phone too"
+	}
+	return SuccessResponse(c, 200, message, map[string]any{
 		"instanceId": instanceID,
+		"confirmed":  confirmed,
 	})
 }
 

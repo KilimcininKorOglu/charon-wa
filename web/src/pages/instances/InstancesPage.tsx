@@ -15,6 +15,7 @@ import {
 } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
 import api from "../../lib/api"
+import { apiFailure } from "../../lib/apiError"
 import { fetchAllInstances } from "../../lib/instances"
 import { globalWs } from "../../lib/ws"
 import { formatPhoneDisplay } from "../../lib/phone"
@@ -118,10 +119,11 @@ export function InstancesPage() {
 
   const handleLogout = async (instanceId: string) => {
     try {
-      await api.post(`/api/logout/${instanceId}`)
-      toast.success("Instance disconnected")
+      const res = await api.post<ApiResponse<{ confirmed: boolean }>>(`/api/logout/${instanceId}`)
+      if (res.data.data?.confirmed === false) toast.error(res.data.message, { duration: 10000 })
+      else toast.success("Instance disconnected")
       fetchInstances()
-    } catch { toast.error("Failed to disconnect") }
+    } catch (err) { toast.error(apiFailure(err, "Failed to disconnect").message) }
   }
 
   const handleSaveEdit = async () => {

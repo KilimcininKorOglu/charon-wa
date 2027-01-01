@@ -613,7 +613,32 @@ func GetAllSessions() map[string]*model.Session {
 	return result
 }
 
-func DeleteSession(instanceID string) error {
+// ErrSessionNotFound reports an instance without a session in memory.
+var ErrSessionNotFound = errors.New("session not found")
+
+// unlinkDevice ends the link with WhatsApp and deletes the keys of the device, so
+// that it cannot connect again. WhatsApp cannot always be reached. The keys go in
+// that case too, but the phone still lists the device, and confirmed is false.
+func unlinkDevice(client *whatsmeow.Client) (confirmed bool, err error) {
+	if client == nil {
+		return true, nil
+	}
+	logoutErr := client.Logout(context.Background())
+	client.Disconnect()
+	if logoutErr == nil || errors.Is(logoutErr, whatsmeow.ErrNotLoggedIn) {
+		return true, nil
+	}
+	log.Printf("WhatsApp did not confirm the logout: %v", logoutErr)
+	if err := client.Store.Delete(context.Background()); err != nil {
+		return false, fmt.Errorf("delete the stored device: %w", err)
+	}
+	return false, nil
+}
+
+// DeleteSession logs the account out. confirmed is false when WhatsApp did not
+// answer, so the user must remove the linked device on the phone. After an error
+// the account is not logged out, and the call can be repeated.
+func DeleteSession(instanceID string) (confirmed bool, err error) {
 	// Mark as currently logging out to prevent auto-reconnect
 	loggingOutLock.Lock()
 	loggingOut[instanceID] = true
@@ -629,7 +654,7 @@ func DeleteSession(instanceID string) error {
 	session, exists := sessions[instanceID]
 	if !exists {
 		sessionsLock.Unlock()
-		return fmt.Errorf("session not found")
+		return false, ErrSessionNotFound
 	}
 
 	// Remove from sessions map (memory)
@@ -642,25 +667,23 @@ func DeleteSession(instanceID string) error {
 		fmt.Printf("⏹ Heartbeat cancelled for instance: %s\n", instanceID)
 	}
 
-	// LOGOUT: Unlink device from WhatsApp
-	if session.Client != nil {
-		err := session.Client.Logout(context.Background())
-		if err != nil {
-			fmt.Printf("Warning: Failed to logout from WhatsApp: %v\n", err)
-		}
-		session.Client.Disconnect()
+	confirmed, err = unlinkDevice(session.Client)
+	if err != nil {
+		sessionsLock.Lock()
+		sessions[instanceID] = session
+		sessionsLock.Unlock()
+		return false, err
 	}
 
 	// Update instance status in custom DB (not deleted, just status update)
-	err := model.UpdateInstanceStatus(instanceID, "logged_out", false, time.Now())
-	if err != nil {
+	if err := model.UpdateInstanceStatus(instanceID, "logged_out", false, time.Now()); err != nil {
 		fmt.Printf("Warning: Failed to update instance status in DB: %v\n", err)
 	} else {
 		publishOffline(instanceID, "logged_out")
 	}
 
 	fmt.Println("✓ Device logged out, session cleared. Instance kept in DB:", instanceID)
-	return nil
+	return confirmed, nil
 }
 
 func DeleteInstance(instanceID string) error {

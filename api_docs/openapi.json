@@ -208,7 +208,7 @@
       "post": {
         "summary": "Logout by Instance",
         "deprecated": false,
-        "description": "",
+        "description": "Deletes the keys of the account, so it cannot connect again without a new QR code. `confirmed` is false when WhatsApp did not answer. The phone then still lists the linked device, so remove it there too.",
         "tags": [
           "Auth Instance"
         ],
@@ -232,10 +232,14 @@
                       "properties": {
                         "instanceId": {
                           "type": "string"
+                        },
+                        "confirmed": {
+                          "type": "boolean"
                         }
                       },
                       "required": [
-                        "instanceId"
+                        "instanceId",
+                        "confirmed"
                       ]
                     }
                   },
@@ -249,13 +253,16 @@
                   "success": true,
                   "message": "Logged out successfully",
                   "data": {
-                    "instanceId": "51029a1911728ac18e0dee34e0ceb97d"
+                    "instanceId": "51029a1911728ac18e0dee34e0ceb97d",
+                    "confirmed": true
                   }
                 }
               }
             },
             "headers": {}
-          }
+          },
+          "404": { "$ref": "#/components/responses/Error" },
+          "500": { "$ref": "#/components/responses/Error" }
         },
         "security": [
           {

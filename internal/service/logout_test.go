@@ -33,7 +33,7 @@ func TestLogoutCompletesWithoutTheInstanceRow(t *testing.T) {
 				t.Errorf("DeleteSession panicked: %v", problem)
 			}
 		}()
-		if err := DeleteSession("gone"); err != nil {
+		if _, err := DeleteSession("gone"); err != nil {
 			t.Errorf("DeleteSession: %v", err)
 		}
 	}()

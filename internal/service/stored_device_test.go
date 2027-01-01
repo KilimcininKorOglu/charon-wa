@@ -99,7 +99,7 @@ func TestStoredDevicesAreKnownBeforeTheyConnect(t *testing.T) {
 		requireDisconnected(t, id)
 	}
 
-	if err := DeleteSession("b"); err != nil { // a logout
+	if _, err := DeleteSession("b"); err != nil { // a logout
 		t.Fatal(err)
 	}
 	if err := DeleteInstance("c"); err != nil {

@@ -466,18 +466,18 @@ A new password needs at least 6 characters and at most 72 bytes. A `viewer` cann
 
 An instance is one WhatsApp account.
 
-| Method | Endpoint                                       | Description                                                                      |
-|:-------|:-----------------------------------------------|:---------------------------------------------------------------------------------|
-| POST   | `/api/login`                                   | Create an instance. This is not the login of a user                              |
-| GET    | `/api/instances`                               | List the connected instances that you can use. `?all=true` also lists the others |
-| PATCH  | `/api/instances/:instanceId`                   | Change `used`, `description` or `circle`                                         |
-| DELETE | `/api/instances/:instanceId`                   | Delete the instance                                                              |
-| GET    | `/api/qr/:instanceId`                          | Start the QR code login                                                          |
-| DELETE | `/api/qr-cancel/:instanceId`                   | Cancel the QR code login                                                         |
-| GET    | `/api/status/:instanceId`                      | Get the connection status                                                        |
-| GET    | `/api/info-device/:instanceId`                 | Get the details of the linked account                                            |
-| POST   | `/api/logout/:instanceId`                      | Log out from WhatsApp and keep the instance                                      |
-| POST   | `/api/instances/:instanceId/webhook-setconfig` | Set the [webhook](#webhooks) for incoming messages                               |
+| Method | Endpoint                                       | Description                                                                                                                                    |
+|:-------|:-----------------------------------------------|:-----------------------------------------------------------------------------------------------------------------------------------------------|
+| POST   | `/api/login`                                   | Create an instance. This is not the login of a user                                                                                            |
+| GET    | `/api/instances`                               | List the connected instances that you can use. `?all=true` also lists the others                                                               |
+| PATCH  | `/api/instances/:instanceId`                   | Change `used`, `description` or `circle`                                                                                                       |
+| DELETE | `/api/instances/:instanceId`                   | Delete the instance                                                                                                                            |
+| GET    | `/api/qr/:instanceId`                          | Start the QR code login                                                                                                                        |
+| DELETE | `/api/qr-cancel/:instanceId`                   | Cancel the QR code login                                                                                                                       |
+| GET    | `/api/status/:instanceId`                      | Get the connection status                                                                                                                      |
+| GET    | `/api/info-device/:instanceId`                 | Get the details of the linked account                                                                                                          |
+| POST   | `/api/logout/:instanceId`                      | Log out from WhatsApp and keep the instance. `confirmed` is `false` when WhatsApp did not answer, so remove the linked device on the phone too |
+| POST   | `/api/instances/:instanceId/webhook-setconfig` | Set the [webhook](#webhooks) for incoming messages                                                                                             |
 
 ### Link an account
 
