@@ -11,6 +11,9 @@ main
 /bin/
 /build/
 
+# Files that users upload to a local server
+/uploads/
+
 # Go workspace
 pkg/
 *.out

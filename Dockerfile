@@ -63,8 +63,6 @@ COPY --from=builder /out/worker /app/worker
 # Copy frontend build
 COPY --from=frontend /web/dist /app/web/dist
 
-# Copy static assets
-COPY uploads/ /app/uploads/
 COPY .env.example /app/.env.example
 
 # Create uploads directory and non-root user

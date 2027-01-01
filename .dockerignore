@@ -1,5 +1,6 @@
 bin/
 docker-data/
+/uploads/
 web/node_modules
 web/dist
 *.exe
