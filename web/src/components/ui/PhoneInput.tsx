@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState, type RefObject } from "react"
 import { ChevronDown } from "lucide-react"
 import type { CountryCode } from "libphonenumber-js/max"
 import {
@@ -41,6 +41,76 @@ const SIZE_CLASSES: Record<"sm" | "md", string> = {
 const BASE_INPUT =
   "w-full bg-bg-input border border-border text-cyber-green placeholder-cyber-green-muted/50 font-mono focus:outline-none focus:border-cyber-green/50 transition-all"
 
+interface CountrySelectProps {
+  value: CountryCode
+  onChange: (country: CountryCode) => void
+  disabled?: boolean
+  size: "sm" | "md"
+}
+
+function CountrySelect({ value, onChange, disabled, size }: CountrySelectProps) {
+  const countries = useMemo(() => countryOptions(), [])
+  return (
+    <div className="relative shrink-0">
+      <select
+        value={value}
+        onChange={(e) => onChange(e.target.value as CountryCode)}
+        disabled={disabled}
+        aria-label="Country"
+        autoComplete="tel-country-code"
+        className={`${BASE_INPUT} ${SIZE_CLASSES[size]} pr-6 appearance-none cursor-pointer w-28`}
+      >
+        {countries.map((option) => (
+          <option key={option.code} value={option.code}>
+            {option.code} +{option.callingCode}
+          </option>
+        ))}
+      </select>
+      <ChevronDown
+        size={12}
+        className="absolute right-2 top-1/2 -translate-y-1/2 text-cyber-green-muted pointer-events-none"
+      />
+    </div>
+  )
+}
+
+interface NumberFieldProps {
+  id?: string
+  value: string
+  country: CountryCode
+  message: string
+  errorId?: string
+  placeholder?: string
+  disabled?: boolean
+  required?: boolean
+  size: "sm" | "md"
+  inputRef: RefObject<HTMLInputElement | null>
+  onInput: (raw: string) => void
+  onBlur: () => void
+}
+
+function NumberField({ id, value, country, message, errorId, placeholder, disabled, required, size, inputRef, onInput, onBlur }: NumberFieldProps) {
+  const invalid = message !== ""
+  return (
+    <input
+      ref={inputRef}
+      id={id}
+      type="tel"
+      inputMode="tel"
+      autoComplete="tel-national"
+      value={value}
+      disabled={disabled}
+      required={required}
+      aria-invalid={invalid}
+      aria-describedby={invalid ? errorId : undefined}
+      placeholder={placeholder ?? examplePlaceholder(country)}
+      onChange={(e) => onInput(e.target.value)}
+      onBlur={onBlur}
+      className={`${BASE_INPUT} ${SIZE_CLASSES[size]} flex-1 min-w-0 ${invalid ? "border-cyber-danger/50" : ""}`}
+    />
+  )
+}
+
 /**
  * Phone number field with a country selector and live validation.
  *
@@ -70,7 +140,6 @@ export function PhoneInput({
   const [draft, setDraft] = useState("")
   const [touched, setTouched] = useState(false)
   const inputRef = useRef<HTMLInputElement>(null)
-  const countries = useMemo(() => countryOptions(), [])
 
   const parsed = parseFlexible(draft, country)
 
@@ -119,10 +188,13 @@ export function PhoneInput({
     emit(draft, next)
   }
 
-  const inputId = id || label?.toLowerCase().replace(/\s+/g, "-")
-  const errorId = inputId ? `${inputId}-error` : undefined
-  const showInvalid = touched && draft !== "" && !parsed.isValid
-  const message = error || (showInvalid ? "Not a valid number for the selected country" : "")
+  function handleBlur() {
+    setTouched(true)
+    if (parsed.isValid) setDraft(parsed.national)
+  }
+
+  const { inputId, errorId } = fieldIds(id, label)
+  const message = error || invalidMessage(touched, draft, parsed.isValid)
 
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
@@ -133,46 +205,10 @@ export function PhoneInput({
       )}
 
       <div className="flex gap-1.5">
-        <div className="relative shrink-0">
-          <select
-            value={country}
-            onChange={(e) => handleCountryChange(e.target.value as CountryCode)}
-            disabled={disabled}
-            aria-label="Country"
-            autoComplete="tel-country-code"
-            className={`${BASE_INPUT} ${SIZE_CLASSES[size]} pr-6 appearance-none cursor-pointer w-28`}
-          >
-            {countries.map((option) => (
-              <option key={option.code} value={option.code}>
-                {option.code} +{option.callingCode}
-              </option>
-            ))}
-          </select>
-          <ChevronDown
-            size={12}
-            className="absolute right-2 top-1/2 -translate-y-1/2 text-cyber-green-muted pointer-events-none"
-          />
-        </div>
-
-        <input
-          ref={inputRef}
-          id={inputId}
-          type="tel"
-          inputMode="tel"
-          autoComplete="tel-national"
-          value={draft}
-          disabled={disabled}
-          required={required}
-          aria-invalid={message !== ""}
-          aria-describedby={message !== "" ? errorId : undefined}
-          placeholder={placeholder ?? examplePlaceholder(country)}
-          onChange={(e) => handleInput(e.target.value)}
-          onBlur={() => {
-            setTouched(true)
-            if (parsed.isValid) setDraft(parsed.national)
-          }}
-          className={`${BASE_INPUT} ${SIZE_CLASSES[size]} flex-1 min-w-0 ${message !== "" ? "border-cyber-danger/50" : ""}`}
-        />
+        <CountrySelect value={country} onChange={handleCountryChange} disabled={disabled} size={size} />
+        <NumberField id={inputId} value={draft} country={country} message={message} errorId={errorId}
+          placeholder={placeholder} disabled={disabled} required={required} size={size}
+          inputRef={inputRef} onInput={handleInput} onBlur={handleBlur} />
       </div>
 
       {message !== "" && (
@@ -182,6 +218,17 @@ export function PhoneInput({
       )}
     </div>
   )
+}
+
+/** The ids that connect the label and the error message with the field. */
+function fieldIds(id?: string, label?: string): { inputId?: string; errorId?: string } {
+  const inputId = id || label?.toLowerCase().replace(/\s+/g, "-")
+  return { inputId, errorId: inputId ? `${inputId}-error` : undefined }
+}
+
+/** The error of a number that the user finished typing, or an empty string. */
+function invalidMessage(touched: boolean, draft: string, isValid: boolean): string {
+  return touched && draft !== "" && !isValid ? "Not a valid number for the selected country" : ""
 }
 
 /**
