@@ -88,6 +88,7 @@ func TestIncomingMessageNamesItsChat(t *testing.T) {
 
 	person := types.NewJID("919000000000", types.DefaultUserServer)
 	group := types.NewJID("120363000000000000", types.GroupServer)
+	channel, bot := types.NewJID("120363000000000001", types.NewsletterServer), types.NewJID("333", types.BotServer)
 	hidden := func(user string) types.JID { return types.NewJID(user, types.HiddenUserServer) }
 	for name, tc := range map[string]struct {
 		source types.MessageSource
@@ -99,6 +100,8 @@ func TestIncomingMessageNamesItsChat(t *testing.T) {
 		"group with a hidden ID":   {types.MessageSource{Chat: group, Sender: hidden("111"), IsGroup: true}, "120363000000000000@g.us"},
 		"known hidden ID":          {types.MessageSource{Chat: hidden("111"), Sender: hidden("111")}, "919000000000@s.whatsapp.net"},
 		"unknown hidden ID":        {types.MessageSource{Chat: hidden("222"), Sender: hidden("222")}, "222@lid"},
+		"channel":                  {types.MessageSource{Chat: channel, Sender: channel}, "120363000000000001@newsletter"},
+		"bot":                      {types.MessageSource{Chat: bot, Sender: bot}, "333@bot"},
 	} {
 		handleMessageEvent("instance-a", &events.Message{
 			Info:    types.MessageInfo{MessageSource: tc.source, ID: "m1", Timestamp: time.Now()},

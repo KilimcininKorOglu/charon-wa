@@ -356,14 +356,23 @@ func resolveSenderNumber(instanceID string, v *events.Message) string {
 	return senderNumber
 }
 
-// chatAddress returns the JID that an answer goes to: the group, or the person
-// by phone number. An unresolved @lid sender keeps that address.
-func chatAddress(v *events.Message, senderNumber string) string {
-	unresolved := v.Info.Sender.Server == types.HiddenUserServer && senderNumber == v.Info.Sender.User
-	if v.Info.IsGroup || unresolved {
-		return v.Info.Chat.ToNonAD().String()
+// chatAddress returns the JID that an answer goes to. A person whom WhatsApp
+// names by a hidden ID is returned by phone number when the number is known.
+// Groups, channels and bots keep their own address.
+func chatAddress(instanceID string, v *events.Message) string {
+	chat := v.Info.Chat.ToNonAD()
+	if chat.Server != types.HiddenUserServer {
+		return chat.String()
 	}
-	return types.NewJID(senderNumber, types.DefaultUserServer).String()
+	session, err := GetSession(instanceID)
+	if err != nil || session.Client == nil {
+		return chat.String()
+	}
+	phone, err := session.Client.Store.LIDs.GetPNForLID(context.Background(), chat)
+	if err != nil || phone.User == "" {
+		return chat.String()
+	}
+	return types.NewJID(phone.User, types.DefaultUserServer).String()
 }
 
 // fanOutIncomingMessage delivers the payload to the WebSocket hub and the
@@ -401,7 +410,7 @@ func handleMessageEvent(instanceID string, v *events.Message) {
 	fanOutIncomingMessage(instanceID, map[string]any{
 		"instance_id": instanceID,
 		"from":        v.Info.Sender.String(),
-		"chat":        chatAddress(v, senderNumber),
+		"chat":        chatAddress(instanceID, v),
 		"from_me":     v.Info.IsFromMe,
 		"message":     messageText,
 		"timestamp":   v.Info.Timestamp.Unix(),
