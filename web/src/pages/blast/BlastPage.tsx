@@ -40,7 +40,8 @@ export function BlastPage() {
 
   // Edit panel
   const [selectedConfig, setSelectedConfig] = useState<WorkerConfig | null>(null)
-  const [editForm, setEditForm] = useState({ worker_name: "", circle: "", application: "", message_type: "direct", interval_seconds: 10, interval_max_seconds: 30, enabled: true, allow_media: false, webhook_url: "", webhook_secret: "" })
+  // Without enabled: only the button in the list changes whether a worker runs.
+  const [editForm, setEditForm] = useState({ worker_name: "", circle: "", application: "", message_type: "direct", interval_seconds: 10, interval_max_seconds: 30, allow_media: false, webhook_url: "", webhook_secret: "" })
   const [savingEdit, setSavingEdit] = useState(false)
 
   const [form, setForm] = useState(emptyForm)
@@ -117,7 +118,6 @@ export function BlastPage() {
       message_type: config.message_type,
       interval_seconds: config.interval_seconds,
       interval_max_seconds: config.interval_max_seconds,
-      enabled: config.enabled,
       allow_media: config.allow_media,
       webhook_url: config.webhook_url || "",
       webhook_secret: "",
