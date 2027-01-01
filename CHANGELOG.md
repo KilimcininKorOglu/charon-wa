@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- A portrait photo from a phone could lie on its side as an avatar or a logo
 - A document between 95 and 100 MB was refused, and a higher `MAX_FILE_SIZE_DOCUMENT_MB` had no effect on uploads. The limit of a request now follows from the `MAX_FILE_SIZE_*_MB` settings. A reverse proxy in front of Charon can have its own limit
 - The avatar of a deleted user stayed public. It is now deleted with the user. Delete the avatars of users who were deleted before this version in the file manager, under `avatars/<user ID>`
 - An admin could not remove a company detail, such as the phone number, from the system identity. An empty field of `POST /api/system/identity` now clears the value, and a field that is not sent keeps it

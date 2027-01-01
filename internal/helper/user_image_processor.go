@@ -9,7 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"image"
-	"image/jpeg"
+	_ "image/jpeg" // registers the decoder
 	"image/png"
 	"io"
 	"mime/multipart"
@@ -301,7 +301,9 @@ func decodeImage(file multipart.File, fileHeader *multipart.FileHeader) (image.I
 
 	switch contentType {
 	case "image/jpeg":
-		return jpeg.Decode(file)
+		// A phone stores a turned photo as it is and notes the turn in the EXIF data,
+		// which the WebP file does not keep.
+		return imaging.Decode(file, imaging.AutoOrientation(true))
 	case "image/png":
 		return png.Decode(file)
 	case "image/webp":
@@ -316,7 +318,7 @@ func decodeImage(file multipart.File, fileHeader *multipart.FileHeader) (image.I
 		return img, nil
 	default:
 		// Fallback: try generic decode
-		img, _, err := image.Decode(file)
+		img, err := imaging.Decode(file, imaging.AutoOrientation(true))
 		if err != nil {
 			return nil, fmt.Errorf("unsupported image format or corrupted file")
 		}
