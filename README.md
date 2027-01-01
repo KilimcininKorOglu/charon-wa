@@ -287,13 +287,16 @@ The image contains both binaries and the web UI. It starts the API server by def
 ```bash
 docker build -t charon:latest .
 
-docker run -d --name charon-api --env-file .env \
+docker network create charon
+
+docker run -d --name charon-api --network charon --env-file .env \
   -p 2121:2121 -v charon-uploads:/app/uploads charon:latest
 
-docker run -d --name charon-worker --env-file .env charon:latest ./worker
+docker run -d --name charon-worker --network charon --env-file .env \
+  -e OUTBOX_API_BASEURL=http://charon-api:2121 charon:latest ./worker
 ```
 
-Inside a container `localhost` is the container itself. The database URLs and `OUTBOX_API_BASEURL` must therefore name a host that the container can reach.
+Inside a container `localhost` is the container itself. The database URLs must therefore name a host that the container can reach.
 
 ### Coolify
 
