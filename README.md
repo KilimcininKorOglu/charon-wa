@@ -381,13 +381,13 @@ The built frontend is served as static files from the Go binary (`web/dist/`).
 
 Every response carries a `Cache-Control` header. The class is chosen by request path:
 
-| Path                                      | Cache-Control                         | ETag                                            |
-|:------------------------------------------|:--------------------------------------|:------------------------------------------------|
-| `/assets/*`                               | `public, max-age=31536000, immutable` | none (Vite puts a content hash in the filename) |
-| `/favicon.svg`                            | `public, max-age=3600`                | weak                                            |
-| SPA shell (every other path)              | `public, max-age=300`                 | weak                                            |
-| `/uploads/*`                              | `private, no-cache`                   | none, revalidates on `Last-Modified`            |
-| `/`, `/ws`, `/login`, `/logout`, `/api/*` | `no-store`                            | none                                            |
+| Path                                                 | Cache-Control                         | ETag                                            |
+|:-----------------------------------------------------|:--------------------------------------|:------------------------------------------------|
+| `/assets/*`                                          | `public, max-age=31536000, immutable` | none (Vite puts a content hash in the filename) |
+| `/favicon.svg`                                       | `public, max-age=3600`                | weak                                            |
+| SPA shell (every other path)                         | `public, max-age=300`                 | weak                                            |
+| `/uploads/*`                                         | `private, no-cache`                   | none, revalidates on `Last-Modified`            |
+| `/`, `/health`, `/ws`, `/login`, `/logout`, `/api/*` | `no-store`                            | none (`/` has a weak one when it serves the UI) |
 
 A request that is not `GET` or `HEAD` always gets `no-store`.
 
@@ -1192,14 +1192,14 @@ The `VERSION` file at the repository root is the single source of truth for the 
 
 1. `VERSION`
 2. `CHANGELOG.md` top heading (`## [x.y.z] - YYYY-MM-DD`)
-3. `web/package.json` `"version"` field
+3. The version in `web/package.json` and `web/package-lock.json`
 4. The git tag pushed after the commit (`git tag vX.Y.Z && git push --tags`)
 
 Run `make build` before tagging. The Makefile injects the version through `-ldflags` (`main.version`, `main.commit`, `main.buildDate`), and only the full build surfaces link-time errors that a bare `go build` can miss.
 
 `main.go` never hard-codes a version: `resolveVersion()` returns the ldflag value when present and otherwise reads the `VERSION` file at startup. A binary built outside the Makefile therefore reports whatever `VERSION` contains, so keep that file in step with the tag.
 
-Nothing enforces the four steps automatically. Tagging with a stale `CHANGELOG.md` or `web/package.json` still produces release artifacts, so the consistency check is manual.
+The release job fails when `CHANGELOG.md` has no section for the tag. Nothing checks the other places: a tag with a stale `VERSION` or `web/package.json` still produces release artifacts, so check them by hand.
 
 ## License
 
