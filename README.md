@@ -354,12 +354,12 @@ make dev
 docker compose -f docker-compose.local.yml down
 ```
 
-| Service    | Address on the host     | Description                               |
-|:-----------|:------------------------|:------------------------------------------|
-| `web`      | `http://localhost:8321` | Web UI with hot reload                    |
-| `api`      | `http://localhost:8320` | API server                                |
-| `postgres` | `localhost:8322`        | PostgreSQL 16, user and password `charon` |
-| `worker`   | --                      | Outbox worker                             |
+| Service    | Address on the host     | Description                                                               |
+|:-----------|:------------------------|:--------------------------------------------------------------------------|
+| `web`      | `http://localhost:8321` | Web UI with hot reload                                                    |
+| `api`      | `http://localhost:8320` | API server                                                                |
+| `postgres` | `localhost:8322`        | PostgreSQL 16, user and password `charon`. Only this computer can connect |
+| `worker`   | --                      | Outbox worker                                                             |
 
 The binaries are built for arm64. The data of the containers is in `docker-data/`. The API reconnects every WhatsApp account in its database when it starts.
 

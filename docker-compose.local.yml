@@ -19,8 +19,9 @@ services:
     volumes:
       - ./docker-data/postgres:/var/lib/postgresql/data
       - ./docker/init-db.sql:/docker-entrypoint-initdb.d/init-db.sql:ro
+    # The password is public, so the port answers only on this machine.
     ports:
-      - "8322:5432"
+      - "127.0.0.1:8322:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U charon"]
       interval: 3s
