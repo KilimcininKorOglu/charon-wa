@@ -9,7 +9,9 @@ import (
 	"time"
 )
 
-// privateIPRanges contains all RFC-defined private and reserved IP ranges
+// privateIPRanges contains all RFC-defined private and reserved IP ranges. Do
+// not add ::ffff:0:0/96: Go reads it as 0.0.0.0/0, which blocks every IPv4
+// address. An IPv4-mapped address already matches the IPv4 ranges.
 var privateIPRanges []*net.IPNet
 
 func init() {
@@ -31,7 +33,6 @@ func init() {
 		"::1/128",         // IPv6 loopback
 		"fc00::/7",        // IPv6 unique local
 		"fe80::/10",       // IPv6 link-local
-		"::ffff:0:0/96",   // IPv4-mapped IPv6
 	}
 	for _, cidr := range cidrs {
 		_, network, _ := net.ParseCIDR(cidr)
