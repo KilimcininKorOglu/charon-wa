@@ -386,9 +386,9 @@ func publishHumanVsBotEvent(room *warmingModel.WarmingRoom, senderID, receiverID
 	event := ws.WsEvent{
 		Event:     ws.EventWarmingMessage,
 		Timestamp: time.Now().UTC(),
-		Data: ws.WarmingMessageData{
 		// The sender can be a person, who is no instance that a user has access to.
 		InstanceID: room.SenderInstanceID,
+		Data: ws.WarmingMessageData{
 			RoomID:             room.ID.String(),
 			RoomName:           room.Name,
 			SenderInstanceID:   senderID,
