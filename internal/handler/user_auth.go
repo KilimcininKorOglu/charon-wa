@@ -202,6 +202,10 @@ func UpdateCurrentUser(c echo.Context) error {
 		return ErrorResponse(c, http.StatusBadRequest, "Invalid request body", "BAD_REQUEST", err.Error())
 	}
 
+	if problem := tooLong(optionalField("full_name", req.FullName, maxFullName), optionalField("avatar_url", req.AvatarURL, 500)); problem != "" {
+		return ErrorResponse(c, http.StatusBadRequest, problem, "VALIDATION_ERROR", "")
+	}
+
 	// Get current user
 	user, err := model.GetUserByID(userClaims.UserID)
 	if err != nil {

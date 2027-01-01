@@ -35,6 +35,10 @@ func AdminCreateUser(c echo.Context) error {
 		return ErrorResponse(c, http.StatusBadRequest, "Username, email, and password are required", "MISSING_FIELDS", "")
 	}
 
+	if problem := tooLong(textField{"username", req.Username, 50}, textField{"email", req.Email, 255}, textField{"full_name", req.FullName, maxFullName}); problem != "" {
+		return ErrorResponse(c, http.StatusBadRequest, problem, "VALIDATION_ERROR", "")
+	}
+
 	// Default role to "user" if not provided
 	if req.Role == "" {
 		req.Role = "user"
@@ -130,6 +134,9 @@ func validateRoleChange(c echo.Context, userID int64, role string) error {
 // validateUserUpdate checks the role change and rejects the deactivation of the
 // caller's own account. The result is a written ErrorResponse, or nil.
 func validateUserUpdate(c echo.Context, userID int64, req model.AdminUpdateUserRequest) error {
+	if problem := tooLong(optionalField("full_name", req.FullName, maxFullName)); problem != "" {
+		return ErrorResponse(c, http.StatusBadRequest, problem, "VALIDATION_ERROR", "")
+	}
 	if req.Role != nil {
 		if errResp := validateRoleChange(c, userID, *req.Role); errResp != nil {
 			return errResp

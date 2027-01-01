@@ -42,12 +42,11 @@ func TestMissingRecordsAnswer404(t *testing.T) {
 	}
 }
 
-// A database error must not reach the client, because it names internals. The
-// username column holds fewer characters than this name has.
+// A database error must not reach the client, because it names internals.
 func TestFailedUserCreationHidesTheDatabaseError(t *testing.T) {
-	dbtest.UseSchema(t)
-	body := `{"username":"` + strings.Repeat("u", 300) + `","email":"u@example.com","password":"secret-1"}`
-	if status := adminCall(AdminCreateUser, 1, 0, body); status != http.StatusInternalServerError {
-		t.Errorf("status = %d, want 500 with the fixed message", status)
+	closeDatabases(t)
+	rec := auditCall{handle: AdminCreateUser, body: `{"username":"u","email":"u@example.com","password":"secret-1"}`}.send(t, true, "test")
+	if rec.Code != http.StatusInternalServerError || strings.Contains(rec.Body.String(), "sql:") {
+		t.Errorf("answer = %d %s, want 500 with the fixed message", rec.Code, rec.Body)
 	}
 }

@@ -59,6 +59,10 @@ func Login(c echo.Context) error {
 		return ErrorResponse(c, 400, "Field 'circle' is required", "CIRCLE_REQUIRED", "")
 	}
 
+	if problem := tooLong(textField{"circle", req.Circle, maxCircle}); problem != "" {
+		return ErrorResponse(c, 400, problem, "VALIDATION_ERROR", "")
+	}
+
 	// Get current user from context (set by session middleware)
 	userClaims, _ := c.Get("user_claims").(*service.Claims)
 
@@ -67,24 +71,8 @@ func Login(c echo.Context) error {
 		return ErrorResponse(c, 403, "Viewers cannot create instances", "FORBIDDEN", "")
 	}
 
-	session, err := service.CreateSession(instanceID)
-	if err != nil {
+	if _, err := service.CreateSession(instanceID); err != nil {
 		return ErrorResponse(c, 400, "Failed to create session", "CREATE_SESSION_FAILED", err.Error())
-	}
-
-	// Check if already logged in before
-	if session.Client.Store.ID != nil {
-		err = session.Client.Connect()
-		if err != nil {
-			return ErrorResponse(c, 500, "Failed to connect", "CONNECT_FAILED", err.Error())
-		}
-
-		session.IsConnected = true
-		return SuccessResponse(c, 200, "Session reconnected successfully", map[string]any{
-			"instanceId": instanceID,
-			"status":     "connected",
-			"jid":        session.Client.Store.ID.String(),
-		})
 	}
 
 	var createdBy sql.NullInt64
@@ -554,6 +542,10 @@ func UpdateInstanceFields(c echo.Context) error {
 	// Validate at least one field is provided
 	if req.Used == nil && req.Description == nil && req.Circle == nil {
 		return ErrorResponse(c, http.StatusBadRequest, "At least one field (used, description, or circle) must be provided", "NO_FIELDS", "")
+	}
+
+	if problem := tooLong(optionalField("circle", req.Circle, maxCircle)); problem != "" {
+		return ErrorResponse(c, http.StatusBadRequest, problem, "VALIDATION_ERROR", "")
 	}
 
 	err := model.UpdateInstanceFields(instanceID, &req)

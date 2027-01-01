@@ -5,7 +5,6 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
-	"unicode/utf8"
 
 	"charon/internal/helper"
 	"charon/internal/model"
@@ -54,20 +53,12 @@ func outboxMessage(c echo.Context, req enqueueRequest) (model.OutboxEnqueueReque
 	if msg.Message == "" {
 		return msg, "Message is required"
 	}
-	for _, field := range []struct {
-		name, value string
-		limit       int
-	}{
-		{"destination", msg.Destination, maxOutboxField},
-		{"application", msg.Application, maxOutboxField},
-		{"table_id", msg.TableID, maxOutboxField},
-		{"file", msg.File, maxOutboxFile},
-	} {
-		if utf8.RuneCountInString(field.value) > field.limit {
-			return msg, fmt.Sprintf("Field '%s' has more than %d characters", field.name, field.limit)
-		}
-	}
-	return msg, ""
+	return msg, tooLong(
+		textField{"destination", msg.Destination, maxOutboxField},
+		textField{"application", msg.Application, maxOutboxField},
+		textField{"table_id", msg.TableID, maxOutboxField},
+		textField{"file", msg.File, maxOutboxFile},
+	)
 }
 
 // EnqueueOutbox inserts a single message into the outbox queue

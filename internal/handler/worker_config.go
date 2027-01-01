@@ -9,7 +9,6 @@ import (
 	"net/http"
 	"slices"
 	"strconv"
-	"unicode/utf8"
 
 	"github.com/labstack/echo/v4"
 )
@@ -122,24 +121,12 @@ func bindWorkerConfigRequest(c echo.Context, claims *service.Claims, isAdmin boo
 // longWorkerConfigField names the first field that its column cannot hold, or returns
 // an empty text.
 func longWorkerConfigField(req *WorkerConfigRequest) string {
-	secret := ""
-	if req.WebhookSecret != nil {
-		secret = *req.WebhookSecret
-	}
-	for _, field := range []struct {
-		name, value string
-		limit       int
-	}{
-		{"worker_name", req.WorkerName, 100},
-		{"circle", req.Circle, 255},
-		{"webhook_url", req.WebhookURL, 255},
-		{"webhook_secret", secret, 255},
-	} {
-		if utf8.RuneCountInString(field.value) > field.limit {
-			return fmt.Sprintf("Field '%s' has more than %d characters", field.name, field.limit)
-		}
-	}
-	return ""
+	return tooLong(
+		textField{"worker_name", req.WorkerName, 100},
+		textField{"circle", req.Circle, maxCircle},
+		textField{"webhook_url", req.WebhookURL, 255},
+		optionalField("webhook_secret", req.WebhookSecret, 255),
+	)
 }
 
 // checkCircleAccess confirms a non-admin caller owns an instance in the circle.
