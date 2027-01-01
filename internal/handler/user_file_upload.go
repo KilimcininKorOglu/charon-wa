@@ -67,7 +67,7 @@ func storeAvatar(c echo.Context, userID int64, data []byte) (string, error) {
 	}
 
 	filePath := helper.GetUserAvatarPath(userID)
-	if err := saveCompressedFile(filePath, data); err != nil {
+	if err := helper.WriteFileAtomic(filePath, data); err != nil {
 		return "", ErrorResponse(c, http.StatusInternalServerError, "Failed to save file", "SAVE_ERROR", err.Error())
 	}
 	return filePath, nil
@@ -150,28 +150,4 @@ func UploadAvatar(c echo.Context) error {
 		"compressed_size": len(compressedData),
 		"format":          "webp",
 	})
-}
-
-// saveCompressedFile saves compressed byte data to file
-func saveCompressedFile(filePath string, data []byte) error {
-	// filePath is built by helper.GetUserAvatarPath from the caller's own user id
-	// and a fixed file name. No request value reaches the path.
-	// #nosec G304
-	file, err := os.Create(filePath)
-	if err != nil {
-		return fmt.Errorf("failed to create file: %w", err)
-	}
-	defer func() { _ = file.Close() }()
-
-	// Set file permissions (owner read-write only)
-	if err := file.Chmod(0600); err != nil {
-		return fmt.Errorf("failed to set file permissions: %w", err)
-	}
-
-	// Write data
-	if _, err := file.Write(data); err != nil {
-		return fmt.Errorf("failed to write file: %w", err)
-	}
-
-	return nil
 }

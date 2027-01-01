@@ -82,7 +82,7 @@ func TestNewBrandImageHasANewAddress(t *testing.T) {
 		identity := &model.SystemIdentity{}
 		checkNewAddress(t, func(fill color.Color) string {
 			c, rec := imageUpload(t, key, fill)
-			if err := processSystemImage(c, identity, key); err != nil {
+			if err := replaceSystemImages(c, identity); err != nil {
 				t.Fatalf("%s: %v: %s", key, err, rec.Body)
 			}
 			return *systemImageURL(identity, key)

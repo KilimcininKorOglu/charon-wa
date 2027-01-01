@@ -54,7 +54,7 @@ func TestTooLargeImageNamesTheLimit(t *testing.T) {
 	identity := &model.SystemIdentity{LogoURL: "/uploads/system/logo.webp"}
 	uploads := map[string]func(echo.Context) error{
 		"avatar": UploadAvatar,
-		"logo":   func(c echo.Context) error { return processSystemImage(c, identity, "logo") },
+		"logo":   func(c echo.Context) error { return replaceSystemImages(c, identity) },
 	}
 	cases := []struct {
 		name, code string

@@ -3,6 +3,7 @@ package handler
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"log"
 	"net/http"
@@ -87,61 +88,81 @@ func removeReplacedSystemImage(key, oldURL string) {
 	}
 }
 
-// processSystemImage validates, compresses and stores one uploaded brand image,
-// then points the identity at the new file. It returns a written ErrorResponse
-// on failure, or nil when the field carried no file.
-func processSystemImage(c echo.Context, identity *model.SystemIdentity, key string) error {
+// readSystemImage validates and compresses one uploaded brand image. It returns nil
+// data when the form has no such file. The error is a written ErrorResponse.
+func readSystemImage(c echo.Context, key string) ([]byte, error) {
 	file, err := c.FormFile(key)
+	if errors.Is(err, http.ErrMissingFile) {
+		return nil, nil
+	}
 	if err != nil {
-		if err == http.ErrMissingFile {
-			return nil // This specific file wasn't uploaded
-		}
-		return ErrorResponse(c, http.StatusBadRequest,
+		return nil, ErrorResponse(c, http.StatusBadRequest,
 			fmt.Sprintf("Error reading file %s", key), "INVALID_FILE", err.Error())
 	}
 
 	if err := helper.ValidateImageFile(file); err != nil {
-		return invalidImage(c, "File "+key, err)
+		return nil, invalidImage(c, "File "+key, err)
 	}
 
 	src, err := file.Open()
 	if err != nil {
-		return ErrorResponse(c, http.StatusInternalServerError,
+		return nil, ErrorResponse(c, http.StatusInternalServerError,
 			fmt.Sprintf("Failed to open file %s", key), "FILE_OPEN_ERROR", err.Error())
 	}
+	defer func() { _ = src.Close() }()
 
 	if err := helper.CheckMagicBytes(src); err != nil {
-		_ = src.Close()
-		return ErrorResponse(c, http.StatusBadRequest,
+		return nil, ErrorResponse(c, http.StatusBadRequest,
 			fmt.Sprintf("File %s is not a valid image", key), "INVALID_FILE_SIGNATURE", err.Error())
 	}
 
-	compressedData, err := helper.CompressAndResize(src, file)
-	_ = src.Close()
+	data, err := helper.CompressAndResize(src, file)
 	if err != nil {
-		return ErrorResponse(c, http.StatusBadRequest,
+		return nil, ErrorResponse(c, http.StatusBadRequest,
 			fmt.Sprintf("Image processing failed for %s", key), "PROCESSING_FAILED", err.Error())
+	}
+	return data, nil
+}
+
+// storeSystemImage writes the image and points the identity at it. Each key has a
+// fixed file name, so a new image replaces the old file.
+func storeSystemImage(identity *model.SystemIdentity, key string, data []byte) error {
+	address := "/uploads/system/" + key + ".webp"
+	if err := helper.WriteFileAtomic(filepath.Join(SystemDir, key+".webp"), data); err != nil {
+		return err
+	}
+	target := systemImageURL(identity, key)
+	if oldPath, _, _ := strings.Cut(*target, "?"); oldPath != address {
+		removeReplacedSystemImage(key, *target)
+	}
+	*target = helper.VersionedURL(address, data)
+	return nil
+}
+
+// replaceSystemImages stores the brand images of the form. It checks all of them
+// first, so a refused form replaces none. The error is a written ErrorResponse.
+func replaceSystemImages(c echo.Context, identity *model.SystemIdentity) error {
+	images := map[string][]byte{}
+	for _, key := range systemImageKeys {
+		data, errResp := readSystemImage(c, key)
+		if errResp != nil {
+			return errResp
+		}
+		if data != nil {
+			images[key] = data
+		}
 	}
 
 	if err := os.MkdirAll(SystemDir, 0750); err != nil {
 		return ErrorResponse(c, http.StatusInternalServerError,
 			"Failed to create system upload directory", "DIRECTORY_ERROR", err.Error())
 	}
-
-	// Fixed filename per key, so a new upload overwrites the old file.
-	filename := fmt.Sprintf("%s.webp", key)
-	filePath := filepath.Join(SystemDir, filename)
-
-	target := systemImageURL(identity, key)
-	oldURL := *target
-	*target = helper.VersionedURL("/uploads/system/"+filename, compressedData)
-	removeReplacedSystemImage(key, oldURL)
-
-	if err := os.WriteFile(filePath, compressedData, 0600); err != nil {
-		return ErrorResponse(c, http.StatusInternalServerError,
-			fmt.Sprintf("Failed to save file %s", key), "FILE_WRITE_ERROR", err.Error())
+	for key, data := range images {
+		if err := storeSystemImage(identity, key, data); err != nil {
+			return ErrorResponse(c, http.StatusInternalServerError,
+				fmt.Sprintf("Failed to save file %s", key), "FILE_WRITE_ERROR", err.Error())
+		}
 	}
-
 	return nil
 }
 
@@ -161,10 +182,8 @@ func UpdateSystemIdentityFull(c echo.Context) error {
 
 	applySystemIdentityText(c, identity)
 
-	for _, key := range systemImageKeys {
-		if errResp := processSystemImage(c, identity, key); errResp != nil {
-			return errResp
-		}
+	if errResp := replaceSystemImages(c, identity); errResp != nil {
+		return errResp
 	}
 
 	if err := model.UpdateSystemIdentitySettings(identity); err != nil {
