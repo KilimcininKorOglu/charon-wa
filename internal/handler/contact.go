@@ -1,10 +1,13 @@
 package handler
 
 import (
+	"cmp"
 	"context"
 	"encoding/csv"
 	"fmt"
 	"log"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -312,12 +315,18 @@ func queryPositiveInt(c echo.Context, name string, defaultVal int) int {
 	return value
 }
 
-// buildContactMap deduplicates the store's contacts by phone number, dropping
-// linked-device (@lid) entries and preferring the entry with a real name.
-func buildContactMap(contacts map[types.JID]types.ContactInfo) map[string]ContactInfo {
+// sortedContacts lists the store's contacts by name. It keeps one entry per
+// phone number, drops linked-device (@lid) entries and prefers the entry with a
+// real name. The same contacts always give the same list, because the pages of
+// one list come from separate requests.
+func sortedContacts(contacts map[types.JID]types.ContactInfo) []ContactInfo {
 	contactMap := make(map[string]ContactInfo, len(contacts))
+	jids := slices.SortedFunc(maps.Keys(contacts), func(a, b types.JID) int {
+		return strings.Compare(a.String(), b.String())
+	})
 
-	for jid, contact := range contacts {
+	for _, jid := range jids {
+		contact := contacts[jid]
 		// Skip all LID contacts (linked devices)
 		if jid.Server == "lid" {
 			continue
@@ -338,7 +347,12 @@ func buildContactMap(contacts map[types.JID]types.ContactInfo) map[string]Contac
 		}
 	}
 
-	return contactMap
+	return slices.SortedFunc(maps.Values(contactMap), func(a, b ContactInfo) int {
+		return cmp.Or(
+			strings.Compare(strings.ToLower(a.Name), strings.ToLower(b.Name)),
+			strings.Compare(a.PhoneNumber, b.PhoneNumber),
+		)
+	})
 }
 
 // matchesContactSearch reports whether a contact matches the lowercased query
@@ -355,10 +369,10 @@ func matchesContactSearch(contactInfo ContactInfo, searchQuery string) bool {
 // paginateContacts returns the requested slice of contacts. An out-of-range
 // page yields an empty slice rather than an error.
 func paginateContacts(contacts []ContactInfo, page, limit int) []ContactInfo {
-	startIndex := (page - 1) * limit
-	if startIndex >= len(contacts) {
+	if page-1 > len(contacts)/limit { // a very large page overflows the index
 		return []ContactInfo{}
 	}
+	startIndex := min((page-1)*limit, len(contacts))
 	return contacts[startIndex:min(startIndex+limit, len(contacts))]
 }
 
@@ -381,7 +395,7 @@ func GetContactList(c echo.Context) error {
 	}
 
 	allContacts := make([]ContactInfo, 0, len(contacts))
-	for _, contactInfo := range buildContactMap(contacts) {
+	for _, contactInfo := range sortedContacts(contacts) {
 		if matchesContactSearch(contactInfo, searchQuery) {
 			allContacts = append(allContacts, contactInfo)
 		}
@@ -428,12 +442,7 @@ func ExportContacts(c echo.Context) error {
 		return ErrorResponse(c, 500, "Failed to retrieve contact list", "FETCH_FAILED", err.Error())
 	}
 
-	contactMap := buildContactMap(contacts)
-	allContacts := make([]ContactInfo, 0, len(contactMap))
-	for _, contact := range contactMap {
-		allContacts = append(allContacts, contact)
-	}
-
+	allContacts := sortedContacts(contacts)
 	if format == "xlsx" {
 		return exportToExcel(c, allContacts, instanceID)
 	}
