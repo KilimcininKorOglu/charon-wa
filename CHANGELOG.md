@@ -27,6 +27,7 @@
 
 ### Fixed
 - No instance could be linked, because WhatsApp refused the outdated client version of the whatsmeow library ("Client outdated"). The library is now at the version of 22 December 2026. It adds tables and columns to the WhatsApp database at the first start
+- The OpenAPI file missed the routes of the user management, the file manager, the WebSockets and the logout, listed four routes that do not exist, and declared no path parameters. A test now compares it with the routes of the server
 - `GET /api/warming/logs` ignored the `page` parameter that the README documents, so older logs could not be read
 - A warming room with a number that another active room uses, and a missing user or instance in the user management, answered with a server error. These requests now answer 409 and 404 with the reason, and the web UI shows it
 - A wrong current password on the Profile page sent the user to the login page and showed no reason

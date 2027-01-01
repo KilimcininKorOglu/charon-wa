@@ -13,6 +13,7 @@
   ],
   "paths": {
     "/api/qr/{instanceId}": {
+      "parameters": [{ "$ref": "#/components/parameters/InstanceID" }],
       "get": {
         "summary": "Login Qr by Instance",
         "deprecated": false,
@@ -89,6 +90,7 @@
       }
     },
     "/api/status/{instanceId}": {
+      "parameters": [{ "$ref": "#/components/parameters/InstanceID" }],
       "get": {
         "summary": "Check Status by Instance",
         "deprecated": false,
@@ -202,6 +204,7 @@
       }
     },
     "/api/logout/{instanceId}": {
+      "parameters": [{ "$ref": "#/components/parameters/InstanceID" }],
       "post": {
         "summary": "Logout by Instance",
         "deprecated": false,
@@ -354,6 +357,7 @@
       }
     },
     "/api/instances/{instanceId}": {
+      "parameters": [{ "$ref": "#/components/parameters/InstanceID" }],
       "delete": {
         "summary": "Delete Instance",
         "deprecated": false,
@@ -504,6 +508,7 @@
       }
     },
     "/api/qr-cancel/{instanceId}": {
+      "parameters": [{ "$ref": "#/components/parameters/InstanceID" }],
       "delete": {
         "summary": "Cancel Qr Code Instance",
         "deprecated": false,
@@ -570,6 +575,7 @@
       }
     },
     "/api/groups/by-number/{phoneNumber}": {
+      "parameters": [{ "$ref": "#/components/parameters/PhoneNumber" }],
       "get": {
         "summary": "Get Group",
         "deprecated": false,
@@ -601,6 +607,7 @@
       }
     },
     "/api/send-group/by-number/{phoneNumber}": {
+      "parameters": [{ "$ref": "#/components/parameters/PhoneNumber" }],
       "post": {
         "summary": "Send Message",
         "deprecated": false,
@@ -702,6 +709,7 @@
       }
     },
     "/api/send-group/by-number/{phoneNumber}/media": {
+      "parameters": [{ "$ref": "#/components/parameters/PhoneNumber" }],
       "post": {
         "summary": "Send Message Media Formdata",
         "deprecated": false,
@@ -821,6 +829,7 @@
       }
     },
     "/api/send-group/by-number/{phoneNumber}/media-url": {
+      "parameters": [{ "$ref": "#/components/parameters/PhoneNumber" }],
       "post": {
         "summary": "Send Message Media URL",
         "deprecated": false,
@@ -882,6 +891,7 @@
       }
     },
     "/api/send-group/{instanceId}": {
+      "parameters": [{ "$ref": "#/components/parameters/InstanceID" }],
       "post": {
         "summary": "Send Message",
         "deprecated": false,
@@ -978,6 +988,7 @@
       }
     },
     "/api/send-group/{instanceId}/media": {
+      "parameters": [{ "$ref": "#/components/parameters/InstanceID" }],
       "post": {
         "summary": "Send Message Media Formdata",
         "deprecated": false,
@@ -1092,6 +1103,7 @@
       }
     },
     "/api/send-group/{instanceId}/media-url": {
+      "parameters": [{ "$ref": "#/components/parameters/InstanceID" }],
       "post": {
         "summary": "Send Message Media URL",
         "deprecated": false,
@@ -1208,6 +1220,7 @@
       }
     },
     "/api/groups/{instanceId}": {
+      "parameters": [{ "$ref": "#/components/parameters/InstanceID" }],
       "get": {
         "summary": "Get Group",
         "deprecated": false,
@@ -1322,6 +1335,7 @@
       }
     },
     "/api/by-number/{phoneNumber}": {
+      "parameters": [{ "$ref": "#/components/parameters/PhoneNumber" }],
       "post": {
         "summary": "Send Message Text",
         "deprecated": false,
@@ -1378,6 +1392,7 @@
       }
     },
     "/api/by-number/{phoneNumber}/media-url": {
+      "parameters": [{ "$ref": "#/components/parameters/PhoneNumber" }],
       "post": {
         "summary": "Send Media URL",
         "deprecated": false,
@@ -1419,6 +1434,7 @@
       }
     },
     "/api/by-number/{phoneNumber}/media-file": {
+      "parameters": [{ "$ref": "#/components/parameters/PhoneNumber" }],
       "post": {
         "summary": "Send Media Form Data",
         "deprecated": false,
@@ -1474,6 +1490,7 @@
       }
     },
     "/api/send/{instanceId}": {
+      "parameters": [{ "$ref": "#/components/parameters/InstanceID" }],
       "post": {
         "summary": "Send Message Text",
         "deprecated": false,
@@ -1575,6 +1592,7 @@
       }
     },
     "/api/send/{instanceId}/media-url": {
+      "parameters": [{ "$ref": "#/components/parameters/InstanceID" }],
       "post": {
         "summary": "Send Media URL",
         "deprecated": false,
@@ -1696,6 +1714,7 @@
       }
     },
     "/api/send/{instanceId}/media": {
+      "parameters": [{ "$ref": "#/components/parameters/InstanceID" }],
       "post": {
         "summary": "Send Media Form Data",
         "deprecated": false,
@@ -1815,6 +1834,7 @@
       }
     },
     "/api/instances/{instanceId}/webhook-setconfig": {
+      "parameters": [{ "$ref": "#/components/parameters/InstanceID" }],
       "post": {
         "summary": "Set Config",
         "deprecated": false,
@@ -2141,6 +2161,7 @@
       }
     },
     "/api/warming/scripts/{scriptId}": {
+      "parameters": [{ "$ref": "#/components/parameters/ScriptID" }],
       "put": {
         "summary": "Update Scripts",
         "deprecated": false,
@@ -2326,6 +2347,7 @@
       }
     },
     "/api/warming/scripts/{scriptId}/lines": {
+      "parameters": [{ "$ref": "#/components/parameters/ScriptID" }],
       "post": {
         "summary": "Create Scripts Line Single",
         "deprecated": false,
@@ -2491,6 +2513,7 @@
       }
     },
     "/api/warming/scripts/{scriptId}/lines/generate": {
+      "parameters": [{ "$ref": "#/components/parameters/ScriptID" }],
       "post": {
         "summary": "Create Scripts Line Generate",
         "deprecated": false,
@@ -2582,6 +2605,7 @@
       }
     },
     "/api/warming/scripts/{scriptId}/lines/{lineId}": {
+      "parameters": [{ "$ref": "#/components/parameters/ScriptID" }, { "$ref": "#/components/parameters/LineID" }],
       "get": {
         "summary": "Scripts Line ByID",
         "deprecated": false,
@@ -3026,6 +3050,7 @@
       }
     },
     "/api/warming/templates/{templateId}": {
+      "parameters": [{ "$ref": "#/components/parameters/TemplateID" }],
       "put": {
         "summary": "Update Templates",
         "deprecated": false,
@@ -3367,10 +3392,12 @@
                           "type": "integer"
                         },
                         "nextRunAt": {
-                          "type": "null"
+                          "type": "string",
+                          "nullable": true
                         },
                         "lastRunAt": {
-                          "type": "null"
+                          "type": "string",
+                          "nullable": true
                         },
                         "createdAt": {
                           "type": "string"
@@ -3470,7 +3497,11 @@
                       "type": "object",
                       "properties": {
                         "rooms": {
-                          "type": "null"
+                          "type": "array",
+                          "items": {
+                            "type": "object"
+                          },
+                          "nullable": true
                         },
                         "total": {
                           "type": "integer"
@@ -3516,6 +3547,7 @@
       }
     },
     "/api/warming/rooms/{roomId}": {
+      "parameters": [{ "$ref": "#/components/parameters/RoomID" }],
       "get": {
         "summary": "Get Room byID",
         "deprecated": false,
@@ -3563,10 +3595,12 @@
                           "type": "integer"
                         },
                         "nextRunAt": {
-                          "type": "null"
+                          "type": "string",
+                          "nullable": true
                         },
                         "lastRunAt": {
-                          "type": "null"
+                          "type": "string",
+                          "nullable": true
                         },
                         "createdAt": {
                           "type": "string"
@@ -3789,10 +3823,11 @@
       }
     },
     "/api/warming/rooms/{roomId}/status": {
+      "parameters": [{ "$ref": "#/components/parameters/RoomID" }],
       "patch": {
         "summary": "Update Status Room",
         "deprecated": false,
-        "description": "StartFragment\n\n**`Valid values:`**\n\n- `\"ACTIVE\"  - Start warming`\n    \n- `\"PAUSE\" - Pause warming`\n    \n- `\"STOPPED\" - Stop warming`\n    \n- `\"FINISHED\"  - Mark as finished`\n    \n\nEndFragment",
+        "description": "StartFragment\n\n**`Valid values:`**\n\n- `\"ACTIVE\"  - Start warming`\n    \n- `\"PAUSED\" - Pause warming`\n    \n- `\"STOPPED\" - Stop warming`\n    \n- `\"FINISHED\"  - Mark as finished`\n    \n\nEndFragment",
         "tags": [
           "Warming-bot/Rooms"
         ],
@@ -3875,6 +3910,7 @@
       }
     },
     "/api/warming/rooms/{roomId}/restart": {
+      "parameters": [{ "$ref": "#/components/parameters/RoomID" }],
       "post": {
         "summary": "Restart Room byID",
         "deprecated": false,
@@ -3971,10 +4007,19 @@
         ],
         "parameters": [
           {
+            "name": "page",
+            "in": "query",
+            "description": "From 1. `total` in the answer counts every matching log.",
+            "schema": {
+              "type": "integer",
+              "default": 1
+            }
+          },
+          {
             "name": "roomId",
             "in": "query",
             "description": "",
-            "required": true,
+            "required": false,
             "example": "{{id_rooms}}",
             "schema": {
               "type": "string"
@@ -3984,7 +4029,7 @@
             "name": "status",
             "in": "query",
             "description": "",
-            "required": true,
+            "required": false,
             "example": "SUCCESS",
             "schema": {
               "type": "string"
@@ -3993,8 +4038,8 @@
           {
             "name": "limit",
             "in": "query",
-            "description": "",
-            "required": true,
+            "description": "At most 500, else 100",
+            "required": false,
             "example": "20",
             "schema": {
               "type": "string"
@@ -4024,6 +4069,7 @@
       }
     },
     "/api/warming/logs/{logId}": {
+      "parameters": [{ "$ref": "#/components/parameters/LogID" }],
       "get": {
         "summary": "Logs Details byID",
         "deprecated": false,
@@ -4055,6 +4101,7 @@
       }
     },
     "/api/contacts/{instanceId}/export": {
+      "parameters": [{ "$ref": "#/components/parameters/InstanceID" }],
       "get": {
         "summary": "Export Excel",
         "deprecated": false,
@@ -4096,7 +4143,8 @@
         "operationId": "getContactsInstanceidExport"
       }
     },
-    "/api/contacts/{instanceId}/jid": {
+    "/api/contacts/{instanceId}/{jid}": {
+      "parameters": [{ "$ref": "#/components/parameters/InstanceID" }, { "$ref": "#/components/parameters/JID" }],
       "get": {
         "summary": "Get Detail",
         "deprecated": false,
@@ -4150,7 +4198,8 @@
                           "type": "string"
                         },
                         "verifiedName": {
-                          "type": "null"
+                          "type": "string",
+                          "nullable": true
                         }
                       },
                       "required": [
@@ -4202,7 +4251,8 @@
         "operationId": "getContactsInstanceidJid"
       }
     },
-    "/api/contacts/{instanceId}/jid/mutual-groups": {
+    "/api/contacts/{instanceId}/{jid}/mutual-groups": {
+      "parameters": [{ "$ref": "#/components/parameters/InstanceID" }, { "$ref": "#/components/parameters/JID" }],
       "get": {
         "summary": "Get Mutual Group",
         "deprecated": false,
@@ -4285,12 +4335,6 @@
                     "data": {
                       "type": "object",
                       "properties": {
-                        "access_token": {
-                          "type": "string"
-                        },
-                        "refresh_token": {
-                          "type": "string"
-                        },
                         "user": {
                           "type": "object",
                           "properties": {
@@ -4340,8 +4384,6 @@
                         }
                       },
                       "required": [
-                        "access_token",
-                        "refresh_token",
                         "user"
                       ]
                     }
@@ -4356,8 +4398,6 @@
                   "success": true,
                   "message": "Login successful",
                   "data": {
-                    "access_token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjo0LCJ1c2VybmFtZSI6InRlc3R1c2VyIiwicm9sZSI6InVzZXIiLCJleHAiOjE3Njg0NTQxOTMsImlhdCI6MTc2ODQ1MDU5M30.CptFlA3SDg08a3_OOErfyYyp9HNQClzXYCQhZgYy1LI",
-                    "refresh_token": "5504da2bf9939426dae40f15735ad3a1ca154beb6247efdeddcff5789f587bfd",
                     "user": {
                       "id": 4,
                       "username": "testuser",
@@ -4703,35 +4743,15 @@
         "operationId": "putMePassword"
       }
     },
-    "/api/logout": {
+    "/logout": {
       "post": {
         "summary": "Logout",
         "deprecated": false,
-        "description": "",
+        "description": "Ends the session of the cookie. It also answers 200 without a session.",
         "tags": [
           "User"
         ],
         "parameters": [],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "refresh_token": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "refresh_token"
-                ]
-              },
-              "example": {
-                "refresh_token": "{{sessionCookie}}"
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "",
@@ -5411,6 +5431,7 @@
       }
     },
     "/api/blast-outbox/configs/{configId}": {
+      "parameters": [{ "$ref": "#/components/parameters/ConfigID" }],
       "get": {
         "summary": "Get Config ByID",
         "deprecated": false,
@@ -5730,6 +5751,7 @@
       }
     },
     "/api/blast-outbox/configs/{configId}/toggle": {
+      "parameters": [{ "$ref": "#/components/parameters/ConfigID" }],
       "post": {
         "summary": "On Off Config",
         "deprecated": false,
@@ -5923,106 +5945,337 @@
         "operationId": "getBlastOutboxAvailableApplications"
       }
     },
-    "/webservices/index.php/main/webhookwa/whatsapp_status": {
-      "post": {
-        "summary": "Webhook Outbox Processed",
-        "deprecated": false,
-        "description": "",
-        "tags": [
-          "Worker Blast"
+    "/api/admin/users": {
+      "get": {
+        "summary": "List Users",
+        "description": "Admin only.",
+        "tags": ["Administration"],
+        "parameters": [
+          { "name": "page", "in": "query", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+          { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 100, "default": 20 } },
+          { "name": "search", "in": "query", "description": "Part of the username, email or full name", "schema": { "type": "string" } },
+          { "name": "role", "in": "query", "schema": { "type": "string", "enum": ["admin", "user", "viewer"] } }
         ],
-        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "One page of users",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "message": { "type": "string" },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "users": { "type": "array", "items": { "$ref": "#/components/schemas/User" } },
+                        "total": { "type": "integer" },
+                        "page": { "type": "integer" },
+                        "limit": { "type": "integer" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": { "$ref": "#/components/responses/Error" }
+        },
+        "security": [{ "cookieAuth": [] }, { "apiKey": [] }],
+        "operationId": "getAdminUsers"
+      },
+      "post": {
+        "summary": "Create User",
+        "description": "Admin only.",
+        "tags": ["Administration"],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "type": "object",
+                "required": ["username", "email", "password"],
                 "properties": {
-                  "event": {
-                    "type": "string"
-                  },
-                  "timestamp": {
-                    "type": "string"
-                  },
-                  "data": {
-                    "type": "object",
-                    "properties": {
-                      "id_outbox": {
-                        "type": "integer"
-                      },
-                      "status": {
-                        "type": "integer"
-                      },
-                      "status_text": {
-                        "type": "string"
-                      },
-                      "destination": {
-                        "type": "string"
-                      },
-                      "from_number": {
-                        "type": "string"
-                      },
-                      "application": {
-                        "type": "string"
-                      },
-                      "table_id": {
-                        "type": "string"
-                      },
-                      "error_msg": {
-                        "type": "string"
-                      }
-                    },
-                    "required": [
-                      "id_outbox",
-                      "status",
-                      "status_text",
-                      "destination",
-                      "from_number",
-                      "application",
-                      "table_id",
-                      "error_msg"
-                    ]
-                  }
-                },
-                "required": [
-                  "event",
-                  "timestamp",
-                  "data"
-                ]
-              },
-              "example": {
-                "event": "outbox.processed",
-                "timestamp": "2024-01-24T10:30:00Z",
-                "data": {
-                  "id_outbox": 2,
-                  "status": 1,
-                  "status_text": "success",
-                  "destination": "905123456789",
-                  "from_number": "905545",
-                  "application": "pengingat-esign",
-                  "table_id": "",
-                  "error_msg": ""
+                  "username": { "type": "string" },
+                  "email": { "type": "string" },
+                  "password": { "type": "string", "minLength": 6, "description": "At most 72 bytes" },
+                  "full_name": { "type": "string" },
+                  "role": { "type": "string", "enum": ["admin", "user", "viewer"], "default": "user" }
                 }
               }
             }
           }
         },
         "responses": {
+          "201": { "$ref": "#/components/responses/User" },
+          "400": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        },
+        "security": [{ "cookieAuth": [] }, { "apiKey": [] }],
+        "operationId": "postAdminUsers"
+      }
+    },
+    "/api/admin/users/{id}": {
+      "parameters": [{ "$ref": "#/components/parameters/UserID" }],
+      "get": {
+        "summary": "Get User",
+        "description": "Admin only.",
+        "tags": ["Administration"],
+        "responses": {
+          "200": { "$ref": "#/components/responses/User" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        },
+        "security": [{ "cookieAuth": [] }, { "apiKey": [] }],
+        "operationId": "getAdminUsersId"
+      },
+      "patch": {
+        "summary": "Update User",
+        "description": "Admin only. Only the given fields change. A change of the role and a deactivation end every session of the user. The last active admin cannot lose the access.",
+        "tags": ["Administration"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "role": { "type": "string", "enum": ["admin", "user", "viewer"] },
+                  "is_active": { "type": "boolean" },
+                  "full_name": { "type": "string" }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": { "$ref": "#/components/responses/User" },
+          "400": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        },
+        "security": [{ "cookieAuth": [] }, { "apiKey": [] }],
+        "operationId": "patchAdminUsersId"
+      },
+      "delete": {
+        "summary": "Delete User",
+        "description": "Admin only. An admin cannot delete the own account or the last active admin.",
+        "tags": ["Administration"],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        },
+        "security": [{ "cookieAuth": [] }, { "apiKey": [] }],
+        "operationId": "deleteAdminUsersId"
+      }
+    },
+    "/api/admin/users/{id}/instances": {
+      "parameters": [{ "$ref": "#/components/parameters/UserID" }],
+      "get": {
+        "summary": "List Instances of a User",
+        "description": "Admin only.",
+        "tags": ["Administration"],
+        "responses": {
           "200": {
-            "description": "",
+            "description": "The assigned instances",
             "content": {
               "application/json": {
                 "schema": {
                   "type": "object",
-                  "properties": {}
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "message": { "type": "string" },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "instanceId": { "type": "string" },
+                          "permissionLevel": { "type": "string" },
+                          "createdAt": { "type": "string", "format": "date-time" }
+                        }
+                      }
+                    }
+                  }
                 }
               }
-            },
-            "headers": {}
+            }
+          },
+          "403": { "$ref": "#/components/responses/Error" }
+        },
+        "security": [{ "cookieAuth": [] }, { "apiKey": [] }],
+        "operationId": "getAdminUsersIdInstances"
+      },
+      "post": {
+        "summary": "Assign Instance to a User",
+        "description": "Admin only.",
+        "tags": ["Administration"],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": ["instanceId"],
+                "properties": {
+                  "instanceId": { "type": "string" },
+                  "permissionLevel": { "type": "string", "description": "Stored, but not used for authorization", "default": "full" }
+                }
+              }
+            }
           }
         },
-        "security": [],
-        "operationId": "postWebservicesIndex.phpMainWebhookwaWhatsappStatus"
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        },
+        "security": [{ "cookieAuth": [] }, { "apiKey": [] }],
+        "operationId": "postAdminUsersIdInstances"
+      }
+    },
+    "/api/admin/users/{id}/instances/{instanceId}": {
+      "parameters": [{ "$ref": "#/components/parameters/UserID" },{ "$ref": "#/components/parameters/InstanceID" }],
+      "delete": {
+        "summary": "Revoke Instance from a User",
+        "description": "Admin only.",
+        "tags": ["Administration"],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        },
+        "security": [{ "cookieAuth": [] }, { "apiKey": [] }],
+        "operationId": "deleteAdminUsersIdInstancesInstanceid"
+      }
+    },
+    "/api/admin/stats": {
+      "get": {
+        "summary": "Dashboard Statistics",
+        "description": "Admin only.",
+        "tags": ["Administration"],
+        "responses": {
+          "200": {
+            "description": "Counts of the whole system",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "message": { "type": "string" },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "totalUsers": { "type": "integer" },
+                        "activeUsers": { "type": "integer" },
+                        "totalInstances": { "type": "integer" },
+                        "connectedInstances": { "type": "integer" },
+                        "activeWarmingRooms": { "type": "integer" },
+                        "activeWorkers": { "type": "integer" }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": { "$ref": "#/components/responses/Error" }
+        },
+        "security": [{ "cookieAuth": [] }, { "apiKey": [] }],
+        "operationId": "getAdminStats"
+      }
+    },
+    "/api/files": {
+      "get": {
+        "summary": "List Uploaded Files",
+        "description": "Admin only. Lists one directory below the upload directory.",
+        "tags": ["Files"],
+        "parameters": [
+          { "name": "path", "in": "query", "description": "Directory; empty for the top level", "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": {
+            "description": "The entries of the directory",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": { "type": "boolean" },
+                    "message": { "type": "string" },
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "name": { "type": "string" },
+                          "path": { "type": "string" },
+                          "isDir": { "type": "boolean" },
+                          "size": { "type": "integer" },
+                          "modTime": { "type": "string", "format": "date-time" }
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        },
+        "security": [{ "cookieAuth": [] }, { "apiKey": [] }],
+        "operationId": "getFiles"
+      },
+      "delete": {
+        "summary": "Delete Uploaded File",
+        "description": "Admin only. Deletes a file or an empty directory.",
+        "tags": ["Files"],
+        "parameters": [
+          { "name": "path", "in": "query", "required": true, "schema": { "type": "string" } }
+        ],
+        "responses": {
+          "200": { "$ref": "#/components/responses/Success" },
+          "400": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" },
+          "404": { "$ref": "#/components/responses/Error" }
+        },
+        "security": [{ "cookieAuth": [] }, { "apiKey": [] }],
+        "operationId": "deleteFiles"
+      }
+    },
+    "/ws": {
+      "get": {
+        "summary": "System Events (WebSocket)",
+        "description": "Upgrades to a WebSocket that streams the system events, such as `INSTANCE_STATUS_CHANGED` and `QR_GENERATED`, of the instances that the user can access. It accepts the session cookie only. A browser origin must be listed in `CORS_ALLOW_ORIGINS`.",
+        "tags": ["Realtime"],
+        "responses": {
+          "101": { "description": "Switching to the WebSocket protocol" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "description": "The origin is not allowed" }
+        },
+        "security": [{ "cookieAuth": [] }],
+        "operationId": "getWs"
+      }
+    },
+    "/api/listen/{instanceId}": {
+      "parameters": [{ "$ref": "#/components/parameters/InstanceID" }],
+      "get": {
+        "summary": "Messages and Events of one Instance (WebSocket)",
+        "description": "Upgrades to a WebSocket that streams the `incoming_message` events and the system events of the instance.",
+        "tags": ["Realtime"],
+        "responses": {
+          "101": { "description": "Switching to the WebSocket protocol" },
+          "401": { "$ref": "#/components/responses/Error" },
+          "403": { "$ref": "#/components/responses/Error" }
+        },
+        "security": [{ "cookieAuth": [] }, { "apiKey": [] }],
+        "operationId": "getListenInstanceid"
       }
     },
     "/health": {
@@ -6071,6 +6324,7 @@
       }
     },
     "/api/contacts/{instanceId}": {
+      "parameters": [{ "$ref": "#/components/parameters/InstanceID" }],
       "get": {
         "summary": "Get List",
         "deprecated": false,
@@ -6220,6 +6474,7 @@
       }
     },
     "/api/check/{instanceId}": {
+      "parameters": [{ "$ref": "#/components/parameters/InstanceID" }],
       "post": {
         "summary": "Check Valid No WA",
         "deprecated": false,
@@ -6319,6 +6574,7 @@
       }
     },
     "/api/info-device/{instanceId}": {
+      "parameters": [{ "$ref": "#/components/parameters/InstanceID" }],
       "get": {
         "summary": "Device Info",
         "deprecated": false,
@@ -6929,10 +7185,89 @@
         "type": "apiKey",
         "in": "header",
         "name": "X-API-Key",
-        "description": "Outbox API key (prefix hwa_). Used only by /api/outbox/* endpoints."
+        "description": "API key of a user (prefix hwa_). Every /api route accepts it with the role of its owner. The /api/outbox/enqueue routes accept nothing else."
+      }
+    },
+    "parameters": {
+      "UserID": { "name": "id", "in": "path", "required": true, "description": "ID of the user", "schema": { "type": "integer" } },
+      "InstanceID": { "name": "instanceId", "in": "path", "required": true, "schema": { "type": "string" } },
+      "PhoneNumber": { "name": "phoneNumber", "in": "path", "required": true, "description": "Phone number of the sending instance", "schema": { "type": "string" } },
+      "ConfigID": { "name": "configId", "in": "path", "required": true, "schema": { "type": "integer" } },
+      "RoomID": { "name": "roomId", "in": "path", "required": true, "schema": { "type": "string", "format": "uuid" } },
+      "ScriptID": { "name": "scriptId", "in": "path", "required": true, "schema": { "type": "integer" } },
+      "LineID": { "name": "lineId", "in": "path", "required": true, "schema": { "type": "integer" } },
+      "TemplateID": { "name": "templateId", "in": "path", "required": true, "schema": { "type": "integer" } },
+      "LogID": { "name": "logId", "in": "path", "required": true, "schema": { "type": "integer" } },
+      "JID": { "name": "jid", "in": "path", "required": true, "description": "WhatsApp address, such as 905123456789@s.whatsapp.net", "schema": { "type": "string" } }
+    },
+    "responses": {
+      "Success": {
+        "description": "The change is stored",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": { "type": "boolean" },
+                "message": { "type": "string" },
+                "data": { "type": "object", "nullable": true }
+              }
+            }
+          }
+        }
+      },
+      "User": {
+        "description": "The user",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": { "type": "boolean" },
+                "message": { "type": "string" },
+                "data": { "$ref": "#/components/schemas/User" }
+              }
+            }
+          }
+        }
+      },
+      "Error": {
+        "description": "The request was refused. `message` holds the reason.",
+        "content": {
+          "application/json": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "success": { "type": "boolean", "example": false },
+                "message": { "type": "string" },
+                "error": {
+                  "type": "object",
+                  "properties": { "code": { "type": "string" } }
+                }
+              }
+            }
+          }
+        }
       }
     },
     "schemas": {
+      "User": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "integer" },
+          "username": { "type": "string" },
+          "email": { "type": "string" },
+          "full_name": { "type": "string" },
+          "avatar_url": { "type": "string" },
+          "auth_provider": { "type": "string" },
+          "role": { "type": "string", "enum": ["admin", "user", "viewer"] },
+          "is_active": { "type": "boolean" },
+          "email_verified": { "type": "boolean" },
+          "created_at": { "type": "string", "format": "date-time" },
+          "last_login_at": { "type": "string", "format": "date-time" },
+          "phone_default_region": { "type": "string" }
+        }
+      },
       "OutboxEnqueueItem": {
         "type": "object",
         "required": [
@@ -7045,6 +7380,15 @@
     },
     {
       "name": "Worker Blast"
+    },
+    {
+      "name": "Administration"
+    },
+    {
+      "name": "Files"
+    },
+    {
+      "name": "Realtime"
     }
   ]
 }

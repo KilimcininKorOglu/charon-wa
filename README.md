@@ -1182,7 +1182,7 @@ Warming list endpoints (`scripts`, `templates`, `rooms`) currently return the fu
 
 ## API Reference
 
-An OpenAPI 3.0 specification is included in `api_docs/openapi.json` — routes, cookie/API-key auth schemes, and request/response schemas for 61 paths (80 operations). The spec is regenerated when routes change; if the runtime and spec diverge, treat the running code as canonical and file a report.
+An OpenAPI 3.0 specification is included in `api_docs/openapi.json` — routes, cookie/API-key auth schemes, and request/response schemas for 69 paths (94 operations). A test compares its routes with the routes of the server; if a schema and the runtime diverge, treat the running code as canonical and file a report.
 
 ---
 
