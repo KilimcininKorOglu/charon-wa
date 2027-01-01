@@ -142,8 +142,8 @@ export function ProfilePage() {
       } else {
         toast.error(res.data.message)
       }
-    } catch {
-      toast.error("Failed to upload avatar")
+    } catch (err) {
+      toast.error(apiFailure(err, "Failed to upload avatar").message)
     } finally {
       setUploading(false)
       e.target.value = ""

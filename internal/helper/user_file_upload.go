@@ -97,7 +97,7 @@ func CreateUploadDirectory() error {
 func ValidateImageFile(fileHeader *multipart.FileHeader) error {
 	// Check file size
 	if fileHeader.Size > MaxAvatarSizeBytes {
-		return fmt.Errorf("file too large: max size is %dMB", MaxAvatarSizeMB)
+		return fmt.Errorf("%w: max size is %dMB", ErrFileTooLarge, MaxAvatarSizeMB)
 	}
 
 	if fileHeader.Size == 0 {

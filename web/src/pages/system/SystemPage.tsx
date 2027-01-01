@@ -181,8 +181,8 @@ export function SystemPage() {
       } else {
         toast.error(res.data.message)
       }
-    } catch {
-      toast.error("Failed to update system identity")
+    } catch (err) {
+      toast.error(apiFailure(err, "Failed to update system identity").message)
     } finally {
       setSaving(false)
     }

@@ -3,6 +3,7 @@ package handler
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"log"
 	"mime/multipart"
@@ -17,11 +18,21 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
+// invalidImage answers an image that ValidateImageFile refused. The name says which
+// file of the request it is.
+func invalidImage(c echo.Context, name string, err error) error {
+	if errors.Is(err, helper.ErrFileTooLarge) {
+		return ErrorResponse(c, http.StatusBadRequest,
+			fmt.Sprintf("%s is larger than %d MB", name, helper.MaxAvatarSizeMB), "FILE_TOO_LARGE", err.Error())
+	}
+	return ErrorResponse(c, http.StatusBadRequest, name+" is not a valid image", "INVALID_FILE", err.Error())
+}
+
 // readAvatarUpload validates the uploaded avatar and returns its compressed
 // WebP bytes. The returned error is an already-written ErrorResponse.
 func readAvatarUpload(c echo.Context, file *multipart.FileHeader, userID int64) ([]byte, error) {
 	if err := helper.ValidateImageFile(file); err != nil {
-		return nil, ErrorResponse(c, http.StatusBadRequest, "File is not a valid image", "INVALID_FILE", err.Error())
+		return nil, invalidImage(c, "File", err)
 	}
 
 	src, err := file.Open()

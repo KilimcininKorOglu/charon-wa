@@ -101,8 +101,7 @@ func processSystemImage(c echo.Context, identity *model.SystemIdentity, key stri
 	}
 
 	if err := helper.ValidateImageFile(file); err != nil {
-		return ErrorResponse(c, http.StatusBadRequest,
-			fmt.Sprintf("File %s is not a valid image", key), "INVALID_FILE", err.Error())
+		return invalidImage(c, "File "+key, err)
 	}
 
 	src, err := file.Open()
