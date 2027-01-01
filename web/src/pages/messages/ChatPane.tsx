@@ -50,11 +50,13 @@ function MediaForm({ open, onClose, sender, recipient, ready, onSent }: SendProp
     const formData = new FormData()
     formData.append("file", file)
     formData.append(recipientField(isGroup), address)
+    if (mediaCaption) formData.append("caption", mediaCaption)
     try {
       const res = await api.post<ApiResponse>(mediaFileEndpoint(sender, isGroup), formData, { headers: { "Content-Type": "multipart/form-data" } })
       if (res.data.success) {
         toast.success("Media sent")
-        onSent(`[File] ${file.name}`)
+        onSent(`[File] ${[file.name, mediaCaption].filter(Boolean).join("\n")}`)
+        setMediaCaption("")
       } else { toast.error(res.data.message) }
     } catch (err) { toast.error(apiFailure(err, "Failed to send media").message) } finally { setSendingMedia(false); e.target.value = "" }
   }
