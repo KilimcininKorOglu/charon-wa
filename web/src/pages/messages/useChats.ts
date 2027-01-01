@@ -2,6 +2,11 @@ import { useEffect, useRef, useState } from "react"
 import type { WsEvent } from "../../lib/types"
 import { chatKey, type ChatMessage, type SendMode } from "./chat"
 
+let localMessages = 0
+
+/** ID of a message without one from WhatsApp. crypto.randomUUID does not exist over plain HTTP. */
+const localMessageID = () => `local-${++localMessages}`
+
 /** Holds the messages of this visit and receives new ones while an instance is selected. */
 export function useChats(selectedInstance: string, sendMode: SendMode, openChat: string) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -26,7 +31,7 @@ export function useChats(selectedInstance: string, sendMode: SendMode, openChat:
           const chat = chatKey(data.chat as string)
           if (chat !== openChatRef.current) setUnread((prev) => ({ ...prev, [chat]: (prev[chat] ?? 0) + 1 }))
           setMessages((prev) => [...prev, {
-            id: (data.message_id as string) || crypto.randomUUID(),
+            id: (data.message_id as string) || localMessageID(),
             chat,
             from: data.from as string,
             message: data.message as string,
@@ -50,7 +55,7 @@ export function useChats(selectedInstance: string, sendMode: SendMode, openChat:
 
   const addOwnMessage = (chat: string, message: string) => {
     setMessages((prev) => [...prev, {
-      id: crypto.randomUUID(), chat, from: "me", message, fromMe: true, timestamp: Math.floor(Date.now() / 1000),
+      id: localMessageID(), chat, from: "me", message, fromMe: true, timestamp: Math.floor(Date.now() / 1000),
     }])
   }
 
