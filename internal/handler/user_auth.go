@@ -62,28 +62,40 @@ var errAccountLocked = errors.New("account locked")
 // toward the lock of the account, and a locked account refuses each password.
 // Check a password only through it, or the lock can be bypassed.
 func checkPassword(username, password string) (*model.User, error) {
-	userID, lookupErr := model.GetUserIDByUsername(username)
-	if lookupErr == nil {
-		if locked, _ := model.IsAccountLocked(userID); locked {
-			service.SpendPasswordCheck(password)
-			return nil, errAccountLocked
-		}
+	userID, err := model.GetUserIDByUsername(username)
+	if errors.Is(err, sql.ErrNoRows) {
+		return service.AuthenticateUser(username, password) // takes the time of a check
+	}
+	if err != nil {
+		return nil, err
+	}
+	reserved, err := model.ReserveLoginAttempt(userID)
+	if err != nil {
+		return nil, err
+	}
+	if !reserved {
+		service.SpendPasswordCheck(password)
+		return nil, errAccountLocked
 	}
 
 	user, err := service.AuthenticateUser(username, password)
-	if err == nil {
-		if resetErr := model.ResetFailedLogin(int(user.ID)); resetErr != nil {
-			log.Printf("⚠️ Failed to reset the failed login counter for user %d: %v", user.ID, resetErr)
-		}
-		return user, nil
-	}
+	settleLoginAttempt(userID, err)
+	return user, err
+}
 
-	if errors.Is(err, model.ErrInvalidCredentials) && lookupErr == nil {
-		if incErr := model.IncrementFailedLogin(userID); incErr != nil {
-			log.Printf("⚠️ Failed to increment the failed login counter for user %d: %v", userID, incErr)
-		}
+// settleLoginAttempt corrects the counter after the reserved attempt. Only a wrong
+// password stays counted.
+func settleLoginAttempt(userID int, result error) {
+	var err error
+	switch {
+	case result == nil:
+		err = model.ResetFailedLogin(userID)
+	case !errors.Is(result, model.ErrInvalidCredentials):
+		err = model.ReleaseLoginAttempt(userID)
 	}
-	return nil, err
+	if err != nil {
+		log.Printf("⚠️ Failed to correct the failed login counter for user %d: %v", userID, err)
+	}
 }
 
 // LoginUser handles user login with username/password

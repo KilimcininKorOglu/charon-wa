@@ -12,23 +12,20 @@ func TestExpiredLockGivesFiveNewAttempts(t *testing.T) {
 	dbtest.UseSchema(t)
 	dbtest.MustExec(t, `INSERT INTO users (id, username, email, password_hash, role) VALUES (7, 'u7', 'u7@example.com', 'x', 'user')`)
 
-	failFiveTimes := func(round string) {
+	failSixTimes := func(round string) {
 		t.Helper()
-		for attempt := 1; attempt <= 5; attempt++ {
-			if err := IncrementFailedLogin(7); err != nil {
-				t.Fatal(err)
-			}
-			locked, err := IsAccountLocked(7)
+		for attempt := 1; attempt <= 6; attempt++ {
+			allowed, err := ReserveLoginAttempt(7)
 			if err != nil {
 				t.Fatal(err)
 			}
-			if want := attempt == 5; locked != want {
-				t.Errorf("%s, failure %d: locked = %v, want %v", round, attempt, locked, want)
+			if want := attempt <= 5; allowed != want {
+				t.Errorf("%s, attempt %d: allowed = %v, want %v", round, attempt, allowed, want)
 			}
 		}
 	}
 
-	failFiveTimes("new account")
+	failSixTimes("new account")
 	dbtest.MustExec(t, `UPDATE users SET locked_until = NOW() - INTERVAL '1 second' WHERE id = 7`)
-	failFiveTimes("after the lock")
+	failSixTimes("after the lock")
 }
