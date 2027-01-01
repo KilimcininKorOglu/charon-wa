@@ -7,7 +7,8 @@ services:
     volumes:
       - ./docker/init-db.sql:/init-db.sql:ro
     # $$ leaves the variable to the shell of the container, so a & in the URL is safe.
-    command: ["sh", "-c", "psql \"$$DB_INIT_URL\" -f /init-db.sql"]
+    # Without ON_ERROR_STOP psql reports success after a failed CREATE DATABASE.
+    command: ["sh", "-c", "psql \"$$DB_INIT_URL\" -v ON_ERROR_STOP=1 -f /init-db.sql"]
     networks:
       - coolify
 
