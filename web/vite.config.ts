@@ -12,7 +12,8 @@ export default defineConfig({
   server: {
     port: 5173,
     proxy: {
-      '/api': apiTarget,
+      // The Messages page opens the WebSocket /api/listen/:instanceId.
+      '/api': { target: apiTarget, ws: true },
       '/uploads': apiTarget,
       '/ws': {
         target: wsTarget,
