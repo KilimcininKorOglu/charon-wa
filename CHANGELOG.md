@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- A user could not give a warming template a name that another user had in the same category, and the answer revealed the private name. Each user now has their own names. When a user is deleted, a template whose name the admin already has gets the suffix "(user N)"
 - Webhook messages and outbox callbacks that were being sent or waited for a retry were lost when Charon stopped, for example during an update. They are now stored in the new table `webhook_deliveries` until they have a result, and Charon continues them after the next start. A receiver can get such a message twice
 - The contact search of the Contacts and Messages pages lost the part of the text after `&` or `#` and changed `+` and `%`
 - An auto-reply room skipped a line of its script when that line could not be sent. The next message now gets the same line

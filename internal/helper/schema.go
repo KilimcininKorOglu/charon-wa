@@ -279,8 +279,7 @@ func InitCustomSchema() {
 			name VARCHAR(255) NOT NULL,
 			structure JSONB NOT NULL,
 			created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-			updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW(),
-			CONSTRAINT unique_category_name UNIQUE (category, name)
+			updated_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 		);
 		CREATE INDEX IF NOT EXISTS idx_warming_templates_category ON warming_templates(category);
 		COMMENT ON TABLE warming_templates IS 'Dynamic conversation templates for auto-generating dialog';
@@ -495,6 +494,10 @@ func InitCustomSchema() {
 		
 		CREATE INDEX IF NOT EXISTS idx_warming_templates_created_by ON warming_templates(created_by);
 		COMMENT ON COLUMN warming_templates.created_by IS 'User ID who created this template';
+
+		-- A name belongs to its owner. Shared templates have no owner and count as 0.
+		ALTER TABLE warming_templates DROP CONSTRAINT IF EXISTS unique_category_name;
+		CREATE UNIQUE INDEX IF NOT EXISTS unique_category_name_per_owner ON warming_templates (COALESCE(created_by, 0), category, name);
 
 		-- Add created_by to warming_rooms
 		ALTER TABLE warming_rooms 

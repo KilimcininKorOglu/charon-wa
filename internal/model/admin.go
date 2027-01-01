@@ -256,7 +256,12 @@ func AdminDeleteUserAtomic(userID, adminID int64) error {
 	if _, err := tx.Exec(`UPDATE warming_scripts SET created_by = $1 WHERE created_by = $2`, adminID, userID); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(`UPDATE warming_templates SET created_by = $1 WHERE created_by = $2`, adminID, userID); err != nil {
+	// The admin can already have a template of this name, and each owner has a name once.
+	if _, err := tx.Exec(`
+		UPDATE warming_templates t SET created_by = $1, name = CASE
+			WHEN EXISTS (SELECT 1 FROM warming_templates own WHERE own.created_by = $1 AND own.category = t.category AND own.name = t.name)
+			THEN LEFT(name, 220) || ' (user ' || $2::int || ')' ELSE name END
+		WHERE created_by = $2::int`, adminID, userID); err != nil {
 		return err
 	}
 
