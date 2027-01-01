@@ -756,6 +756,8 @@ Without `secret` Charon keeps the stored secret or creates one. The answer conta
 
 Charon sends the `incoming_message` event from the [previous section](#websocket-events) as a `POST` request. It waits 5 seconds for the answer. After a connection error or a status of 500 or above it tries again after 1, 5 and 30 seconds, then it stops. The same message can therefore arrive twice. Use `data.message_id` to ignore the second one.
 
+Messages that arrived while the account was offline come after the reconnect. `data.timestamp` is the time when the person sent the message.
+
 ### Check the signature
 
 A webhook with a secret has two headers:

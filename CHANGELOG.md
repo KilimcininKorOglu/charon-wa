@@ -37,6 +37,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- Messages that arrived while a WhatsApp account was offline for more than 2 minutes never reached the webhook and the live messages. They now arrive after the reconnect with their original `timestamp`. The auto-reply still ignores them
 - A WhatsApp account that WhatsApp refused, for example because of a temporary ban, or whose connection another client replaced stayed listed as connected. It is now `disconnected`, the web UI learns it at once, and the log names the reason. After a start an account counts as connected only when WhatsApp accepted its login
 - The outbox worker reported a long message or a large file as failed although the recipient got it, because it waited only 30 seconds. It now waits up to 5 minutes, and the API no longer cuts off the answer of a slow send after 60 seconds
 - A message that was queued without an `application` was never sent, and many such messages stopped all newer messages of the same user. A worker for all applications (`*`) now sends it

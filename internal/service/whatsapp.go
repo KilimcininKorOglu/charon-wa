@@ -404,21 +404,25 @@ func fanOutIncomingMessage(instanceID string, payload map[string]any) {
 	}
 }
 
-// handleMessageEvent processes one inbound message. History-sync replays (older
-// than 2 minutes) and the instance's own echoes are dropped.
+// autoReplyMaxAge is the age above which a message gets no automatic answer.
+const autoReplyMaxAge = 2 * time.Minute
+
+// handleMessageEvent processes one inbound message. The instance's own echoes
+// are dropped. WhatsApp delivers the messages that arrived while the account was
+// offline after the reconnect, with their original time. The receivers get them
+// like every other message, but an automatic answer would come too late.
 func handleMessageEvent(instanceID string, v *events.Message) {
-	if time.Since(v.Info.Timestamp) > 2*time.Minute {
-		return
-	}
 	if v.Info.IsFromMe {
 		return
 	}
 
 	messageText := extractMessageText(v)
-	senderNumber := resolveSenderNumber(instanceID, v)
 
-	if err := HandleIncomingMessage(instanceID, senderNumber, messageText, v.Info.Chat, v.Info.ID, v.Info.Sender.String()); err != nil {
-		log.Printf("[HUMAN_VS_BOT] Error handling incoming message: %v", err)
+	if time.Since(v.Info.Timestamp) <= autoReplyMaxAge {
+		senderNumber := resolveSenderNumber(instanceID, v)
+		if err := HandleIncomingMessage(instanceID, senderNumber, messageText, v.Info.Chat, v.Info.ID, v.Info.Sender.String()); err != nil {
+			log.Printf("[HUMAN_VS_BOT] Error handling incoming message: %v", err)
+		}
 	}
 
 	fanOutIncomingMessage(instanceID, map[string]any{
