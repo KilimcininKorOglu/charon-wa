@@ -66,66 +66,6 @@ func statusText(status int) string {
 	}
 }
 
-// EnqueueOutboxMessage inserts a single message into the outbox queue
-func EnqueueOutboxMessage(ctx context.Context, msg OutboxEnqueueRequest, clientID int) (int64, error) {
-	msgType := msg.Type
-	if msgType == 0 {
-		msgType = 1
-	}
-
-	var id int64
-	err := database.OutboxDB.QueryRowContext(ctx,
-		`INSERT INTO outbox (destination, messages, status, application, type, priority, table_id, file, client_id, insertDateTime)
-		 VALUES ($1, $2, 0, $3, $4, $5, $6, $7, $8, NOW())
-		 RETURNING id_outbox`,
-		msg.Destination, msg.Message, nullStr(msg.Application), msgType, msg.Priority,
-		nullStr(msg.TableID), nullStr(msg.File), clientID,
-	).Scan(&id)
-	if err != nil {
-		return 0, fmt.Errorf("failed to enqueue message: %w", err)
-	}
-	return id, nil
-}
-
-// EnqueueOutboxBatch inserts multiple messages in a single transaction
-func EnqueueOutboxBatch(ctx context.Context, msgs []OutboxEnqueueRequest, clientID int) ([]int64, error) {
-	tx, err := database.OutboxDB.BeginTx(ctx, nil)
-	if err != nil {
-		return nil, fmt.Errorf("failed to begin transaction: %w", err)
-	}
-	defer func() { _ = tx.Rollback() }()
-
-	stmt, err := tx.PrepareContext(ctx,
-		`INSERT INTO outbox (destination, messages, status, application, type, priority, table_id, file, client_id, insertDateTime)
-		 VALUES ($1, $2, 0, $3, $4, $5, $6, $7, $8, NOW())
-		 RETURNING id_outbox`)
-	if err != nil {
-		return nil, fmt.Errorf("failed to prepare statement: %w", err)
-	}
-	defer func() { _ = stmt.Close() }()
-
-	ids := make([]int64, 0, len(msgs))
-	for _, msg := range msgs {
-		msgType := msg.Type
-		if msgType == 0 {
-			msgType = 1
-		}
-		var id int64
-		if err := stmt.QueryRowContext(ctx,
-			msg.Destination, msg.Message, nullStr(msg.Application), msgType, msg.Priority,
-			nullStr(msg.TableID), nullStr(msg.File), clientID,
-		).Scan(&id); err != nil {
-			return nil, fmt.Errorf("failed to insert message: %w", err)
-		}
-		ids = append(ids, id)
-	}
-
-	if err := tx.Commit(); err != nil {
-		return nil, fmt.Errorf("failed to commit: %w", err)
-	}
-	return ids, nil
-}
-
 // GetOutboxMessage returns a single outbox message by ID
 func GetOutboxMessage(ctx context.Context, id int64, clientID int) (*OutboxMessage, error) {
 	var msg OutboxMessage
@@ -277,17 +217,6 @@ func ListOutboxMessages(ctx context.Context, filter OutboxFilter) ([]OutboxMessa
 		messages = append(messages, msg)
 	}
 	return messages, total, rows.Err()
-}
-
-// GetUserOutboxCountToday returns the number of messages a user has enqueued today
-func GetUserOutboxCountToday(ctx context.Context, userID int) (int, error) {
-	db := database.OutboxDB
-
-	query := `SELECT COUNT(*) FROM outbox WHERE client_id = $1 AND insertdatetime >= CURRENT_DATE`
-
-	var count int
-	err := db.QueryRowContext(ctx, query, userID).Scan(&count)
-	return count, err
 }
 
 // ErrDailyLimitReached is returned when a user has reached their daily outbox limit.

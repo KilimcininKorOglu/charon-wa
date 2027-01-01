@@ -15,8 +15,6 @@ import (
 // one, the caller takes the short list for the complete one.
 func TestInterruptedReadReturnsAnError(t *testing.T) {
 	reads := map[string]func() error{
-		"ListUsers":              func() error { _, err := model.ListUsers(); return err },
-		"GetInstanceUsers":       func() error { _, err := model.GetInstanceUsers("a"); return err },
 		"GetUserInstanceCircles": func() error { _, err := model.GetUserInstanceCircles(1); return err },
 		"GetConversationHistory": func() error { _, err := warming.GetConversationHistory(uuid.New(), "1", 10); return err },
 		"GetAllWarmingScripts":   func() error { _, err := warming.GetAllWarmingScripts("", "", 1, true); return err },

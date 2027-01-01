@@ -346,8 +346,6 @@ func extractInstanceID(data any) string {
 	switch d := data.(type) {
 	case QRGeneratedData:
 		return d.InstanceID
-	case QRExpiredData:
-		return d.InstanceID
 	case InstanceStatusChangedData:
 		return d.InstanceID
 	case InstanceErrorData:

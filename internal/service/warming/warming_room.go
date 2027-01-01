@@ -21,8 +21,6 @@ var (
 	ErrRoomScriptRequired   = errors.New("script_id is required")
 	ErrRoomIntervalInvalid  = errors.New("interval_max_seconds must be >= interval_min_seconds")
 	ErrRoomNotFound         = errors.New("warming room not found")
-	ErrRoomAlreadyActive    = errors.New("room is already active")
-	ErrRoomNotActive        = errors.New("room is not active")
 	ErrRoomSameInstance     = errors.New("sender and receiver cannot be the same instance")
 	ErrRoomInstanceAccess   = errors.New("no permission to use the instances of the room")
 	ErrRoomInstanceNotFound = errors.New("WhatsApp account not found")

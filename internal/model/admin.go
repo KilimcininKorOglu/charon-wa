@@ -225,13 +225,6 @@ func AdminUpdateUser(userID int64, req AdminUpdateUserRequest) (*User, error) {
 	return GetUserByID(userID)
 }
 
-// AdminDeleteUser deletes a user by ID
-func AdminDeleteUser(userID int64) error {
-	db := database.AppDB
-	_, err := db.Exec(`DELETE FROM users WHERE id = $1`, userID)
-	return err
-}
-
 // AdminDeleteUserAtomic deletes a user. It returns ErrLastAdmin when the user is
 // the only active admin, also when two admins delete each other at once.
 //

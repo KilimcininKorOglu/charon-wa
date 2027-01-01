@@ -78,7 +78,6 @@ type ChangePasswordRequest struct {
 
 var (
 	ErrUserNotFound       = errors.New("user not found")
-	ErrUserAlreadyExists  = errors.New("user already exists")
 	ErrInvalidCredentials = errors.New("invalid credentials")
 )
 
@@ -304,75 +303,6 @@ func UpdateLastLogin(userID int64) error {
 
 	_, err := db.Exec(query, userID)
 	return err
-}
-
-// DeleteUser soft deletes a user by setting is_active to false
-func DeleteUser(id int64) error {
-	db := database.AppDB
-
-	query := `UPDATE users SET is_active = false, updated_at = NOW() WHERE id = $1`
-
-	result, err := db.Exec(query, id)
-	if err != nil {
-		return err
-	}
-
-	rowsAffected, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-
-	if rowsAffected == 0 {
-		return ErrUserNotFound
-	}
-
-	return nil
-}
-
-// ListUsers retrieves all users (for admin)
-func ListUsers() ([]User, error) {
-	db := database.AppDB
-
-	query := `
-		SELECT id, username, email, password_hash, full_name, avatar_url,
-			auth_provider, oauth_provider_id, role, is_active, email_verified,
-			created_at, updated_at, last_login_at
-		FROM users
-		ORDER BY created_at DESC
-	`
-
-	rows, err := db.Query(query)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-
-	var users []User
-	for rows.Next() {
-		var user User
-		err := rows.Scan(
-			&user.ID,
-			&user.Username,
-			&user.Email,
-			&user.PasswordHash,
-			&user.FullName,
-			&user.AvatarURL,
-			&user.AuthProvider,
-			&user.OAuthProviderID,
-			&user.Role,
-			&user.IsActive,
-			&user.EmailVerified,
-			&user.CreatedAt,
-			&user.UpdatedAt,
-			&user.LastLoginAt,
-		)
-		if err != nil {
-			return nil, err
-		}
-		users = append(users, user)
-	}
-
-	return users, rows.Err()
 }
 
 // SeedAdminUser checks if any admin user exists in the database.

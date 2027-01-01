@@ -5,26 +5,15 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"time"
 
 	"charon/database"
 
 	"github.com/lib/pq"
 )
 
-// UserInstance represents the relationship between a user and an instance
-type UserInstance struct {
-	ID              int64
-	UserID          int64
-	InstanceID      string
-	PermissionLevel string // Legacy field (not used for authorization)
-	CreatedAt       time.Time
-}
-
 var (
-	ErrNoPermission           = errors.New("user does not have permission for this instance")
-	ErrInsufficientPermission = errors.New("insufficient permission level")
-	ErrInstanceNotFound       = errors.New("instance not found")
+	ErrNoPermission     = errors.New("user does not have permission for this instance")
+	ErrInstanceNotFound = errors.New("instance not found")
 )
 
 // AssignInstanceToUser creates a user-instance relationship. It returns
@@ -47,35 +36,6 @@ func AssignInstanceToUser(userID int64, instanceID string, permission string) er
 		return ErrInstanceNotFound
 	}
 	return err
-}
-
-// GetInstanceUsers retrieves all users who have access to an instance
-func GetInstanceUsers(instanceID string) ([]UserInstance, error) {
-	db := database.AppDB
-
-	query := `
-		SELECT id, user_id, instance_id, permission_level, created_at
-		FROM user_instances
-		WHERE instance_id = $1
-		ORDER BY created_at ASC
-	`
-
-	rows, err := db.Query(query, instanceID)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-
-	var userInstances []UserInstance
-	for rows.Next() {
-		var ui UserInstance
-		if err := rows.Scan(&ui.ID, &ui.UserID, &ui.InstanceID, &ui.PermissionLevel, &ui.CreatedAt); err != nil {
-			return nil, err
-		}
-		userInstances = append(userInstances, ui)
-	}
-
-	return userInstances, rows.Err()
 }
 
 // CheckUserInstancePermission checks if a user has permission for an instance
@@ -114,39 +74,6 @@ func HasInstanceAccess(userID int, instanceID string) (bool, error) {
 	return true, nil
 }
 
-// RemoveUserInstance removes a user's access to an instance
-func RemoveUserInstance(userID int64, instanceID string) error {
-	db := database.AppDB
-
-	query := `DELETE FROM user_instances WHERE user_id = $1 AND instance_id = $2`
-
-	result, err := db.Exec(query, userID, instanceID)
-	if err != nil {
-		return err
-	}
-
-	rowsAffected, err := result.RowsAffected()
-	if err != nil {
-		return err
-	}
-
-	if rowsAffected == 0 {
-		return ErrNoPermission
-	}
-
-	return nil
-}
-
-// UpdateInstanceCreatedBy updates the created_by field in instances table
-func UpdateInstanceCreatedBy(instanceID string, userID int64) error {
-	db := database.AppDB
-
-	query := `UPDATE instances SET created_by = $1 WHERE instance_id = $2`
-
-	_, err := db.Exec(query, userID, instanceID)
-	return err
-}
-
 // GetUserInstanceCircles returns distinct circles from instances the user has access to
 func GetUserInstanceCircles(userID int64) ([]string, error) {
 	db := database.AppDB
@@ -174,17 +101,6 @@ func GetUserInstanceCircles(userID int64) ([]string, error) {
 	}
 
 	return circles, rows.Err()
-}
-
-// CountUserInstances returns the number of instances a user owns
-func CountUserInstances(userID int64) (int, error) {
-	db := database.AppDB
-
-	query := `SELECT COUNT(*) FROM user_instances WHERE user_id = $1`
-
-	var count int
-	err := db.QueryRow(query, userID).Scan(&count)
-	return count, err
 }
 
 // ErrInstanceLimitReached is returned when a user has reached their instance creation limit.

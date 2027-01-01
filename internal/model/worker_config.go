@@ -241,51 +241,6 @@ func ToggleWorkerConfig(ctx context.Context, id int) error {
 	return err
 }
 
-// GetEnabledConfigs retrieves all enabled worker configurations
-func GetEnabledConfigs(ctx context.Context) ([]WorkerConfig, error) {
-	query := `
-		SELECT id, user_id, worker_name, circle, application, message_type,
-		       interval_seconds, interval_max_seconds, enabled, allow_media,
-			       COALESCE(webhook_url, ''), COALESCE(webhook_secret, ''), created_at, updated_at
-		FROM outbox_worker_config
-		WHERE enabled = true
-		ORDER BY id ASC
-	`
-
-	rows, err := database.AppDB.QueryContext(ctx, query)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-
-	var configs []WorkerConfig
-	for rows.Next() {
-		var config WorkerConfig
-		err := rows.Scan(
-			&config.ID,
-			&config.UserID,
-			&config.WorkerName,
-			&config.Circle,
-			&config.Application,
-			&config.MessageType,
-			&config.IntervalSeconds,
-			&config.IntervalMaxSeconds,
-			&config.Enabled,
-			&config.AllowMedia,
-			&config.WebhookURL,
-			&config.WebhookSecret,
-			&config.CreatedAt,
-			&config.UpdatedAt,
-		)
-		if err != nil {
-			return nil, err
-		}
-		configs = append(configs, config)
-	}
-
-	return configs, rows.Err()
-}
-
 // GetAvailableCircles returns the circles of the instances assigned to the user.
 // This holds for an admin too, because the worker sends only from these instances.
 func GetAvailableCircles(ctx context.Context, userID int64) ([]string, error) {

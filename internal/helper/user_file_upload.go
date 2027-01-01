@@ -8,7 +8,6 @@ import (
 	"mime/multipart"
 	"os"
 	"path/filepath"
-	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -74,21 +73,6 @@ var magicBytes = map[string][]byte{
 	"png":  {0x89, 0x50, 0x4E, 0x47},
 	"webp": {0x52, 0x49, 0x46, 0x46},
 	"ico":  {0x00, 0x00, 0x01, 0x00},
-}
-
-// CreateUploadDirectory ensures upload directories exist
-func CreateUploadDirectory() error {
-	// Create main upload directory
-	if err := os.MkdirAll(UploadDir, 0750); err != nil {
-		return fmt.Errorf("failed to create upload directory: %w", err)
-	}
-
-	// Create avatars subdirectory
-	if err := os.MkdirAll(AvatarDir, 0750); err != nil {
-		return fmt.Errorf("failed to create avatars directory: %w", err)
-	}
-
-	return nil
 }
 
 // ValidateImageFile performs basic validation on uploaded file and
@@ -161,36 +145,9 @@ func CheckMagicBytes(file multipart.File) error {
 	return nil
 }
 
-// SanitizeFilename removes dangerous characters from filename
-func SanitizeFilename(filename string) string {
-	// Get base filename (remove path)
-	filename = filepath.Base(filename)
-
-	// Remove path traversal attempts
-	filename = strings.ReplaceAll(filename, "..", "")
-	filename = strings.ReplaceAll(filename, "/", "")
-	filename = strings.ReplaceAll(filename, "\\", "")
-
-	// Only allow alphanumeric, underscore, hyphen, and dot
-	reg := regexp.MustCompile(`[^a-zA-Z0-9._-]`)
-	filename = reg.ReplaceAllString(filename, "")
-
-	return filename
-}
-
 // GetUserUploadDir returns the upload directory for a specific user
 func GetUserUploadDir(userID int64) string {
 	return filepath.Join(AvatarDir, fmt.Sprintf("%d", userID))
-}
-
-// GenerateSecureFilename generates a filename for user avatar (always overwrites)
-func GenerateSecureFilename(userID int64, fileType string) string {
-	// Use fixed filename to ensure overwriting
-	// fileType can be "avatar", "logo", etc.
-	if fileType == "" {
-		fileType = "avatar"
-	}
-	return fmt.Sprintf("%s.webp", fileType)
 }
 
 // GetUserAvatarPath returns the full path for user's avatar
@@ -211,30 +168,6 @@ func VersionedURL(url string, content []byte) string {
 	return fmt.Sprintf("%s?v=%x", url, sum[:8])
 }
 
-// SaveFile saves uploaded file to disk
-func SaveFile(src multipart.File, destPath string) error {
-	// destPath is built by GetUserAvatarPath from the caller's own user id and a
-	// fixed file name. No request value reaches the path.
-	// #nosec G304
-	dst, err := os.Create(destPath)
-	if err != nil {
-		return fmt.Errorf("failed to create file: %w", err)
-	}
-	defer func() { _ = dst.Close() }()
-
-	// Set file permissions (owner read-write only)
-	if err := dst.Chmod(0600); err != nil {
-		return fmt.Errorf("failed to set file permissions: %w", err)
-	}
-
-	// Copy file content
-	if _, err := io.Copy(dst, src); err != nil {
-		return fmt.Errorf("failed to save file: %w", err)
-	}
-
-	return nil
-}
-
 // DeleteFile removes a file from disk
 func DeleteFile(filePath string) error {
 	// Check if file exists
@@ -248,33 +181,6 @@ func DeleteFile(filePath string) error {
 	}
 
 	return nil
-}
-
-// GetFileExtension returns file extension
-func GetFileExtension(filename string) string {
-	return strings.ToLower(filepath.Ext(filename))
-}
-
-// GetFileSize returns file size in bytes
-func GetFileSize(file multipart.File) (int64, error) {
-	// Get current position
-	currentPos, err := file.Seek(0, io.SeekCurrent)
-	if err != nil {
-		return 0, err
-	}
-
-	// Seek to end to get size
-	size, err := file.Seek(0, io.SeekEnd)
-	if err != nil {
-		return 0, err
-	}
-
-	// Reset to original position
-	if _, err := file.Seek(currentPos, io.SeekStart); err != nil {
-		return 0, err
-	}
-
-	return size, nil
 }
 
 // Helper functions

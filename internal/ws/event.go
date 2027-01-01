@@ -5,7 +5,6 @@ import "time"
 // Event name constants for consistency between BE and FE.
 const (
 	EventQRGenerated           = "QR_GENERATED"
-	EventQRExpired             = "QR_EXPIRED"
 	EventInstanceStatusChanged = "INSTANCE_STATUS_CHANGED"
 	EventInstanceError         = "INSTANCE_ERROR"
 
@@ -41,12 +40,6 @@ type QRGeneratedData struct {
 	PhoneNumber string    `json:"phone_number,omitempty"` // can be empty if not yet known
 	QRData      string    `json:"qr_data"`                // raw QR string (or URL/base64 as needed by FE)
 	ExpiresAt   time.Time `json:"expires_at"`             // QR expiration time
-}
-
-// QRExpiredData is sent when QR for a specific instance is considered expired.
-type QRExpiredData struct {
-	InstanceID  string `json:"instance_id"`
-	PhoneNumber string `json:"phone_number,omitempty"`
 }
 
 // InstanceStatusChangedData is sent when instance connection status changes,
