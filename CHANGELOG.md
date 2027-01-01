@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- `POST /api/system/phone-config` refuses a request without `default_region`. Before, it cleared the region of the whole system
 - The API checks the required settings before every other step. Before, it connected all WhatsApp accounts first and then ended because of a missing `BASEURL` or `CORS_ALLOW_ORIGINS`
 - An invalid number or time in a setting is named in the log. `SESSION_EXPIRY` must be greater than zero. Before, the default was used in silence
 - The access log has the real status of a request that failed unexpectedly. Before, it said 200

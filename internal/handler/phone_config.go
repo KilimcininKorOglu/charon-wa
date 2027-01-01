@@ -11,9 +11,10 @@ import (
 )
 
 // UpdatePhoneConfigRequest carries the deployment-wide default region. An empty
-// string is allowed and means every number must carry a country code.
+// string is allowed and means every number must carry a country code. A missing field
+// is refused, because it would clear the region by mistake.
 type UpdatePhoneConfigRequest struct {
-	DefaultRegion string `json:"default_region"`
+	DefaultRegion *string `json:"default_region"`
 }
 
 // GetPhoneConfigHandler reports the phone number defaults the backend parses
@@ -44,7 +45,11 @@ func UpdatePhoneConfigHandler(c echo.Context) error {
 		return ErrorResponse(c, http.StatusBadRequest, "Invalid request body", "INVALID_REQUEST", err.Error())
 	}
 
-	region := strings.ToUpper(strings.TrimSpace(req.DefaultRegion))
+	if req.DefaultRegion == nil {
+		return ErrorResponse(c, http.StatusBadRequest, "default_region is required. Send an empty text to clear it", "VALIDATION_ERROR", "")
+	}
+
+	region := strings.ToUpper(strings.TrimSpace(*req.DefaultRegion))
 	if region != "" && !config.IsSupportedRegion(region) {
 		return ErrorResponse(c, http.StatusBadRequest,
 			"Unknown region code", "INVALID_REGION",
