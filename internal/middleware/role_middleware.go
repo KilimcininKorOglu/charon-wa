@@ -23,6 +23,17 @@ func RequireAdmin(next echo.HandlerFunc) echo.HandlerFunc {
 	}
 }
 
+// RequireSession refuses an API key. Without it a leaked key could create a second key
+// that stays valid after the owner deletes the first one.
+func RequireSession(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c echo.Context) error {
+		if c.Get("session_id") == nil {
+			return refuse(c, http.StatusForbidden, "SESSION_REQUIRED", "An API key cannot do this. Log in to the web UI.")
+		}
+		return next(c)
+	}
+}
+
 // RequireRole ensures the user has at least one of the required roles
 func RequireRole(roles ...string) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {

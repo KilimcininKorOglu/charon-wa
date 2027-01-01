@@ -24,6 +24,7 @@
 - Upgrade React Router to 7.18.8, Vite to 8.4.6 and the other npm packages with a published advisory
 
 ### Security
+- API keys are created and deleted only with a web login. Before, a leaked key could create another key and kept its access after the owner deleted it. An automation that creates keys with an API key now gets `403`
 - The Docker image no longer contains avatars and logos of another installation, which every new server published without a login
 - The outbox messages of an admin were also sent from the WhatsApp accounts of users whose circle had the same name, and the web UI names every circle `default` when the field is empty. A worker of an admin now sends only from accounts that are assigned to the admin. Before the upgrade, assign each other account that it must use to the admin on the Users page; without one its messages wait in the queue
 - The webhook of a WhatsApp account was invisible and could not be removed, so a user who lost the access to the account still received its messages. The instance list now has `webhookUrl` (empty for a viewer), the Instances page shows the webhook, and an empty `url` or the button "Remove webhook" removes it with its secret. Check the webhooks of your accounts after the upgrade

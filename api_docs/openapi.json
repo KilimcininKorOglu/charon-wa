@@ -6952,7 +6952,7 @@
     "/api/api-keys": {
       "post": {
         "summary": "Create an API key",
-        "description": "Generate a new API key for the authenticated user. The raw key is returned **once** and cannot be retrieved again — store it immediately.",
+        "description": "Generate a new API key for the authenticated user. The raw key is returned **once** and cannot be retrieved again — store it immediately. Needs a session: a request with an API key gets 403 `SESSION_REQUIRED`.",
         "tags": [
           "API Keys"
         ],
@@ -7087,7 +7087,7 @@
     "/api/api-keys/{id}": {
       "delete": {
         "summary": "Delete an API key",
-        "description": "Revoke an API key owned by the authenticated user. A viewer can do this too.",
+        "description": "Revoke an API key owned by the authenticated user. A viewer can do this too. Needs a session: a request with an API key gets 403 `SESSION_REQUIRED`.",
         "tags": [
           "API Keys"
         ],

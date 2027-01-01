@@ -959,12 +959,13 @@ func registerAPIRoutes(e *echo.Echo, api *echo.Group, hub *ws.Hub) {
 	blastOutbox.GET("/available-applications", handler.GetAvailableApplications)
 
 	//----------------------------
-	// API KEY MANAGEMENT (session protected)
+	// API KEY MANAGEMENT (writes need a session)
 	//----------------------------
 	apiKeys := api.Group("/api-keys")
-	apiKeys.POST("", handler.CreateAPIKey, customMiddleware.RequireRole("admin", "user"))
+	apiKeys.POST("", handler.CreateAPIKey, customMiddleware.RequireSession, customMiddleware.RequireRole("admin", "user"))
 	apiKeys.GET("", handler.ListAPIKeys)
-	apiKeys.DELETE("/:id", handler.DeleteAPIKey) // also a viewer, who can own keys from an earlier role
+	// A viewer can own keys from an earlier role, so the deletion needs no role.
+	apiKeys.DELETE("/:id", handler.DeleteAPIKey, customMiddleware.RequireSession)
 
 	//----------------------------
 	// OUTBOX API
