@@ -77,8 +77,7 @@ func TestUploadsAreServedOnlyWithSecurityHeaders(t *testing.T) {
 	}
 
 	e := echo.New()
-	e.Use(uploadSecurityHeaders)
-	staticGetHead(e, "/uploads", "./uploads")
+	registerUploads(e)
 
 	for _, method := range []string{http.MethodGet, http.MethodHead} {
 		rec := httptest.NewRecorder()

@@ -572,6 +572,12 @@ func staticGetHead(e *echo.Echo, pathPrefix, fsRoot string) {
 	e.HEAD(pathPrefix+"/*", h)
 }
 
+// registerUploads serves the uploaded files with security headers against MIME sniffing.
+func registerUploads(e *echo.Echo) {
+	e.Use(uploadSecurityHeaders)
+	staticGetHead(e, "/uploads", helper.UploadDir)
+}
+
 // setupCORS validates the allowed origins and installs the CORS middleware.
 // AllowCredentials is on, so the origin list must be explicit.
 func setupCORS(e *echo.Echo) {
@@ -809,9 +815,7 @@ func main() {
 	// New user authentication endpoints
 	registerAuthRoutes(e)
 
-	// Static file serving for uploaded files — with security headers to prevent MIME sniffing
-	e.Use(uploadSecurityHeaders)
-	staticGetHead(e, "/uploads", "./uploads")
+	registerUploads(e)
 
 	// WebSocket and health check
 	e.GET("/ws", handler.WebSocketHandler(hub)) // WebSocket listener (Gorilla)

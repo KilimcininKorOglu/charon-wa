@@ -7,10 +7,10 @@ import (
 	"strings"
 	"time"
 
+	"charon/internal/helper"
+
 	"github.com/labstack/echo/v4"
 )
-
-const uploadsBaseDir = "./uploads"
 
 // FileEntry represents a file or directory in the uploads tree
 type FileEntry struct {
@@ -24,14 +24,14 @@ type FileEntry struct {
 // ListFiles returns the uploads directory tree
 func ListFiles(c echo.Context) error {
 	subPath := c.QueryParam("path")
-	targetDir := filepath.Join(uploadsBaseDir, filepath.Clean(subPath))
+	targetDir := filepath.Join(helper.UploadDir, filepath.Clean(subPath))
 
 	// Prevent directory traversal
 	absTarget, err := filepath.Abs(targetDir)
 	if err != nil {
 		return ErrorResponse(c, http.StatusBadRequest, "Invalid path", "INVALID_PATH", "")
 	}
-	absBase, _ := filepath.Abs(uploadsBaseDir)
+	absBase, _ := filepath.Abs(helper.UploadDir)
 	if absTarget != absBase && !strings.HasPrefix(absTarget, absBase+string(os.PathSeparator)) {
 		return ErrorResponse(c, http.StatusForbidden, "Access denied", "TRAVERSAL", "")
 	}
@@ -51,14 +51,14 @@ func DeleteFile(c echo.Context) error {
 		return ErrorResponse(c, http.StatusBadRequest, "File path is required", "MISSING_PATH", "")
 	}
 
-	targetPath := filepath.Join(uploadsBaseDir, filepath.Clean(filePath))
+	targetPath := filepath.Join(helper.UploadDir, filepath.Clean(filePath))
 
 	// Prevent directory traversal
 	absTarget, err := filepath.Abs(targetPath)
 	if err != nil {
 		return ErrorResponse(c, http.StatusBadRequest, "Invalid path", "INVALID_PATH", "")
 	}
-	absBase, _ := filepath.Abs(uploadsBaseDir)
+	absBase, _ := filepath.Abs(helper.UploadDir)
 	if absTarget == absBase || !strings.HasPrefix(absTarget, absBase+string(os.PathSeparator)) {
 		return ErrorResponse(c, http.StatusForbidden, "Access denied", "TRAVERSAL", "")
 	}

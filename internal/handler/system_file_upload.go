@@ -19,9 +19,6 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
-// SystemDir is the directory for system-wide images
-const SystemDir = "./uploads/system"
-
 // systemIdentityTextFields maps each form field to the identity field it sets.
 var systemIdentityTextFields = []struct {
 	formKey string
@@ -64,27 +61,17 @@ func systemImageURL(identity *model.SystemIdentity, key string) *string {
 	}
 }
 
-// removeReplacedSystemImage deletes the image a new upload replaces. The path
-// is resolved and confined to the uploads tree before anything is removed.
+// removeReplacedSystemImage deletes the image a new upload replaces. It never leaves the
+// upload directory.
 func removeReplacedSystemImage(key, oldURL string) {
-	oldPath, _, _ := strings.Cut(oldURL, "?") // the version is not part of the file name
-	if oldPath == "" {
-		return
-	}
-
-	uploadsBase, err := filepath.Abs("uploads")
-	if err != nil {
-		log.Printf("⚠️ Failed to resolve uploads directory: %v", err)
-		return
-	}
-
-	resolvedOld, err := filepath.Abs(filepath.Join(".", oldPath))
-	if err != nil || !strings.HasPrefix(resolvedOld, uploadsBase+string(filepath.Separator)) {
+	address, _, _ := strings.Cut(oldURL, "?") // the version is not part of the file name
+	oldPath, uploaded := strings.CutPrefix(address, "/uploads/")
+	if !uploaded || !filepath.IsLocal(oldPath) {
 		return
 	}
 
 	// A failure here leaves an orphaned file on disk, so report it.
-	if delErr := helper.DeleteFile(resolvedOld); delErr != nil {
+	if delErr := helper.DeleteFile(filepath.Join(helper.UploadDir, oldPath)); delErr != nil {
 		log.Printf("⚠️ Failed to remove replaced %s image: %v", key, delErr)
 	}
 }
@@ -129,7 +116,7 @@ func readSystemImage(c echo.Context, key string) ([]byte, error) {
 // fixed file name, so a new image replaces the old file.
 func storeSystemImage(identity *model.SystemIdentity, key string, data []byte) error {
 	address := "/uploads/system/" + key + ".webp"
-	if err := helper.WriteFileAtomic(filepath.Join(SystemDir, key+".webp"), data); err != nil {
+	if err := helper.WriteFileAtomic(filepath.Join(helper.SystemDir, key+".webp"), data); err != nil {
 		return err
 	}
 	target := systemImageURL(identity, key)
@@ -154,7 +141,7 @@ func replaceSystemImages(c echo.Context, identity *model.SystemIdentity) error {
 		}
 	}
 
-	if err := os.MkdirAll(SystemDir, 0750); err != nil {
+	if err := os.MkdirAll(helper.SystemDir, 0750); err != nil {
 		return ErrorResponse(c, http.StatusInternalServerError,
 			"Failed to create system upload directory", "DIRECTORY_ERROR", err.Error())
 	}

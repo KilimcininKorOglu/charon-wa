@@ -226,7 +226,7 @@ The old names `PHONE_COUNTRY_CODE` and `ALLOW_9_DIGIT_PHONE_NUMBER` still work b
 
 A request body can have at most 1 MB, a batch of outbox messages 10 MB and a file upload 100 MB. The server answers a larger one with `413`. `POST /login` and `POST /logout` each have a limit of 5 requests per minute for each address. All rate limits count the addresses of one IPv6 `/64` network as one address.
 
-`UPLOAD_DIR` (default `./uploads`) changes only where new avatars are written. The server always reads `./uploads`, so keep the default.
+`UPLOAD_DIR` (default `./uploads`) is the directory of the avatars and logos. When you change it, move the existing files to the new directory once.
 
 ### Outbox
 
@@ -333,7 +333,7 @@ The API adds missing tables and columns at every start, so an update needs no ma
 | `cd web && npm run dev`  | Start the web UI with hot reload                         |
 | `cd web && npm run lint` | Run ESLint                                               |
 
-The builds for other platforms need zig (`brew install zig`). `make build-windows`, and therefore `make build-all`, fails with Go 1.26 or later and zig 0.14 to 0.15, because zig does not know a linker flag of Go. The release archives are built without zig.
+The builds for Linux and Windows need zig (`brew install zig`). `make build-darwin` needs a Mac with the Xcode command line tools. `make build-windows`, and therefore `make build-all`, fails with Go 1.26 or later and zig 0.14 to 0.15, because zig does not know a linker flag of Go. The release archives are built without zig.
 
 The tests that need PostgreSQL are skipped without `TEST_DATABASE_URL`. Set it in the shell. Its user needs the right to create schemas.
 
