@@ -125,9 +125,50 @@ already open. Restart the API after them (`docker compose restart api`).
   dump. Do [Checking Restored Outbox Messages](#checking-restored-outbox-messages),
   then start the worker (`docker compose start worker`). It returns a
   row that is still in status 3 to the queue 10 minutes after it was claimed.
-- **Corrupted `instances` table:** restoring from the prior hourly dump is
-  safe — the `is_connected` flag will briefly report stale values until each
-  WhatsApp client reconnects and updates its row.
+- **Corrupted `instances` table:** follow
+  [Restoring the Instances Table](#restoring-the-instances-table). Never restore
+  or empty this table alone.
+
+## Restoring the Instances Table
+
+Each row of `user_instances` gives a user access to an instance and references
+`instances`. `pg_restore --clean --table=instances` therefore fails, and a
+`DELETE` or a `TRUNCATE ... CASCADE` on `instances` also removes the access of
+every user. Users then get 403, and their outbox workers find no account to send
+from.
+
+These steps replace the instances and keep the current access rows. They change
+nothing when one of them fails.
+
+```bash
+docker compose stop worker api
+pg_restore --data-only --table=instances --file=instances.sql charon-app-latest.dump
+psql "$APP_DATABASE_URL" --set=ON_ERROR_STOP=1 --single-transaction <<'SQL'
+CREATE TEMP TABLE kept_access AS TABLE public.user_instances;
+TRUNCATE public.instances, public.user_instances;
+\i instances.sql
+INSERT INTO public.user_instances
+SELECT * FROM kept_access
+WHERE instance_id IN (SELECT instance_id FROM public.instances);
+SELECT (SELECT count(*) FROM public.instances)      AS instances,
+       (SELECT count(*) FROM public.user_instances) AS access_rows,
+       (SELECT count(*) FROM kept_access)           AS access_rows_before;
+SQL
+docker compose start api worker
+```
+
+Compare the counts at the end. `access_rows` is lower than `access_rows_before`
+only when an instance was created after the dump, because the dump does not hold
+it. An admin must create such an instance again and assign it. An instance that
+was deleted after the dump comes back, so delete it again.
+
+When the access rows are lost too, take both tables from the dump. Add
+`--table=user_instances` to `pg_restore` and leave out the `CREATE TEMP TABLE`,
+the `INSERT` and the last count. Access that was removed after the dump comes
+back, so check the assignments on the Users page. The restore stops when a user
+with access was deleted after the dump.
+
+`is_connected` shows old values until each WhatsApp account reconnects.
 
 ## Checking Restored Outbox Messages
 
