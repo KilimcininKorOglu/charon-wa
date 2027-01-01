@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"cmp"
 	"errors"
 	"net/http"
 	"strconv"
@@ -33,11 +34,13 @@ func CreateAPIKey(c echo.Context) error {
 		return ErrorResponse(c, http.StatusBadRequest, "Name is required", "VALIDATION_ERROR", "")
 	}
 
-	if problem := tooLong(textField{"name", req.Name, 100}, textField{"application", req.Application, 100}); problem != "" {
+	application, problem := applicationName(req.Application)
+	problem = cmp.Or(problem, tooLong(textField{"name", req.Name, 100}, textField{"application", application, 100}))
+	if problem != "" {
 		return ErrorResponse(c, http.StatusBadRequest, problem, "VALIDATION_ERROR", "")
 	}
 
-	rawKey, key, err := model.CreateAPIKey(c.Request().Context(), int(claims.UserID), req.Name, req.Application)
+	rawKey, key, err := model.CreateAPIKey(c.Request().Context(), int(claims.UserID), req.Name, application)
 	if err != nil {
 		return ErrorResponse(c, http.StatusInternalServerError, "Failed to create API key", "INTERNAL_ERROR", err.Error())
 	}

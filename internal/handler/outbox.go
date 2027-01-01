@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"strconv"
+	"strings"
 
 	"charon/internal/model"
 
@@ -37,10 +38,11 @@ const (
 // second result tells the client what is wrong with the message, or is empty. An
 // API key with a fixed application replaces the one of the request.
 func outboxMessage(c echo.Context, req enqueueRequest) (model.OutboxEnqueueRequest, string) {
+	application, problem := applicationName(resolveApplication(c, req.Application))
 	msg := model.OutboxEnqueueRequest{
 		Destination: req.Destination,
 		Message:     req.Message,
-		Application: resolveApplication(c, req.Application),
+		Application: application,
 		Type:        req.Type,
 		Priority:    req.Priority,
 		TableID:     req.TableID,
@@ -51,6 +53,9 @@ func outboxMessage(c echo.Context, req enqueueRequest) (model.OutboxEnqueueReque
 	}
 	if msg.Message == "" {
 		return msg, "Message is required"
+	}
+	if problem != "" {
+		return msg, problem
 	}
 	return msg, tooLong(
 		textField{"destination", msg.Destination, maxOutboxField},
@@ -202,6 +207,17 @@ func ListOutboxMessages(c echo.Context) error {
 		"messages": messages,
 		"total":    total,
 	})
+}
+
+// applicationName returns the form of a name that a worker config can match. A config
+// separates its names with commas and removes the spaces around them, so the second
+// result refuses a name with a comma.
+func applicationName(raw string) (string, string) {
+	name := strings.TrimSpace(raw)
+	if strings.Contains(name, ",") {
+		return name, "Field 'application' must not contain a comma, because a worker config separates names with commas"
+	}
+	return name, ""
 }
 
 // resolveApplication checks if the API key has a fixed application, otherwise uses the request value
