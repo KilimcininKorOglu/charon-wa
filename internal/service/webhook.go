@@ -123,7 +123,11 @@ var webhookHTTPClient = &http.Client{
 func SendIncomingMessageWebhook(instanceID string, data map[string]any) {
 	// Get webhook config from cache (not DB!)
 	config, err := GetWebhookConfig(instanceID)
-	if err != nil || config.URL == "" {
+	if err != nil {
+		log.Printf("webhook: message of instance %s not delivered, its webhook config could not be read: %v", instanceID, err)
+		return
+	}
+	if config.URL == "" {
 		return
 	}
 
@@ -141,6 +145,7 @@ func SendIncomingMessageWebhook(instanceID string, data map[string]any) {
 
 	timestampHeader, signatureHeader := signWebhookBody(config.Secret, body)
 
+	log.Printf("webhook: delivery started for instance %s", instanceID)
 	go deliverWebhook(config.URL, body, timestampHeader, signatureHeader, instanceID)
 }
 
@@ -161,7 +166,7 @@ func signWebhookBody(secret string, body []byte) (string, string) {
 
 // postWebhookOnce performs one delivery attempt. It reports whether the caller
 // should stop retrying.
-func postWebhookOnce(url string, body []byte, timestampHeader, signatureHeader string, attempt int) bool {
+func postWebhookOnce(url string, body []byte, timestampHeader, signatureHeader, instanceID string, attempt int) bool {
 	req, err := http.NewRequest("POST", url, bytes.NewReader(body))
 	if err != nil {
 		log.Printf("webhook: new request error: %v", err)
@@ -181,8 +186,12 @@ func postWebhookOnce(url string, body []byte, timestampHeader, signatureHeader s
 
 	status := resp.StatusCode
 	_ = resp.Body.Close()
-	// Success (2xx) or a client error the receiver owns (4xx) — stop retrying.
+	if status < 300 {
+		return true
+	}
+	// The receiver refuses the message, so a retry would get the same answer.
 	if status < 500 {
+		log.Printf("webhook: the receiver of instance %s refused the message with status %d, it is not sent again", instanceID, status)
 		return true
 	}
 	log.Printf("webhook: attempt %d returned status %d, will retry", attempt, status)
@@ -194,7 +203,7 @@ func postWebhookOnce(url string, body []byte, timestampHeader, signatureHeader s
 func deliverWebhook(url string, body []byte, timestampHeader, signatureHeader, instanceID string) {
 	attempts := len(webhookRetryBackoffs) + 1
 	for i := range attempts {
-		if postWebhookOnce(url, body, timestampHeader, signatureHeader, i+1) {
+		if postWebhookOnce(url, body, timestampHeader, signatureHeader, instanceID, i+1) {
 			return
 		}
 		if i < len(webhookRetryBackoffs) {

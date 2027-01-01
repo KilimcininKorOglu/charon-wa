@@ -400,7 +400,6 @@ func fanOutIncomingMessage(instanceID string, payload map[string]any) {
 
 	if config.EnableWebhook {
 		SendIncomingMessageWebhook(instanceID, payload)
-		fmt.Printf("✓ Webhook dispatched for instance: %s\n", instanceID)
 	}
 }
 
