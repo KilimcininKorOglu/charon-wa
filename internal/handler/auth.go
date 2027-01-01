@@ -269,11 +269,11 @@ func followPairing(ctx context.Context, instanceID string, qrChan <-chan whatsme
 			println("\n✗ QR channel closed for instance:", instanceID)
 			publishWSEvent(ws.EventInstanceError, map[string]any{
 				"instance_id": instanceID,
-				"error":       "QR channel closed unexpectedly",
+				"error":       "The pairing ended unexpectedly. Please try again.",
 			})
 			return
 		}
-		if done := handleQREvent(instanceID, evt.Event, evt.Code); done {
+		if done := handleQREvent(instanceID, evt); done {
 			return
 		}
 	}
@@ -290,15 +290,28 @@ func endPairing(instanceID string) bool {
 	return exists
 }
 
+const unsupportedPairing = "WhatsApp asks for a passkey to link this account, which Charon does not support."
+
+// pairingErrors maps the events that end a pairing without a link to the text for the
+// user.
+var pairingErrors = map[string]string{
+	whatsmeow.QRChannelEventError:                      "WhatsApp did not accept the pairing. Please try again.",
+	whatsmeow.QRChannelEventPasskeyRequest:             unsupportedPairing,
+	whatsmeow.QRChannelEventPasskeyResponse:            unsupportedPairing,
+	whatsmeow.QRChannelErrUnexpectedEvent.Event:        "WhatsApp refused the connection. Please try again in a few minutes.",
+	whatsmeow.QRChannelClientOutdated.Event:            "WhatsApp no longer accepts this version of Charon. Please update Charon.",
+	whatsmeow.QRChannelScannedWithoutMultidevice.Event: "WhatsApp on the phone does not support linked devices. Please update it and scan the code again.",
+}
+
 // handleQREvent processes one QR channel event and reports whether the pairing
 // attempt is finished.
-func handleQREvent(instanceID, event, code string) bool {
-	switch {
-	case event == "code":
-		publishQRCode(instanceID, code)
+func handleQREvent(instanceID string, evt whatsmeow.QRChannelItem) bool {
+	switch evt.Event {
+	case whatsmeow.QRChannelEventCode:
+		publishQRCode(instanceID, evt.Code)
 		return false
 
-	case event == "success":
+	case whatsmeow.QRChannelSuccess.Event:
 		println("\n✓ QR Scanned! Pairing successful for instance:", instanceID)
 		publishWSEvent(ws.EventQRSuccess, map[string]any{
 			"instance_id": instanceID,
@@ -306,7 +319,7 @@ func handleQREvent(instanceID, event, code string) bool {
 		})
 		return true
 
-	case event == "timeout":
+	case whatsmeow.QRChannelTimeout.Event:
 		println("\n✗ QR Timeout for instance:", instanceID)
 		publishWSEvent(ws.EventQRTimeout, map[string]any{
 			"instance_id": instanceID,
@@ -314,16 +327,17 @@ func handleQREvent(instanceID, event, code string) bool {
 		})
 		return true
 
-	case strings.HasPrefix(event, "err-"):
-		println("\n✗ QR Error for instance:", instanceID, "->", event)
-		publishWSEvent(ws.EventInstanceError, map[string]any{
-			"instance_id": instanceID,
-			"error":       event,
-		})
-		return true
-
 	default:
-		return false
+		log.Printf("Pairing event of instance %s: %s (%v)", instanceID, evt.Event, evt.Error)
+		message, failed := pairingErrors[evt.Event]
+		if failed {
+			publishWSEvent(ws.EventInstanceError, map[string]any{
+				"instance_id": instanceID,
+				"code":        evt.Event,
+				"error":       message,
+			})
+		}
+		return failed
 	}
 }
 
