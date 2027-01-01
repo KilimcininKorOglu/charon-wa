@@ -20,6 +20,7 @@
 
 ### Fixed
 - No instance could be linked, because WhatsApp refused the outdated client version of the whatsmeow library ("Client outdated"). The library is now at the version of 22 December 2026. It adds tables and columns to the WhatsApp database at the first start
+- A file sent by URL arrived damaged when its server compresses its answers
 - The QR panel of the Instances page stayed open after the phone was linked, and the QR button stayed disabled after a code expired
 - The pages of the contact list repeated some contacts and missed others. The list and its export are now sorted by name
 - An auto-reply room sent the same script line several times after a line was deleted, and it stayed active after its last line
