@@ -201,10 +201,8 @@ func CreateMediaMessages(uploaded whatsmeow.UploadResponse, caption, filename, m
 // all download calls. Sharing the client keeps TCP/TLS connection pools warm
 // and avoids per-request Transport allocations.
 var mediaDownloadClient = &http.Client{
-	Timeout: 30 * time.Second,
-	Transport: &http.Transport{
-		DialContext: SSRFSafeDialContext,
-	},
+	Timeout:   30 * time.Second,
+	Transport: NewExternalTransport(),
 	CheckRedirect: func(req *http.Request, via []*http.Request) error {
 		if len(via) >= 10 {
 			return fmt.Errorf("stopped after 10 redirects")

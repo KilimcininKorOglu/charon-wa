@@ -130,9 +130,7 @@ var webhookRetryBackoffs = []time.Duration{1 * time.Second, 5 * time.Second, 30 
 var webhookHTTPClient = &http.Client{
 	Timeout:       5 * time.Second,
 	CheckRedirect: helper.KeepWebhookBody,
-	Transport: &http.Transport{
-		DialContext: helper.SSRFSafeDialContext,
-	},
+	Transport:     helper.NewExternalTransport(),
 }
 
 // Refactored function - now uses cache

@@ -30,9 +30,7 @@ import (
 var workerWebhookClient = &http.Client{
 	Timeout:       10 * time.Second,
 	CheckRedirect: helper.KeepWebhookBody,
-	Transport: &http.Transport{
-		DialContext: helper.SSRFSafeDialContext,
-	},
+	Transport:     helper.NewExternalTransport(),
 }
 
 type WorkerInstance struct {
