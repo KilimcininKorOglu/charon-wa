@@ -63,21 +63,28 @@ func resolveVersion() string {
 	return "dev"
 }
 
-// initDatabases opens the three PostgreSQL pools. The whatsmeow and app URLs
-// are mandatory; the outbox URL falls back to the app pool when unset.
+// checkSettings returns an error when a setting that the API cannot run without is
+// missing or invalid. It runs before every other step, because a later one changes the
+// database or connects the WhatsApp accounts.
+func checkSettings() error {
+	var missing []string
+	for _, name := range []string{"DATABASE_URL", "APP_DATABASE_URL", "CORS_ALLOW_ORIGINS", "BASEURL"} {
+		if os.Getenv(name) == "" {
+			missing = append(missing, name)
+		}
+	}
+	if len(missing) > 0 {
+		return fmt.Errorf("required settings are not set: %s", strings.Join(missing, ", "))
+	}
+	_, err := parseCORSOrigins()
+	return err
+}
+
+// initDatabases opens the three PostgreSQL pools. The outbox URL falls back to the
+// app pool when unset.
 func initDatabases() {
-	dbURL := os.Getenv("DATABASE_URL")
-	if dbURL == "" {
-		log.Fatal("DATABASE_URL is not set")
-	}
-	database.InitWhatsmeow(dbURL)
-
-	appDbURL := os.Getenv("APP_DATABASE_URL")
-	if appDbURL == "" {
-		log.Fatal("APP_DATABASE_URL is not set")
-	}
-	database.InitAppDB(appDbURL)
-
+	database.InitWhatsmeow(os.Getenv("DATABASE_URL"))
+	database.InitAppDB(os.Getenv("APP_DATABASE_URL"))
 	database.InitOutboxDB(os.Getenv("OUTBOX_DATABASE_URL"))
 }
 
@@ -206,13 +213,8 @@ func mayReceiveEvents(userID int, instanceID string) bool {
 // parseCORSOrigins reads CORS_ALLOW_ORIGINS and validates every entry. The
 // rules are strict because the CORS middleware runs with AllowCredentials=true:
 // a wildcard or a scheme-less origin aborts startup.
-func parseCORSOrigins() []string {
-	originsEnv := os.Getenv("CORS_ALLOW_ORIGINS")
-	if originsEnv == "" {
-		log.Fatal("CORS_ALLOW_ORIGINS must be set (comma-separated origins, e.g. http://localhost:5173)")
-	}
-
-	rawOrigins := strings.Split(originsEnv, ",")
+func parseCORSOrigins() ([]string, error) {
+	rawOrigins := strings.Split(os.Getenv("CORS_ALLOW_ORIGINS"), ",")
 	allowOrigins := make([]string, 0, len(rawOrigins))
 	for _, o := range rawOrigins {
 		origin := strings.TrimSpace(o)
@@ -220,17 +222,15 @@ func parseCORSOrigins() []string {
 			continue
 		}
 		if err := checkCORSOrigin(origin); err != nil {
-			// The value comes from the environment of the operator.
-			// #nosec G706
-			log.Fatal(err)
+			return nil, err
 		}
 		allowOrigins = append(allowOrigins, origin)
 	}
 
 	if len(allowOrigins) == 0 {
-		log.Fatal("CORS_ALLOW_ORIGINS yielded no valid origins after validation")
+		return nil, errors.New("CORS_ALLOW_ORIGINS holds no origin. Write them with commas between them, such as http://localhost:5173")
 	}
-	return allowOrigins
+	return allowOrigins, nil
 }
 
 // checkCORSOrigin refuses an entry that is unusable with credentialed requests. Echo
@@ -575,7 +575,12 @@ func staticGetHead(e *echo.Echo, pathPrefix, fsRoot string) {
 // setupCORS validates the allowed origins and installs the CORS middleware.
 // AllowCredentials is on, so the origin list must be explicit.
 func setupCORS(e *echo.Echo) {
-	allowOrigins := parseCORSOrigins()
+	allowOrigins, err := parseCORSOrigins()
+	if err != nil {
+		// The value comes from the environment of the operator.
+		// #nosec G706
+		log.Fatal(err)
+	}
 	config.CorsAllowOrigins = allowOrigins
 	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
 		AllowOrigins: allowOrigins,
@@ -751,6 +756,12 @@ func main() {
 
 	// Load .env (ignore error if file doesn't exist, e.g. in production)
 	_ = godotenv.Load()
+
+	if err := checkSettings(); err != nil {
+		// The values come from the environment of the operator.
+		// #nosec G706
+		log.Fatal(err)
+	}
 
 	initDatabases()
 	loadFeatureFlags()
@@ -1042,15 +1053,10 @@ func runServer(e *echo.Echo, hub *ws.Hub, stored []*model.Session) {
 
 	registerSPARoutes(e)
 
-	baseURL := os.Getenv("BASEURL")
-	if baseURL == "" {
-		log.Fatal("BASEURL is not set")
-	}
-
 	// Log info to verify config
-	// port and baseURL come from PORT and BASEURL, read once at startup.
+	// The values come from PORT and BASEURL, read once at startup.
 	// #nosec G706
-	log.Printf("Server starting on port %s, baseURL=%s", port, baseURL)
+	log.Printf("Server starting on port %s, baseURL=%s", port, os.Getenv("BASEURL"))
 
 	// Bind to all interfaces, not just 127.0.0.1
 	srv := &http.Server{
