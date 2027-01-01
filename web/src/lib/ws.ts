@@ -14,15 +14,17 @@ class WebSocketClient {
   }
 
   connect() {
-    if (this.ws?.readyState === WebSocket.OPEN) return
+    const state = this.ws?.readyState
+    if (state === WebSocket.OPEN || state === WebSocket.CONNECTING) return
 
-    this.ws = new WebSocket(this.url)
+    const socket = new WebSocket(this.url)
+    this.ws = socket
 
-    this.ws.onopen = () => {
+    socket.onopen = () => {
       this.reconnectAttempts = 0
     }
 
-    this.ws.onmessage = (event) => {
+    socket.onmessage = (event) => {
       try {
         const wsEvent: WsEvent = JSON.parse(event.data)
         const handlers = this.handlers.get(wsEvent.event) || []
@@ -36,12 +38,13 @@ class WebSocketClient {
       }
     }
 
-    this.ws.onclose = () => {
-      this.scheduleReconnect()
+    socket.onclose = () => {
+      // disconnect() drops the socket first, so only a lost connection matches.
+      if (this.ws === socket) this.scheduleReconnect()
     }
 
-    this.ws.onerror = () => {
-      this.ws?.close()
+    socket.onerror = () => {
+      socket.close()
     }
   }
 
@@ -50,8 +53,10 @@ class WebSocketClient {
       clearTimeout(this.reconnectTimer)
       this.reconnectTimer = null
     }
-    this.ws?.close()
+    const socket = this.ws
     this.ws = null
+    this.reconnectAttempts = 0
+    socket?.close()
   }
 
   on(event: string, handler: WsHandler) {
