@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- The web UI never showed its own font and asked a Google server for it on each visit. The font now comes with the web UI, and the browser contacts no other server for it
 - A refused WebSocket request to `/api/listen/:instanceId` got two error answers in one body, and the log showed the status 500. It now gets one answer, and the log shows its status
 - A database URL that could not be read was written to the log with its password. The API and the worker now name only the variable and say how to write special characters
 - Two messages that waited for an automatic answer at the same time got the same script line. The answers of a room now go out one after the other, and each one gets its own line

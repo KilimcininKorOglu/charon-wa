@@ -21,7 +21,6 @@ MINGW_VERSION=11.0.1
 GCC_VERSION=13.2.0
 
 WEB_LICENSES=web/dist/licenses.json
-TAILWIND_DIR=web/node_modules/tailwindcss
 
 fail() {
 	echo "third-party-licenses: $1" >&2
@@ -107,10 +106,14 @@ web_licenses() {
 			echo
 		done
 
-	# The stylesheet contains Tailwind code, which Vite does not list.
-	header "tailwindcss $(jq -r .version "$TAILWIND_DIR/package.json")"
-	cat "$TAILWIND_DIR/LICENSE"
-	echo
+	# The stylesheet contains Tailwind code and loads the font. Vite lists neither.
+	for package in tailwindcss @fontsource-variable/jetbrains-mono; do
+		dir=web/node_modules/$package
+		[ -s "$dir/LICENSE" ] || fail "no license text for the npm package $package"
+		header "$package $(jq -r .version "$dir/package.json")"
+		cat "$dir/LICENSE"
+		echo
+	done
 }
 
 native_licenses() {
