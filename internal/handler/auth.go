@@ -402,6 +402,7 @@ func GetAllInstances(c echo.Context) error {
 		resp := instanceRespWithSession(inst, sessions)
 		if userClaims.Role == "viewer" {
 			resp.WebhookURL = "" // it can hold a token, and a viewer may not set it
+			resp.QRCode = ""     // who scans it connects the own WhatsApp account
 		}
 		instances = append(instances, resp)
 	}

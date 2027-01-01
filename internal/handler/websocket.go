@@ -56,6 +56,7 @@ func WebSocketHandler(hub *ws.Hub) echo.HandlerFunc {
 		}
 
 		client := ws.NewClient(hub, conn, int(session.UserID), session.Role == "admin")
+		client.IsViewer = session.Role == "viewer"
 		client.SessionID = session.SessionID
 		hub.Register(client)
 

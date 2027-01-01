@@ -22,6 +22,9 @@ type Client struct {
 	UserID  int
 	IsAdmin bool
 
+	// IsViewer limits the socket to what a viewer may read of an instance.
+	IsViewer bool
+
 	// The login that opened the socket, either a session or an API key. The
 	// socket must close when that login is revoked (see Hub.Disconnect).
 	SessionID string
@@ -176,6 +179,9 @@ func SetInstanceAccessChecker(checker InstanceAccessChecker) {
 // shouldDeliverEvent determines if a client should receive this event.
 // A client that listens to one instance only gets the events of that instance.
 // Otherwise admins receive everything, and other users get events for their instances.
+// A viewer gets only the status of an instance, which the instance list shows too.
+// The other events carry message texts, or the pairing code, and who scans that code
+// connects the own WhatsApp account to the instance.
 func (h *Hub) shouldDeliverEvent(client *Client, event WsEvent) bool {
 	if client.InstanceID != "" && client.InstanceID != event.InstanceID {
 		return false
@@ -185,6 +191,9 @@ func (h *Hub) shouldDeliverEvent(client *Client, event WsEvent) bool {
 	}
 	if event.InstanceID == "" {
 		return true // Events without instance scope go to everyone
+	}
+	if client.IsViewer && event.Event != EventInstanceStatusChanged {
+		return false
 	}
 	if instanceAccessChecker != nil {
 		return instanceAccessChecker(client.UserID, event.InstanceID)

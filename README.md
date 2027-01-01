@@ -701,10 +701,10 @@ A room runs a conversation. There are two types:
 
 ## WebSocket Events
 
-| Endpoint                  | Login              | Events                                                                       |
-|:--------------------------|:-------------------|:-----------------------------------------------------------------------------|
-| `/ws`                     | Session            | System events of all instances that you can access                           |
-| `/api/listen/:instanceId` | Session or API key | Incoming messages and system events of one instance, which must be connected |
+| Endpoint                  | Login              | Events                                                                                           |
+|:--------------------------|:-------------------|:-------------------------------------------------------------------------------------------------|
+| `/ws`                     | Session            | System events of all instances that you can access. A viewer gets only `INSTANCE_STATUS_CHANGED` |
+| `/api/listen/:instanceId` | Session or API key | Incoming messages and system events of one instance, which must be connected                     |
 
 Use `wss://` when the server uses HTTPS. A browser can connect only from an origin in `CORS_ALLOW_ORIGINS`. The server sends a ping every 5 minutes and closes a connection that does not answer for 15 minutes.
 
