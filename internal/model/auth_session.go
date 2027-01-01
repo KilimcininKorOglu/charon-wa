@@ -128,12 +128,12 @@ func TouchAuthSession(hashedSessionID string, expiry time.Duration) error {
 	return err
 }
 
-// DeleteAuthSession removes a session by raw token
-func DeleteAuthSession(rawToken string) error {
+// DeleteAuthSession removes a session by raw token and returns its SessionID
+func DeleteAuthSession(rawToken string) (string, error) {
 	db := database.AppDB
 	hashedToken := hashSessionToken(rawToken)
 	_, err := db.Exec(`DELETE FROM sessions WHERE session_id = $1`, hashedToken)
-	return err
+	return hashedToken, err
 }
 
 // DeleteAllUserAuthSessions removes all sessions for a user (instant revocation)

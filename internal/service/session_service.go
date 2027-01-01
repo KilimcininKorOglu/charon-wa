@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"charon/internal/model"
+	"charon/internal/ws"
 )
 
 var sessionExpiry = 168 * time.Hour // 7 days default
@@ -30,14 +31,27 @@ func ValidateSession(rawToken string) (*model.AuthSession, error) {
 	return model.GetAuthSessionByToken(rawToken)
 }
 
-// DestroySession removes a single session
-func DestroySession(rawToken string) error {
-	return model.DeleteAuthSession(rawToken)
+// CloseSockets closes the open WebSockets that match. Call it after a login or
+// an access right was revoked.
+func CloseSockets(match func(*ws.Client) bool) {
+	if Realtime != nil {
+		Realtime.Disconnect(match)
+	}
 }
 
-// DestroyAllUserSessions removes all sessions for a user
+// DestroySession removes a single session and closes its WebSockets
+func DestroySession(rawToken string) error {
+	sessionID, err := model.DeleteAuthSession(rawToken)
+	CloseSockets(func(client *ws.Client) bool { return client.SessionID == sessionID })
+	return err
+}
+
+// DestroyAllUserSessions removes all sessions for a user and closes every
+// WebSocket of the user, also one that an API key opened
 func DestroyAllUserSessions(userID int64) error {
-	return model.DeleteAllUserAuthSessions(userID)
+	err := model.DeleteAllUserAuthSessions(userID)
+	CloseSockets(func(client *ws.Client) bool { return int64(client.UserID) == userID })
+	return err
 }
 
 // sessionCleanupInterval controls how often expired sessions are deleted.

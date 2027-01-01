@@ -5,6 +5,8 @@ import (
 	"strconv"
 
 	"charon/internal/model"
+	"charon/internal/service"
+	"charon/internal/ws"
 
 	"github.com/labstack/echo/v4"
 )
@@ -79,6 +81,7 @@ func DeleteAPIKey(c echo.Context) error {
 	if err := model.DeleteAPIKey(c.Request().Context(), id, int(claims.UserID)); err != nil {
 		return ErrorResponse(c, http.StatusNotFound, "API key not found", "NOT_FOUND", "")
 	}
+	service.CloseSockets(func(client *ws.Client) bool { return client.APIKeyID == id })
 
 	return SuccessResponse(c, http.StatusOK, "API key deleted", nil)
 }

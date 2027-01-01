@@ -8,6 +8,7 @@ import (
 
 	"charon/internal/model"
 	"charon/internal/service"
+	"charon/internal/ws"
 
 	"github.com/labstack/echo/v4"
 )
@@ -190,6 +191,9 @@ func DeleteUser(c echo.Context) error {
 		}
 		return ErrorResponse(c, http.StatusInternalServerError, "Failed to delete user", "DB_ERROR", err.Error())
 	}
+	if err := service.DestroyAllUserSessions(userID); err != nil {
+		log.Printf("⚠️ Failed to revoke sessions for user %d: %v", userID, err)
+	}
 
 	return SuccessResponse(c, http.StatusOK, "User deleted", nil)
 }
@@ -256,6 +260,10 @@ func RevokeInstance(c echo.Context) error {
 	if err := model.RevokeInstanceFromUser(userID, instanceID); err != nil {
 		return ErrorResponse(c, http.StatusNotFound, "Instance assignment not found", "NOT_FOUND", "")
 	}
+	// An admin keeps access without an assignment.
+	service.CloseSockets(func(client *ws.Client) bool {
+		return int64(client.UserID) == userID && client.InstanceID == instanceID && !client.IsAdmin
+	})
 
 	return SuccessResponse(c, http.StatusOK, "Instance access revoked", nil)
 }

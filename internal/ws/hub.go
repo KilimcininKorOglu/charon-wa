@@ -22,6 +22,11 @@ type Client struct {
 	UserID  int
 	IsAdmin bool
 
+	// The login that opened the socket, either a session or an API key. The
+	// socket must close when that login is revoked (see Hub.Disconnect).
+	SessionID string
+	APIKeyID  int
+
 	InstanceID string
 }
 
@@ -99,7 +104,7 @@ func (h *Hub) deliver(event WsEvent) []*Client {
 	return stalled
 }
 
-// dropClients disconnects clients that stopped reading. Removing a client and
+// dropClients disconnects the given clients. Removing a client and
 // closing its channel need the write lock, because BroadcastToInstance iterates
 // the set and sends on the channels under the read lock.
 func (h *Hub) dropClients(stalled []*Client) {
@@ -115,6 +120,20 @@ func (h *Hub) dropClients(stalled []*Client) {
 			close(client.send)
 		}
 	}
+}
+
+// Disconnect closes the sockets that match. The identity of a client is checked
+// only when its socket opens, so every revoked login must end here.
+func (h *Hub) Disconnect(match func(*Client) bool) {
+	h.mu.RLock()
+	var revoked []*Client
+	for client := range h.clients {
+		if match(client) {
+			revoked = append(revoked, client)
+		}
+	}
+	h.mu.RUnlock()
+	h.dropClients(revoked)
 }
 
 // Register is used by WS handler when a new connection is created.
@@ -178,6 +197,7 @@ func (h *Hub) shouldDeliverEvent(client *Client, event WsEvent) bool {
 type RealtimePublisher interface {
 	Publish(event WsEvent)
 	BroadcastToInstance(instanceID string, data map[string]any)
+	Disconnect(match func(*Client) bool)
 }
 
 // NewClient creates a new Client object from a Gorilla WebSocket connection.

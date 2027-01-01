@@ -110,6 +110,7 @@ func SessionOrAPIKeyMiddleware() echo.MiddlewareFunc {
 			c.Set("user_id", session.UserID)
 			c.Set("username", session.Username)
 			c.Set("role", session.Role)
+			c.Set("session_id", session.SessionID)
 
 			return next(c)
 		}

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"charon/internal/model"
 	"charon/internal/service"
 	"charon/internal/ws"
 	"log"
@@ -16,6 +17,10 @@ func newListenClient(c echo.Context, hub *ws.Hub, conn *websocket.Conn, instance
 	role, _ := c.Get("role").(string)
 	client := ws.NewClient(hub, conn, int(userID), role == "admin")
 	client.InstanceID = instanceID
+	client.SessionID, _ = c.Get("session_id").(string)
+	if key, ok := c.Get("api_key").(*model.APIKey); ok {
+		client.APIKeyID = key.ID
+	}
 	return client
 }
 
