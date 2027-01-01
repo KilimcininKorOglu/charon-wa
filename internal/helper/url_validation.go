@@ -73,7 +73,7 @@ func ValidateExternalURL(rawURL string) error {
 
 	parsed, err := url.Parse(rawURL)
 	if err != nil {
-		return fmt.Errorf("invalid URL format: %v", err)
+		return fmt.Errorf("invalid URL format: %w", HideURL(err))
 	}
 
 	// Enforce http or https scheme only

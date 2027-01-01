@@ -14,31 +14,24 @@ import (
 
 // Instance struct matching database table fields
 type Instance struct {
-	ID              int64
-	InstanceID      string
-	PhoneNumber     sql.NullString
-	JID             sql.NullString
-	Status          string
-	IsConnected     bool
-	Name            sql.NullString
-	ProfilePicture  sql.NullString
-	About           sql.NullString
-	Platform        sql.NullString
-	BatteryLevel    sql.NullInt64
-	BatteryCharging sql.NullBool
-	QRCode          sql.NullString
-	QRExpiresAt     sql.NullTime
-	CreatedAt       time.Time
-	ConnectedAt     sql.NullTime
-	DisconnectedAt  sql.NullTime
-	LastSeen        sql.NullTime
-	SessionData     []byte
-	Circle          string
-	WebhookURL      sql.NullString
-	WebhookSecret   sql.NullString
-	Used            bool           `json:"used"`
-	Description     sql.NullString `json:"description"`
-	CreatedBy       sql.NullInt64  `json:"created_by"`
+	ID             int64
+	InstanceID     string
+	PhoneNumber    sql.NullString
+	JID            sql.NullString
+	Status         string
+	IsConnected    bool
+	QRCode         sql.NullString
+	QRExpiresAt    sql.NullTime
+	CreatedAt      time.Time
+	ConnectedAt    sql.NullTime
+	DisconnectedAt sql.NullTime
+	LastSeen       sql.NullTime
+	Circle         string
+	WebhookURL     sql.NullString
+	WebhookSecret  sql.NullString
+	Used           bool           `json:"used"`
+	Description    sql.NullString `json:"description"`
+	CreatedBy      sql.NullInt64  `json:"created_by"`
 }
 
 type InstanceResp struct {
@@ -48,12 +41,6 @@ type InstanceResp struct {
 	JID               string     `json:"jid"`
 	Status            string     `json:"status"`
 	IsConnected       bool       `json:"isConnected"`
-	Name              string     `json:"name"`
-	ProfilePicture    string     `json:"profilePicture"`
-	About             string     `json:"about"`
-	Platform          string     `json:"platform"`
-	BatteryLevel      int64      `json:"batteryLevel"`
-	BatteryCharging   bool       `json:"batteryCharging"`
 	QRCode            string     `json:"qrCode"`
 	QRExpiresAt       *time.Time `json:"qrExpiresAt"` // these times are null until they exist
 	CreatedAt         time.Time  `json:"createdAt"`
@@ -120,19 +107,12 @@ func getActiveInstanceByExactPhone(phoneNumber string, userID *int64) (*Instance
             jid,
             status,
             is_connected,
-            name,
-            profile_picture,
-            about,
-            platform,
-            battery_level,
-            battery_charging,
             qr_code,
             qr_expires_at,
             created_at,
             connected_at,
             disconnected_at,
-            last_seen,
-            session_data
+            last_seen
         FROM instances
         WHERE phone_number = $1
           AND status = 'online'
@@ -152,19 +132,12 @@ func getActiveInstanceByExactPhone(phoneNumber string, userID *int64) (*Instance
 		&inst.JID,
 		&inst.Status,
 		&inst.IsConnected,
-		&inst.Name,
-		&inst.ProfilePicture,
-		&inst.About,
-		&inst.Platform,
-		&inst.BatteryLevel,
-		&inst.BatteryCharging,
 		&inst.QRCode,
 		&inst.QRExpiresAt,
 		&inst.CreatedAt,
 		&inst.ConnectedAt,
 		&inst.DisconnectedAt,
 		&inst.LastSeen,
-		&inst.SessionData,
 	)
 	if err != nil {
 		if err == sql.ErrNoRows {
@@ -180,15 +153,14 @@ func getActiveInstanceByExactPhone(phoneNumber string, userID *int64) (*Instance
 func InsertInstance(in *Instance) error {
 	query := `
     INSERT INTO instances (
-        instance_id, status, is_connected, created_at, session_data, circle, used, created_by
-    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`
+        instance_id, status, is_connected, created_at, circle, used, created_by
+    ) VALUES ($1, $2, $3, $4, $5, $6, $7)`
 	_, err := database.AppDB.Exec(
 		query,
 		in.InstanceID,
 		in.Status,
 		in.IsConnected,
 		in.CreatedAt,
-		in.SessionData,
 		in.Circle,
 		true, // Default used = true
 		in.CreatedBy,
@@ -240,12 +212,6 @@ func ListInstances(filter InstanceFilter) ([]Instance, int, error) {
             jid,
             status,
             is_connected,
-            name,
-            profile_picture,
-            about,
-            platform,
-            battery_level,
-            battery_charging,
             qr_code,
             qr_expires_at,
             created_at,
@@ -285,12 +251,6 @@ func ListInstances(filter InstanceFilter) ([]Instance, int, error) {
 			&inst.JID,
 			&inst.Status,
 			&inst.IsConnected,
-			&inst.Name,
-			&inst.ProfilePicture,
-			&inst.About,
-			&inst.Platform,
-			&inst.BatteryLevel,
-			&inst.BatteryCharging,
 			&inst.QRCode,
 			&inst.QRExpiresAt,
 			&inst.CreatedAt,
@@ -315,20 +275,19 @@ func ListInstances(filter InstanceFilter) ([]Instance, int, error) {
 }
 
 // Update for WhatsApp eventHandler
-func UpdateInstanceOnConnected(instanceID, jid, phoneNumber, platform string) error {
+func UpdateInstanceOnConnected(instanceID, jid, phoneNumber string) error {
 	query := `
         UPDATE instances
         SET
             jid = $1,
             phone_number = $2,
-            platform = $3,
             status = 'online',
             is_connected = true,
             connected_at = NOW() AT TIME ZONE 'UTC',
             last_seen = NOW() AT TIME ZONE 'UTC'
-        WHERE instance_id = $4
+        WHERE instance_id = $3
     `
-	_, err := database.AppDB.Exec(query, jid, phoneNumber, platform, instanceID)
+	_, err := database.AppDB.Exec(query, jid, phoneNumber, instanceID)
 	return err
 }
 
@@ -380,19 +339,12 @@ func GetInstanceByJID(jid string) (*Instance, error) {
             jid,
             status,
             is_connected,
-            name,
-            profile_picture,
-            about,
-            platform,
-            battery_level,
-            battery_charging,
             qr_code,
             qr_expires_at,
             created_at,
             connected_at,
             disconnected_at,
-            last_seen,
-            session_data
+            last_seen
         FROM instances
         WHERE jid = $1
         ORDER BY created_at DESC
@@ -407,19 +359,12 @@ func GetInstanceByJID(jid string) (*Instance, error) {
 		&inst.JID,
 		&inst.Status,
 		&inst.IsConnected,
-		&inst.Name,
-		&inst.ProfilePicture,
-		&inst.About,
-		&inst.Platform,
-		&inst.BatteryLevel,
-		&inst.BatteryCharging,
 		&inst.QRCode,
 		&inst.QRExpiresAt,
 		&inst.CreatedAt,
 		&inst.ConnectedAt,
 		&inst.DisconnectedAt,
 		&inst.LastSeen,
-		&inst.SessionData,
 	)
 	if err != nil {
 		if err == sql.ErrNoRows {
@@ -442,19 +387,12 @@ func GetInstanceByInstanceID(instanceID string) (*Instance, error) {
             jid,
             status,
             is_connected,
-            name,
-            profile_picture,
-            about,
-            platform,
-            battery_level,
-            battery_charging,
             qr_code,
             qr_expires_at,
             created_at,
             connected_at,
             disconnected_at,
             last_seen,
-            session_data,
 			webhook_url,
 			webhook_secret,
 			used,
@@ -473,19 +411,12 @@ func GetInstanceByInstanceID(instanceID string) (*Instance, error) {
 		&inst.JID,
 		&inst.Status,
 		&inst.IsConnected,
-		&inst.Name,
-		&inst.ProfilePicture,
-		&inst.About,
-		&inst.Platform,
-		&inst.BatteryLevel,
-		&inst.BatteryCharging,
 		&inst.QRCode,
 		&inst.QRExpiresAt,
 		&inst.CreatedAt,
 		&inst.ConnectedAt,
 		&inst.DisconnectedAt,
 		&inst.LastSeen,
-		&inst.SessionData,
 		&inst.WebhookURL,
 		&inst.WebhookSecret,
 		&inst.Used,
@@ -517,29 +448,23 @@ func timeOrNil(value sql.NullTime) *time.Time {
 // becomes the zero value of its type, and a NULL time becomes null.
 func ToResponse(inst Instance) InstanceResp {
 	return InstanceResp{
-		ID:              inst.ID,
-		InstanceID:      inst.InstanceID,
-		JID:             inst.JID.String,
-		Status:          inst.Status,
-		IsConnected:     inst.IsConnected,
-		Circle:          inst.Circle,
-		PhoneNumber:     inst.PhoneNumber.String,
-		Name:            inst.Name.String,
-		ProfilePicture:  inst.ProfilePicture.String,
-		About:           inst.About.String,
-		Platform:        inst.Platform.String,
-		BatteryLevel:    inst.BatteryLevel.Int64,
-		BatteryCharging: inst.BatteryCharging.Bool,
-		QRCode:          inst.QRCode.String,
-		QRExpiresAt:     timeOrNil(inst.QRExpiresAt),
-		CreatedAt:       inst.CreatedAt,
-		ConnectedAt:     timeOrNil(inst.ConnectedAt),
-		DisconnectedAt:  timeOrNil(inst.DisconnectedAt),
-		LastSeen:        timeOrNil(inst.LastSeen),
-		Description:     inst.Description.String,
-		Used:            inst.Used,
-		CreatedBy:       inst.CreatedBy.Int64,
-		WebhookURL:      inst.WebhookURL.String,
+		ID:             inst.ID,
+		InstanceID:     inst.InstanceID,
+		JID:            inst.JID.String,
+		Status:         inst.Status,
+		IsConnected:    inst.IsConnected,
+		Circle:         inst.Circle,
+		PhoneNumber:    inst.PhoneNumber.String,
+		QRCode:         inst.QRCode.String,
+		QRExpiresAt:    timeOrNil(inst.QRExpiresAt),
+		CreatedAt:      inst.CreatedAt,
+		ConnectedAt:    timeOrNil(inst.ConnectedAt),
+		DisconnectedAt: timeOrNil(inst.DisconnectedAt),
+		LastSeen:       timeOrNil(inst.LastSeen),
+		Description:    inst.Description.String,
+		Used:           inst.Used,
+		CreatedBy:      inst.CreatedBy.Int64,
+		WebhookURL:     inst.WebhookURL.String,
 	}
 }
 

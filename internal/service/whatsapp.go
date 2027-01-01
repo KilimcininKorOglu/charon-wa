@@ -230,8 +230,7 @@ func handleConnectedEvent(instanceID string) {
 	jid := session.Client.Store.ID
 	phoneNumber := jid.User // usually already in 905545 format
 
-	platform := "" // if this field exists; can be empty otherwise
-	if err := model.UpdateInstanceOnConnected(instanceID, jid.String(), phoneNumber, platform); err != nil {
+	if err := model.UpdateInstanceOnConnected(instanceID, jid.String(), phoneNumber); err != nil {
 		fmt.Println("Warning: failed to update instance on connected:", err)
 	}
 

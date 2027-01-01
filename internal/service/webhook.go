@@ -251,7 +251,7 @@ func signWebhookBody(secret string, body []byte) (string, string) {
 func postWebhookOnce(url string, body []byte, timestampHeader, signatureHeader, instanceID string, attempt int) bool {
 	req, err := http.NewRequest("POST", url, bytes.NewReader(body))
 	if err != nil {
-		log.Printf("webhook: new request error: %v", err)
+		log.Printf("webhook: new request error: %v", helper.HideURL(err))
 		return true
 	}
 	req.Header.Set("Content-Type", "application/json")
@@ -262,7 +262,7 @@ func postWebhookOnce(url string, body []byte, timestampHeader, signatureHeader, 
 
 	resp, err := webhookHTTPClient.Do(req)
 	if err != nil {
-		log.Printf("webhook: attempt %d send error: %v", attempt, err)
+		log.Printf("webhook: attempt %d send error: %v", attempt, helper.HideURL(err))
 		return false
 	}
 

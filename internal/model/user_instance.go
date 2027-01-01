@@ -134,10 +134,10 @@ func CreateInstanceAtomic(instance *Instance, userID int64, maxInstances int) er
 	}
 
 	_, err = tx.ExecContext(ctx, `
-		INSERT INTO instances (instance_id, status, is_connected, created_at, session_data, circle, used, created_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+		INSERT INTO instances (instance_id, status, is_connected, created_at, circle, used, created_by)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)`,
 		instance.InstanceID, instance.Status, instance.IsConnected, instance.CreatedAt,
-		instance.SessionData, instance.Circle, true, instance.CreatedBy,
+		instance.Circle, true, instance.CreatedBy,
 	)
 	if err != nil {
 		return err

@@ -21,7 +21,7 @@ func TestInstanceTimesAreUTC(t *testing.T) {
 
 	publishQRCode("a", "code")
 	requireRecent(t, "qr_expires_at", `SELECT EXTRACT(EPOCH FROM qr_expires_at - INTERVAL '60 seconds' - NOW() AT TIME ZONE 'UTC') FROM instances`)
-	if err := model.UpdateInstanceOnConnected("a", "1@s.whatsapp.net", "1", "ios"); err != nil {
+	if err := model.UpdateInstanceOnConnected("a", "1@s.whatsapp.net", "1"); err != nil {
 		t.Fatal(err)
 	}
 	requireRecent(t, "connected_at", `SELECT EXTRACT(EPOCH FROM connected_at - NOW() AT TIME ZONE 'UTC') FROM instances`)

@@ -9,6 +9,7 @@
 - Search engines no longer list the web UI: every answer carries `X-Robots-Tag: noindex`. There is now a real `robots.txt`, and a missing file such as `/sitemap.xml` answers 404 and not the page of the web UI
 
 ### Changed
+- `GET /api/instances` no longer has the fields `name`, `profilePicture`, `about`, `platform`, `batteryLevel` and `batteryCharging`. They were always empty, 0 or false
 - The API and the web UI answer as soon as the databases are ready and connect the WhatsApp accounts in the background. Before, each start took 3 to 10 seconds for every account, and with about 19 accounts Docker did not start the outbox worker. A send from an account that is not connected yet answers 400 `NOT_CONNECTED`
 - `total` of `GET /api/warming/logs` is now the number of all matching logs and not the length of the page
 - The health check has its own address, `GET /health`. `GET /` now shows the web UI in a browser and still answers other clients with the health check. A monitor that sends `Accept: text/html` must use `/health`
