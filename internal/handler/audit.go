@@ -23,6 +23,11 @@ func writeAudit(c echo.Context, event auditEvent) {
 	if claims := getClaims(c); claims != nil {
 		userID = sql.NullInt64{Int64: claims.UserID, Valid: true}
 	}
+	writeAuditAs(c, userID, event)
+}
+
+// writeAuditAs records an event of the given user, as writeAudit does.
+func writeAuditAs(c echo.Context, userID sql.NullInt64, event auditEvent) {
 	err := model.LogAction(&model.AuditLog{
 		UserID:       userID,
 		Action:       event.action,
@@ -30,11 +35,17 @@ func writeAudit(c echo.Context, event auditEvent) {
 		ResourceID:   auditText(event.resourceID, 255),
 		Details:      event.details,
 		IPAddress:    auditText(c.RealIP(), 45),
-		UserAgent:    auditText(c.Request().UserAgent(), 255),
+		UserAgent:    auditText(userAgent(c), 255),
 	})
 	if err != nil {
 		log.Printf("Failed to write the %s audit log: %v", event.action, err)
 	}
+}
+
+// userAgent returns the User-Agent header without the bytes that are not valid UTF-8,
+// because PostgreSQL refuses them.
+func userAgent(c echo.Context) string {
+	return helper.SanitizeLogValue(c.Request().UserAgent())
 }
 
 // auditText fits client text into its column. A value that the database refuses

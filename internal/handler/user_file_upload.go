@@ -89,24 +89,13 @@ func saveAvatarURL(userID int64, avatarURL string) error {
 
 // logAvatarUpload records the upload in audit_logs.
 func logAvatarUpload(c echo.Context, userClaims *service.Claims, file *multipart.FileHeader, filePath string, compressedSize int) {
-	err := model.LogAction(&model.AuditLog{
-		UserID:       sql.NullInt64{Int64: userClaims.UserID, Valid: true},
-		Action:       "avatar.upload",
-		ResourceType: sql.NullString{String: "user", Valid: true},
-		ResourceID:   sql.NullString{String: userClaims.Username, Valid: true},
-		Details: map[string]any{
-			"original_filename": file.Filename,
-			"original_size":     file.Size,
-			"compressed_size":   compressedSize,
-			"format":            "webp",
-			"saved_as":          filepath.Base(filePath),
-		},
-		IPAddress: sql.NullString{String: c.RealIP(), Valid: true},
-		UserAgent: sql.NullString{String: c.Request().UserAgent(), Valid: true},
-	})
-	if err != nil {
-		log.Printf("⚠️ Failed to write avatar upload audit log for user %d: %v", userClaims.UserID, err)
-	}
+	writeAudit(c, auditEvent{"avatar.upload", "user", userClaims.Username, map[string]any{
+		"original_filename": helper.SanitizeLogValue(file.Filename),
+		"original_size":     file.Size,
+		"compressed_size":   compressedSize,
+		"format":            "webp",
+		"saved_as":          filepath.Base(filePath),
+	}})
 }
 
 // UploadAvatar handles avatar upload

@@ -2,7 +2,6 @@
 package handler
 
 import (
-	"database/sql"
 	"errors"
 	"fmt"
 	"log"
@@ -183,18 +182,10 @@ func UpdateSystemIdentityFull(c echo.Context) error {
 			"Failed to save settings to database", "DB_ERROR", err.Error())
 	}
 
-	_ = model.LogAction(&model.AuditLog{
-		UserID:       sql.NullInt64{Int64: userClaims.UserID, Valid: true},
-		Action:       "system.identity.update_full",
-		ResourceType: sql.NullString{String: "system", Valid: true},
-		ResourceID:   sql.NullString{String: "identity", Valid: true},
-		Details: map[string]any{
-			"updated_by": userClaims.Username,
-			"timestamp":  helper.GetTimestamp(),
-		},
-		IPAddress: sql.NullString{String: c.RealIP(), Valid: true},
-		UserAgent: sql.NullString{String: c.Request().UserAgent(), Valid: true},
-	})
+	writeAudit(c, auditEvent{"system.identity.update_full", "system", "identity", map[string]any{
+		"updated_by": userClaims.Username,
+		"timestamp":  helper.GetTimestamp(),
+	}})
 
 	return SuccessResponse(c, http.StatusOK, "System identity updated successfully", identity)
 }

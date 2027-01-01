@@ -30,17 +30,7 @@ type AuthResponse struct {
 // writeUserAuditLog records a user-scoped action. A logging failure never fails
 // the request, but it is always reported.
 func writeUserAuditLog(c echo.Context, userID int64, username, action string) {
-	err := model.LogAction(&model.AuditLog{
-		UserID:       sql.NullInt64{Int64: userID, Valid: true},
-		Action:       action,
-		ResourceType: sql.NullString{String: "user", Valid: true},
-		ResourceID:   sql.NullString{String: username, Valid: true},
-		IPAddress:    sql.NullString{String: c.RealIP(), Valid: true},
-		UserAgent:    sql.NullString{String: c.Request().UserAgent(), Valid: true},
-	})
-	if err != nil {
-		log.Printf("⚠️ Failed to write %s audit log for user %d: %v", action, userID, err)
-	}
+	writeAuditAs(c, sql.NullInt64{Int64: userID, Valid: true}, auditEvent{action, "user", username, nil})
 }
 
 // authenticateLogin resolves the credentials to a user. Every failure answers
@@ -116,7 +106,7 @@ func LoginUser(c echo.Context) error {
 		return errResp
 	}
 
-	rawToken, err := service.CreateUserSession(user, c.RealIP(), c.Request().UserAgent())
+	rawToken, err := service.CreateUserSession(user, c.RealIP(), userAgent(c))
 	if errors.Is(err, model.ErrInvalidCredentials) {
 		return ErrorResponse(c, http.StatusUnauthorized, "Invalid username or password", "INVALID_CREDENTIALS", "the account changed during the login")
 	}
