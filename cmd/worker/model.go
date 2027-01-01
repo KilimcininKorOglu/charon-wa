@@ -5,8 +5,9 @@ import (
 	"database/sql"
 	"fmt"
 	"log"
-	"strings"
 	"time"
+
+	"github.com/lib/pq"
 )
 
 type OutboxMessage struct {
@@ -109,59 +110,73 @@ func FetchOwnerInstanceIDs(ctx context.Context, userID int) (map[string]bool, er
 	return owned, rows.Err()
 }
 
-// groupDestination matches the ID of a group, with or without its suffix. An ID
-// has more digits than a phone number can have (15), or, in an old group, the
-// number of its creator and a time in seconds.
-const groupDestination = `(destination LIKE '%@g.us' OR destination ~ '^([0-9]{16,}|[0-9]{8,15}-[0-9]{10})$')`
+// claimFilter selects the messages that a worker may claim.
+type claimFilter struct {
+	// applications are the names of the worker config, or nil for all.
+	applications []string
+	// clientID is the owner of the config. 0 means "admin worker" and matches any
+	// client_id (including legacy NULL rows).
+	clientID int
+	// group selects the messages for a group, else those for a person.
+	group bool
+	// leftFiles names the messages with a file that other workers of the owner send.
+	// This worker does not claim them.
+	leftFiles fileApplications
+}
 
-// ClaimPendingOutbox atomically claims one pending message scoped to the worker's owner.
-// A worker for groups claims only messages for a group, and a worker for persons
-// only the others.
-// clientID=0 means "admin worker" and matches any client_id (including legacy NULL rows);
-// any other value enforces tenant isolation via client_id = $N.
-func ClaimPendingOutbox(ctx context.Context, applications []string, clientID int, group bool) (*OutboxMessage, error) {
-	var args []any
-	appFilter := ""
-	tenantFilter := ""
-	typeFilter := " AND NOT " + groupDestination
-	if group {
-		typeFilter = " AND " + groupDestination
+// fileApplications names the applications whose files some workers send.
+type fileApplications struct {
+	all   bool
+	names []string
+}
+
+// FetchFileWorkers returns the applications of the enabled worker configs of the
+// user that send files of the message type.
+func FetchFileWorkers(ctx context.Context, userID int, messageType string) (fileApplications, error) {
+	var found fileApplications
+	rows, err := ConfigDB.QueryContext(ctx, `
+		SELECT application FROM outbox_worker_config
+		WHERE enabled AND allow_media AND user_id = $1 AND message_type = $2
+	`, userID, messageType)
+	if err != nil {
+		return found, err
 	}
+	defer func() { _ = rows.Close() }()
 
-	if clientID > 0 {
-		args = append(args, clientID)
-		tenantFilter = fmt.Sprintf(" AND client_id = $%d", len(args))
-	}
-
-	if len(applications) > 0 {
-		placeholders := make([]string, len(applications))
-		for i, app := range applications {
-			args = append(args, app)
-			placeholders[i] = fmt.Sprintf("$%d", len(args))
+	for rows.Next() {
+		var application string
+		if err := rows.Scan(&application); err != nil {
+			return found, err
 		}
-		appFilter = fmt.Sprintf(" AND application IN (%s)", strings.Join(placeholders, ","))
+		names := applicationNames(application)
+		found.all = found.all || len(names) == 0
+		found.names = append(found.names, names...)
 	}
+	return found, rows.Err()
+}
 
-	// The fragments hold only $N placeholders; the values travel in args.
-	// nosemgrep: go.lang.security.audit.database.string-formatted-query.string-formatted-query
-	query := fmt.Sprintf(`
+// ClaimPendingOutbox atomically claims one pending message that matches the filter.
+// The first condition finds the ID of a group, with or without its suffix. An ID has
+// more digits than a phone number can have (15), or, in an old group, the number of
+// its creator and a time in seconds.
+func ClaimPendingOutbox(ctx context.Context, filter claimFilter) (*OutboxMessage, error) {
+	row := OutboxDB.QueryRowContext(ctx, `
 		UPDATE outbox
 		SET status = 3, claimed_at = NOW()
 		WHERE id_outbox = (
 			SELECT id_outbox
 			FROM outbox
-			WHERE status = 0%s%s%s
+			WHERE status = 0
+			  AND (destination LIKE '%@g.us' OR destination ~ '^([0-9]{16,}|[0-9]{8,15}-[0-9]{10})$') = $1
+			  AND ($2::int = 0 OR client_id = $2::int)
+			  AND (COALESCE(cardinality($3::text[]), 0) = 0 OR application = ANY($3::text[]))
+			  AND (COALESCE(file, '') = '' OR NOT ($4 OR COALESCE(application = ANY($5::text[]), false)))
 			ORDER BY insertDateTime ASC
 			LIMIT 1
 			FOR UPDATE SKIP LOCKED
 		)
 		RETURNING id_outbox, destination, messages, status, COALESCE(application, ''), table_id, file, insertDateTime
-	`, tenantFilter, appFilter, typeFilter)
-
-	// The interpolated fragments hold only constant SQL and $N placeholders this
-	// function generates. Every caller-supplied value travels in args, never in the SQL text.
-	// #nosec G701
-	row := OutboxDB.QueryRowContext(ctx, query, args...)
+	`, filter.group, filter.clientID, pq.Array(filter.applications), filter.leftFiles.all, pq.Array(filter.leftFiles.names))
 	var msg OutboxMessage
 	err := row.Scan(&msg.ID, &msg.Destination, &msg.Messages, &msg.Status, &msg.Application, &msg.TableID, &msg.File, &msg.InsertDateTime)
 	if err != nil {

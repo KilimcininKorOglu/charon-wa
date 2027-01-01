@@ -623,16 +623,16 @@ Each configuration runs as one worker. The worker process reads the configuratio
 }
 ```
 
-| Field                  | Description                                                                                                       |
-|:-----------------------|:------------------------------------------------------------------------------------------------------------------|
-| `application`          | One name, several names separated by commas, or `*` for all                                                       |
-| `circle`               | The worker sends from the accounts of this circle                                                                 |
-| `message_type`         | `direct` (default) for persons or `group` for groups                                                              |
-| `interval_min_seconds` | Seconds between two messages, 10 by default. Answers call this field `interval_seconds`                           |
-| `interval_max_seconds` | When it is larger than the minimum, each pause is a random value between the two                                  |
-| `allow_media`          | Allow messages with a file. Without it such a message fails                                                       |
-| `webhook_url`          | Receives the result of each message. See [Outbox callback](#outbox-callback)                                      |
-| `webhook_secret`       | Signs the callback. Answers never contain it. An update without this field keeps it, and an empty text removes it |
+| Field                  | Description                                                                                                                                                                |
+|:-----------------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `application`          | One name, several names separated by commas, or `*` for all                                                                                                                |
+| `circle`               | The worker sends from the accounts of this circle                                                                                                                          |
+| `message_type`         | `direct` (default) for persons or `group` for groups                                                                                                                       |
+| `interval_min_seconds` | Seconds between two messages, 10 by default. Answers call this field `interval_seconds`                                                                                    |
+| `interval_max_seconds` | When it is larger than the minimum, each pause is a random value between the two                                                                                           |
+| `allow_media`          | Allow messages with a file. Without it such a message waits for another enabled configuration of yours that allows files for its application, and fails when there is none |
+| `webhook_url`          | Receives the result of each message. See [Outbox callback](#outbox-callback)                                                                                               |
+| `webhook_secret`       | Signs the callback. Answers never contain it. An update without this field keeps it, and an empty text removes it                                                          |
 
 How a worker sends:
 

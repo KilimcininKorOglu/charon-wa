@@ -39,6 +39,7 @@ func useWorkerDatabase(t *testing.T) {
 		CREATE TEMP TABLE users (id INT, role TEXT, is_active BOOLEAN);
 		CREATE TEMP TABLE instances (instance_id TEXT, circle TEXT);
 		CREATE TEMP TABLE user_instances (user_id INT, instance_id TEXT);
+		CREATE TEMP TABLE outbox_worker_config (user_id INT, application TEXT, message_type TEXT DEFAULT 'direct', enabled BOOLEAN DEFAULT true, allow_media BOOLEAN DEFAULT false);
 		CREATE TEMP TABLE worker_system_logs (worker_id INT, worker_name TEXT, level TEXT, message TEXT);
 		CREATE TEMP TABLE outbox (
 			id_outbox BIGSERIAL, destination TEXT, messages TEXT, status INT DEFAULT 0, application TEXT,

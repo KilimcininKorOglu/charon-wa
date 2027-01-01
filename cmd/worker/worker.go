@@ -114,16 +114,16 @@ func (w *WorkerInstance) Stop() {
 	w.cancel()
 }
 
-// applicationFilter turns the worker's Application setting into the list of
-// application names to claim for. Supports "App1" (single), "App1, App2"
+// applicationNames turns the Application setting of a worker config into the list
+// of application names to claim for. Supports "App1" (single), "App1, App2"
 // (multi), and "*" or "" (wildcard, which claims everything).
-func (w *WorkerInstance) applicationFilter() []string {
-	if w.config.Application == "*" || w.config.Application == "" {
+func applicationNames(setting string) []string {
+	if setting == "*" || setting == "" {
 		return nil
 	}
 
 	var applications []string
-	for a := range strings.SplitSeq(w.config.Application, ",") {
+	for a := range strings.SplitSeq(setting, ",") {
 		if trimmed := strings.TrimSpace(a); trimmed != "" {
 			applications = append(applications, trimmed)
 		}
@@ -315,6 +315,25 @@ func (w *WorkerInstance) recordAPIFailure(msg *OutboxMessage, apiMsg string) {
 	}
 }
 
+// claimMessage claims the next message for this worker. A worker that may not send
+// files leaves a message with a file to another worker of its owner that may. It
+// takes the message when there is no such worker, so the owner learns the reason.
+func (w *WorkerInstance) claimMessage() (*OutboxMessage, error) {
+	filter := claimFilter{
+		applications: applicationNames(w.config.Application),
+		clientID:     w.config.UserID,
+		group:        w.config.MessageType == "group",
+	}
+	if !w.config.AllowMedia {
+		leftFiles, err := FetchFileWorkers(w.ctx, w.config.UserID, w.config.MessageType)
+		if err != nil {
+			return nil, err
+		}
+		filter.leftFiles = leftFiles
+	}
+	return ClaimPendingOutbox(w.ctx, filter)
+}
+
 // runCycle claims one pending outbox message and delivers it. Every exit path
 // leaves the message sent, failed or pending, never claimed-and-forgotten.
 func (w *WorkerInstance) runCycle() {
@@ -322,7 +341,7 @@ func (w *WorkerInstance) runCycle() {
 		return
 	}
 
-	msg, err := ClaimPendingOutbox(w.ctx, w.applicationFilter(), w.config.UserID, w.config.MessageType == "group")
+	msg, err := w.claimMessage()
 	if err != nil {
 		if err != sql.ErrNoRows {
 			w.logf("Error claiming outbox: %v", err)

@@ -13,7 +13,7 @@ func claimAll(t *testing.T, group bool) []string {
 	t.Helper()
 	var claimed []string
 	for {
-		msg, err := ClaimPendingOutbox(context.Background(), nil, 7, group)
+		msg, err := ClaimPendingOutbox(context.Background(), claimFilter{clientID: 7, group: group})
 		if errors.Is(err, sql.ErrNoRows) {
 			slices.Sort(claimed)
 			return claimed
