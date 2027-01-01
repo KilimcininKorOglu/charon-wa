@@ -169,6 +169,8 @@ function loadSystemRegion(): Promise<void> {
       })
       .catch(() => {
         // Leave the fallback in place: a missing endpoint must not break the form.
+        // The next phone field that opens asks again.
+        systemRegionPromise = undefined
       })
   }
   return systemRegionPromise
