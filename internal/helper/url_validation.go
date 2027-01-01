@@ -5,6 +5,7 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"net/http"
 	"net/url"
 	"strings"
 	"time"
@@ -106,6 +107,20 @@ func ValidateExternalURL(rawURL string) error {
 		}
 	}
 
+	return nil
+}
+
+// maxWebhookRedirects is the limit that net/http has for other requests.
+const maxWebhookRedirects = 10
+
+// KeepWebhookBody is the CheckRedirect function of a webhook client. After a 301, 302
+// or 303 net/http sends a GET without the body, and a server that answers it would look
+// like a receiver that got the message. Such a redirect is the answer instead. A 307 or
+// 308 keeps the method and the body, so it is followed.
+func KeepWebhookBody(req *http.Request, via []*http.Request) error {
+	if req.Method != http.MethodPost || len(via) >= maxWebhookRedirects {
+		return http.ErrUseLastResponse
+	}
 	return nil
 }
 

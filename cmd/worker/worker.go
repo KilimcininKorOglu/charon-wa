@@ -27,7 +27,8 @@ import (
 // workerWebhookClient is shared across all webhook deliveries from the worker
 // so that keep-alive and the SSRF-safe transport aren't rebuilt per request.
 var workerWebhookClient = &http.Client{
-	Timeout: 10 * time.Second,
+	Timeout:       10 * time.Second,
+	CheckRedirect: helper.KeepWebhookBody,
 	Transport: &http.Transport{
 		DialContext: helper.SSRFSafeDialContext,
 	},
@@ -475,7 +476,7 @@ func (w *WorkerInstance) sendWebhook(msg *OutboxMessage, status int, statusText 
 	}
 	defer func() { _ = resp.Body.Close() }()
 
-	if resp.StatusCode >= 400 {
+	if resp.StatusCode >= 300 {
 		respBody, err := io.ReadAll(io.LimitReader(resp.Body, maxLoggedAnswer))
 		if err != nil {
 			w.logf("Webhook answer is not readable: %v", err)

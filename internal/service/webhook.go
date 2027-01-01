@@ -123,7 +123,8 @@ var webhookRetryBackoffs = []time.Duration{1 * time.Second, 5 * time.Second, 30 
 // webhookHTTPClient is reused across webhook deliveries so that keep-alive
 // connections and the SSRF-safe transport are not re-created per call.
 var webhookHTTPClient = &http.Client{
-	Timeout: 5 * time.Second,
+	Timeout:       5 * time.Second,
+	CheckRedirect: helper.KeepWebhookBody,
 	Transport: &http.Transport{
 		DialContext: helper.SSRFSafeDialContext,
 	},
