@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- An auto-reply room without `sendRealMessage` marked the messages of real contacts as read
 - The warming worker ran a room from a copy that could be minutes old. It could send after a pause, and two replicas could send the same line twice
 - A worker config with a name that the user already has failed with `500`. The answer is now `409` with the code `WORKER_NAME_TAKEN`
 - A `429` answer told clients to wait 3 minutes, although the server accepts the next request after a fraction of a second. `Retry-After`, `retry_after` and `X-RateLimit-Reset` now give the real time: 1 second, and 12 seconds for a login. `RATE_LIMIT_PER_SECOND` and `RATE_LIMIT_BURST` use their default when they are not above 0

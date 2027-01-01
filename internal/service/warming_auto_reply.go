@@ -105,7 +105,10 @@ func HandleIncomingMessage(instanceID, sender, messageText string, chatJID types
 		return nil
 	}
 
-	markIncomingRead(instanceID, messageID, senderID, chatJID)
+	// A dry run changes nothing on WhatsApp.
+	if room.SendRealMessage {
+		markIncomingRead(instanceID, messageID, senderID, chatJID)
+	}
 
 	// Save incoming human message to conversation history
 	var userID int64
