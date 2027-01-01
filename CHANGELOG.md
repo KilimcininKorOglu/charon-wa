@@ -16,6 +16,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- The pause button of a warming room had no effect
 - The Blast page could not save any edit of a worker config and could not create one for all applications
 - An edit of a worker config deleted its webhook secret, so later callbacks had no signature. An update without `webhook_secret` now keeps the secret, and an empty text removes it
 - The worker container of `docker-compose.yml` was always reported as unhealthy, because the health check used a command that the image does not contain

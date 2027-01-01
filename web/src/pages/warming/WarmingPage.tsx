@@ -22,7 +22,7 @@ type Tab = "rooms" | "scripts" | "templates" | "logs"
 
 const statusVariant = (s: string) => {
   if (s === "ACTIVE") return "success" as const
-  if (s === "PAUSE") return "warning" as const
+  if (s === "PAUSED") return "warning" as const
   if (s === "FINISHED") return "info" as const
   return "muted" as const
 }
@@ -477,7 +477,7 @@ export function WarmingPage() {
                   </div>
                   <div className="flex items-center gap-1.5" onClick={(e) => e.stopPropagation()}>
                     {room.status !== "ACTIVE" && <Button variant="outline" size="sm" onClick={() => updateRoomStatus(room.id, "ACTIVE")}><Play size={13} /></Button>}
-                    {room.status === "ACTIVE" && <Button variant="outline" size="sm" onClick={() => updateRoomStatus(room.id, "PAUSE")}><Pause size={13} /></Button>}
+                    {room.status === "ACTIVE" && <Button variant="outline" size="sm" onClick={() => updateRoomStatus(room.id, "PAUSED")}><Pause size={13} /></Button>}
                     <Button variant="ghost" size="sm" onClick={() => updateRoomStatus(room.id, "STOPPED")}><Square size={13} /></Button>
                     <Button variant="ghost" size="sm" onClick={() => restartRoom(room.id)}><RotateCcw size={13} /></Button>
                     <Button variant="ghost" size="sm" onClick={() => { setLogRoomId(room.id); setTab("logs") }}><FileText size={13} /></Button>

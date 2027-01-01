@@ -55,7 +55,7 @@ export interface WarmingRoom {
   receiverInstanceId?: string
   scriptId: number
   roomType: "BOT_VS_BOT" | "HUMAN_VS_BOT"
-  status: "STOPPED" | "ACTIVE" | "PAUSE" | "FINISHED"
+  status: "STOPPED" | "ACTIVE" | "PAUSED" | "FINISHED"
   currentSequence: number
   intervalMinSeconds: number
   intervalMaxSeconds: number
