@@ -13,6 +13,9 @@ services:
   postgres:
     image: postgres:16-alpine
     restart: unless-stopped
+    # PostgreSQL writes its memory to the disk before it ends. After the default of 10
+    # seconds Docker kills it, and the next start has to recover first.
+    stop_grace_period: 120s
     environment:
       POSTGRES_USER: charon
       POSTGRES_PASSWORD: charon
@@ -27,11 +30,13 @@ services:
       interval: 3s
       timeout: 3s
       retries: 15
-      start_period: 10s
+      start_period: 120s # a recovery after a hard stop
 
   api:
     image: alpine:3.21
     restart: unless-stopped
+    # The API waits up to 30 seconds for running requests before it ends.
+    stop_grace_period: 40s
     working_dir: /app
     entrypoint: ["/app/bin/charon_linux_arm64"]
     env_file:
