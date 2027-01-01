@@ -24,6 +24,9 @@ type SendMediaRequest struct {
 func SendMediaFile(c echo.Context) error {
 	instanceID := c.Param("instanceId")
 
+	if errResp := receiveUpload(c); errResp != nil {
+		return errResp
+	}
 	to := c.FormValue("to")
 	caption := c.FormValue("caption")
 
@@ -163,6 +166,9 @@ func SendMediaFileByNumber(c echo.Context) error {
 	// 0. Sender WhatsApp number from path (format: 905545...)
 	phoneNumber := c.Param("phoneNumber")
 
+	if errResp := receiveUpload(c); errResp != nil {
+		return errResp
+	}
 	to := c.FormValue("to")
 	caption := c.FormValue("caption")
 

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
 	"time"
 
 	"charon/internal/helper"
@@ -30,6 +31,35 @@ func allowSlowSend(c echo.Context) {
 	if err := http.NewResponseController(c.Response()).SetWriteDeadline(deadline); err != nil {
 		log.Printf("Could not extend the time for the answer of a send: %v", err)
 	}
+}
+
+// uploadTimeout is the time for a file to arrive. A document of 100 MB needs it
+// at 1.5 Mbit/s.
+const uploadTimeout = 10 * time.Minute
+
+// receiveUpload reads the form of a media upload. A file may need longer than the
+// ReadTimeout of the server. Call it before c.FormValue, which hides why a form
+// could not be read. The result is a written ErrorResponse for the caller to
+// propagate.
+func receiveUpload(c echo.Context) error {
+	deadline := time.Now().Add(uploadTimeout)
+	control := http.NewResponseController(c.Response())
+	// The answer follows the upload, so its time must not end before.
+	if err := errors.Join(control.SetReadDeadline(deadline), control.SetWriteDeadline(deadline.Add(time.Minute))); err != nil {
+		log.Printf("Could not extend the time for an upload: %v", err)
+	}
+
+	_, err := c.MultipartForm()
+	if err == nil || errors.Is(err, http.ErrNotMultipart) {
+		return nil // Without a form the handler reports the first missing field.
+	}
+	if errors.Is(err, os.ErrDeadlineExceeded) {
+		return ErrorResponse(c, 400, "The upload took too long", "UPLOAD_TIMEOUT", err.Error())
+	}
+	if refused, ok := errors.AsType[*echo.HTTPError](err); ok && refused.Code == http.StatusRequestEntityTooLarge {
+		return ErrorResponse(c, refused.Code, "The upload is too large", "FILE_TOO_LARGE", err.Error())
+	}
+	return ErrorResponse(c, 400, "The upload is incomplete or not readable", "UPLOAD_INCOMPLETE", err.Error())
 }
 
 // resolveSenderInstance maps a sender phone number to its active instance and

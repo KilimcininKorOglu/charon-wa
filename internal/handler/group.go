@@ -183,6 +183,9 @@ func SendGroupMessageByNumber(c echo.Context) error {
 func SendGroupMedia(c echo.Context) error {
 	instanceID := c.Param("instanceId")
 
+	if errResp := receiveUpload(c); errResp != nil {
+		return errResp
+	}
 	groupJid := c.FormValue("groupJid")
 	caption := c.FormValue("caption")
 
@@ -224,6 +227,9 @@ func SendGroupMedia(c echo.Context) error {
 func SendGroupMediaByNumber(c echo.Context) error {
 	phoneNumber := c.Param("phoneNumber")
 
+	if errResp := receiveUpload(c); errResp != nil {
+		return errResp
+	}
 	groupJid := c.FormValue("groupJid")
 	caption := c.FormValue("caption")
 
