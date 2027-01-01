@@ -654,7 +654,7 @@ A room runs a conversation. There are two types:
 | `HUMAN_VS_BOT` | Your account answers the person with the number `whitelistedNumber`, with the next line of a script or with AI | `WARMING_AUTO_REPLY_ENABLED=true` |
 
 - A room sends real messages only with `sendRealMessage`. Without it, the room only writes its log.
-- AI answers need `AI_ENABLED=true` and `aiEnabled` in the room. The room can have its own model, instructions, temperature and token limit. With `fallbackToScript` it uses the script when the AI gives no answer.
+- AI answers need `AI_ENABLED=true` and `aiEnabled` in the room. The room can have its own model, instructions, temperature and token limit. With `fallbackToScript` it uses the next line of the script when the AI gives no answer. The end of the script does not finish an AI room.
 - A `BOT_VS_BOT` room waits `intervalMinSeconds` to `intervalMaxSeconds` between two lines (5 and 15 by default). A `HUMAN_VS_BOT` room waits `replyDelayMin` to `replyDelayMax` before an answer (10 and 60 by default).
 - A `HUMAN_VS_BOT` room answers only what the person writes in the direct chat. Group messages, status posts, reactions, edits and deletions get no answer.
 - An account can have only one active or paused `HUMAN_VS_BOT` room for a number. A second one is refused with `409`.

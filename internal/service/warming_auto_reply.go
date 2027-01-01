@@ -218,8 +218,11 @@ func processAutoReply(room *warmingModel.WarmingRoom, instanceID, sender string,
 // an answer of the AI, because it comes from no script line. A failure of the AI
 // goes into the log of the room, because its owner cannot read the server log.
 func chooseReply(room *warmingModel.WarmingRoom, instanceID, sender string) (string, int64, error) {
-	if !room.AIEnabled || !config.AIEnabled {
+	if !room.AIEnabled {
 		return getScriptReply(room)
+	}
+	if !config.AIEnabled {
+		return fallbackReply(room)
 	}
 
 	reply, err := getAIReply(room)
@@ -233,7 +236,17 @@ func chooseReply(room *warmingModel.WarmingRoom, instanceID, sender string) (str
 		return "", 0, err
 	}
 	log.Printf("[HUMAN_VS_BOT] AI failed, falling back to script: %v", err)
-	return getScriptReply(room)
+	return fallbackReply(room)
+}
+
+// fallbackReply returns the next script line in place of an AI answer. The end of
+// the script does not finish the room, because the AI answers the next message.
+func fallbackReply(room *warmingModel.WarmingRoom) (string, int64, error) {
+	reply, lineID, err := nextScriptReply(room)
+	if errors.Is(err, sql.ErrNoRows) {
+		return "", 0, errors.New("the script has no line left in place of the AI answer")
+	}
+	return reply, lineID, err
 }
 
 func getAIReply(room *warmingModel.WarmingRoom) (string, error) {
@@ -271,13 +284,20 @@ func getAIReply(room *warmingModel.WarmingRoom) (string, error) {
 }
 
 func getScriptReply(room *warmingModel.WarmingRoom) (string, int64, error) {
-	scriptLine, err := warmingModel.GetNextAvailableScriptLine(room.ScriptID, room.CurrentSequence)
+	reply, lineID, err := nextScriptReply(room)
 	if errors.Is(err, sql.ErrNoRows) {
 		if err := warmingModel.FinishRoom(room.ID); err != nil {
 			return "", 0, fmt.Errorf("failed to finish room: %w", err)
 		}
 		return "", 0, nil
 	}
+	return reply, lineID, err
+}
+
+// nextScriptReply renders the next line of the script and moves the room behind
+// it. The error wraps sql.ErrNoRows when no line is left.
+func nextScriptReply(room *warmingModel.WarmingRoom) (string, int64, error) {
+	scriptLine, err := warmingModel.GetNextAvailableScriptLine(room.ScriptID, room.CurrentSequence)
 	if err != nil {
 		return "", 0, fmt.Errorf("failed to get script line: %w", err)
 	}

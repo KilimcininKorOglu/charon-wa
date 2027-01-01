@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- An AI room no longer finishes when the AI fails and its script has no line left. It answers again as soon as the AI works
 - An outbox worker without `allow_media` no longer takes and fails a message with a file when another configuration of the same user may send it
 - One very long script line with many `{a|b}` groups could stop the warming of all users for minutes. A line and a template option can now have at most 65536 characters, and the groups are replaced in milliseconds. A closing brace without an opening one no longer stops the replacement of the groups after it
 - An auto-reply room whose `whitelistedNumber` is a hidden WhatsApp ID sent its answers to a wrong address. They now go to the chat of the person
