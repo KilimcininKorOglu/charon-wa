@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- AI answers could be cut off or empty, because the tokens that a Gemini model thinks with counted against the token limit of the room. The request now has an extra reserve of 4096 tokens for thinking, and the model is told how long its answer may be
 - While `AI_ENABLED` was not `true`, an AI room without `fallbackToScript` sent the lines of its script to the person. It now stays silent, and the warming log names the reason
 - Saving another setting of a worker that was disabled with the button started it again. The edit panel no longer changes whether a worker runs
 - Over plain HTTP the web UI went blank after each sent message, although the message was delivered. An error in one page now shows a text with a reload button and no longer removes the whole UI

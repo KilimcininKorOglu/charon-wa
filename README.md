@@ -251,7 +251,7 @@ Charon creates its tables only in the application database. Create the `outbox` 
 | `AI_DEFAULT_PROVIDER`             | `gemini`              | AI provider. Gemini is the only supported one            |
 | `AI_CONVERSATION_HISTORY_LIMIT`   | `10`                  | Earlier messages that the model receives                 |
 | `AI_DEFAULT_TEMPERATURE`          | `0.7`                 | Randomness of the answers, from 0 to 2                   |
-| `AI_DEFAULT_MAX_TOKENS`           | `150`                 | Longest answer in tokens                                 |
+| `AI_DEFAULT_MAX_TOKENS`           | `150`                 | Longest answer in tokens, without the model's thinking   |
 
 ## Phone Numbers
 

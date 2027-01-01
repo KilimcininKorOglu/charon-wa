@@ -30,6 +30,12 @@ type ConversationMessage struct {
 // fit in the int32 the SDK takes.
 const maxOutputTokensLimit = 1 << 20
 
+// thinkingReserve is added to the token budget of a reply. Gemini counts the tokens
+// that a model thinks with against the output limit, and most models cannot turn
+// thinking off. The names of the thinking levels differ between the models, and a
+// wrong one is refused, so the request sets none.
+const thinkingReserve = 4096
+
 // clampMaxTokens converts the configured token budget to the int32 the SDK takes.
 // A value at or below zero falls back to the limit, because the SDK treats zero as
 // "no output".
@@ -110,7 +116,7 @@ func extractReply(result *genai.GenerateContentResponse) (string, error) {
 
 	responseText := strings.Join(textParts, " ")
 	if responseText == "" {
-		return "", fmt.Errorf("empty response from Gemini")
+		return "", fmt.Errorf("empty response from Gemini (finish reason %q)", candidate.FinishReason)
 	}
 
 	// Log truncation for operators but never leak the internal notice to the
@@ -170,6 +176,7 @@ func GenerateReply(model, systemPrompt string, conversationHistory []Conversatio
 	}
 
 	temp := float32(temperature)
+	replyTokens := clampMaxTokens(maxTokens)
 	result, err := client.Models.GenerateContent(
 		ctx,
 		strings.TrimPrefix(cmp.Or(model, config.GeminiDefaultModel), "models/"),
@@ -179,10 +186,11 @@ func GenerateReply(model, systemPrompt string, conversationHistory []Conversatio
 				Parts: []*genai.Part{
 					{Text: systemInstruction},
 					{Text: replyInstruction},
+					{Text: fmt.Sprintf("Write a complete reply of at most %d tokens.", replyTokens)},
 				},
 			},
 			Temperature:     &temp,
-			MaxOutputTokens: clampMaxTokens(maxTokens),
+			MaxOutputTokens: replyTokens + thinkingReserve,
 		},
 	)
 	if err != nil {
