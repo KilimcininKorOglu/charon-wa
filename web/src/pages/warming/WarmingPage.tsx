@@ -221,11 +221,12 @@ export function WarmingPage() {
 
   // ─── LINE ACTIONS ──────────────────────────────────────
   const addLine = async () => {
-    if (!expandedScript || !newLine.messageContent) return
+    // The order of the new line is known only after the lines arrived.
+    if (!expandedScript || !newLine.messageContent || linesLoading) return
     try {
-      await api.post(`/api/warming/scripts/${expandedScript}/lines`, { ...newLine, sequenceOrder: scriptLines.length + 1 })
+      await api.post(`/api/warming/scripts/${expandedScript}/lines`, { ...newLine, sequenceOrder: Math.max(0, ...scriptLines.map((l) => l.sequenceOrder)) + 1 })
       toast.success("Line added"); setNewLine({ actorRole: "ACTOR_A", messageContent: "", typingDurationSec: 2 }); fetchScriptLines(expandedScript)
-    } catch { toast.error("Failed") }
+    } catch (err) { toast.error(apiFailure(err, "Failed to add the line").message) }
   }
   const deleteLine = async (lineId: number) => {
     if (!expandedScript) return
@@ -636,7 +637,7 @@ export function WarmingPage() {
                           <input value={newLine.messageContent} onChange={(e) => setNewLine({ ...newLine, messageContent: e.target.value })}
                             placeholder="Message content..." className="flex-1 bg-bg-input border border-border text-cyber-green px-2 py-1.5 text-xs font-mono focus:outline-none focus:border-cyber-green/50"
                             onKeyDown={(e) => { if (e.key === "Enter") addLine() }} />
-                          <Button size="sm" onClick={addLine} disabled={!newLine.messageContent}><Plus size={12} /></Button>
+                          <Button size="sm" onClick={addLine} disabled={!newLine.messageContent || linesLoading}><Plus size={12} /></Button>
                         </div>
 
                         {/* AI Generate */}

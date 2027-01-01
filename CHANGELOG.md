@@ -24,6 +24,7 @@
 
 ### Fixed
 - No instance could be linked, because WhatsApp refused the outdated client version of the whatsmeow library ("Client outdated"). The library is now at the version of 22 December 2026. It adds tables and columns to the WhatsApp database at the first start
+- The Warming page could not add a script line after another line was deleted
 - After a logout, the web UI kept trying to open its event connection in the background
 - The site address and a reload of the Dashboard showed the JSON of the health check and not the web UI
 - The `logged_out` status event had no phone number and a connection time in the year 1
