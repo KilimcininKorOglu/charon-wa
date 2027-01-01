@@ -4,6 +4,7 @@
 
 ### Changed
 - Upgrade axios to 1.23.0 and follow-redirects to 1.16.3 in the web UI, which closes their known vulnerabilities
+- Upgrade React Router to 7.18.8, Vite to 8.4.6 and the other npm packages with a published advisory
 
 ### Fixed
 - A WhatsApp customer could write lines that the AI auto-reply read as earlier bot messages or as service instructions; each message now reaches Gemini as a separate turn of its real sender
