@@ -5,13 +5,10 @@ import (
 	"context"
 	"encoding/csv"
 	"fmt"
-	"log"
 	"maps"
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
-	"time"
 
 	"charon/internal/helper"
 	"charon/internal/model"
@@ -21,12 +18,6 @@ import (
 	"github.com/xuri/excelize/v2"
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/types"
-)
-
-var (
-	// Track mutual groups processing per instance with contact info
-	mutualGroupsProcessing     = make(map[string]map[string]string) // instanceID -> {"jid": "...", "name": "..."}
-	mutualGroupsProcessingLock sync.Mutex
 )
 
 // ContactInfo represents contact information for list and export
@@ -183,16 +174,6 @@ func GetMutualGroups(c echo.Context) error {
 		return ErrorResponse(c, 400, "Invalid JID format", "INVALID_JID", err.Error())
 	}
 
-	// Get contact name for better error message
-	contact, _ := session.Client.Store.Contacts.GetContact(context.Background(), jid)
-	contactName := contactDisplayName(contact, jid.User)
-
-	release, errResp := claimMutualGroupsSlot(c, instanceID, jid, contactName)
-	if errResp != nil {
-		return errResp
-	}
-	defer release()
-
 	// A group JID has no mutual groups of its own.
 	if jid.Server == "g.us" {
 		return SuccessResponse(c, 200, "Mutual groups retrieved successfully", map[string]any{
@@ -201,12 +182,22 @@ func GetMutualGroups(c echo.Context) error {
 		})
 	}
 
-	groups, err := session.Client.GetJoinedGroups(context.Background())
+	ctx := c.Request().Context()
+	groups, err := session.Client.GetJoinedGroups(ctx)
 	if err != nil {
 		return ErrorResponse(c, 500, "Failed to get joined groups", "FETCH_FAILED", err.Error())
 	}
 
-	mutualGroups := collectMutualGroups(session, groups, jid.User)
+	// GetJoinedGroups also stores the LIDs of the members that it returns.
+	var lid types.JID
+	if jid.Server == types.DefaultUserServer {
+		lid, err = session.Client.Store.LIDs.GetLIDForPN(ctx, jid.ToNonAD())
+		if err != nil {
+			return ErrorResponse(c, 500, "Failed to get joined groups", "FETCH_FAILED", err.Error())
+		}
+	}
+
+	mutualGroups := collectMutualGroups(groups, jid, lid)
 
 	return SuccessResponse(c, 200, "Mutual groups retrieved successfully", map[string]any{
 		"jid":          jid.String(),
@@ -215,79 +206,32 @@ func GetMutualGroups(c echo.Context) error {
 	})
 }
 
-// claimMutualGroupsSlot reserves the single mutual-groups scan slot for an
-// instance. The scan walks every joined group with a one-second pause, so only
-// one may run at a time. The returned function releases the slot; the second
-// result is a written ErrorResponse when the slot is already taken.
-func claimMutualGroupsSlot(c echo.Context, instanceID string, jid types.JID, contactName string) (func(), error) {
-	mutualGroupsProcessingLock.Lock()
-	if processingInfo, exists := mutualGroupsProcessing[instanceID]; exists {
-		mutualGroupsProcessingLock.Unlock()
-		return nil, ErrorResponse(c, 409, "Mutual groups check already in progress", "ALREADY_PROCESSING",
-			fmt.Sprintf("Currently checking mutual groups for: %s (%s). Please wait for it to complete.",
-				processingInfo["name"], processingInfo["jid"]))
-	}
-	mutualGroupsProcessing[instanceID] = map[string]string{
-		"jid":  jid.String(),
-		"name": contactName,
-	}
-	mutualGroupsProcessingLock.Unlock()
-
-	log.Printf("🔒 [Mutual Groups] Acquired lock for instance: %s (checking: %s)", instanceID, contactName)
-
-	return func() {
-		mutualGroupsProcessingLock.Lock()
-		delete(mutualGroupsProcessing, instanceID)
-		mutualGroupsProcessingLock.Unlock()
-		log.Printf("🔓 [Mutual Groups] Released lock for instance: %s", instanceID)
-	}, nil
-}
-
-// groupHasParticipant reports whether phoneNumber is a member of the group,
-// resolving linked-device (@lid) participants to their phone number first.
-func groupHasParticipant(session *model.Session, groupInfo *types.GroupInfo, phoneNumber string) bool {
-	for _, participant := range groupInfo.Participants {
-		participantPhone := participant.JID.User
-
-		if participant.JID.Server == "lid" {
-			phoneJID, err := session.Client.Store.LIDs.GetPNForLID(context.Background(), participant.JID)
-			if err == nil && phoneJID.User != "" {
-				participantPhone = phoneJID.User
+// groupHasMember reports whether the contact is in the group. A group names its
+// members by phone number or by LID, so the contact is compared under both. The
+// lid is empty when WhatsApp gave none.
+func groupHasMember(group *types.GroupInfo, contact, lid types.JID) bool {
+	contact, lid = contact.ToNonAD(), lid.ToNonAD()
+	return slices.ContainsFunc(group.Participants, func(member types.GroupParticipant) bool {
+		for _, id := range []types.JID{member.JID, member.PhoneNumber, member.LID} {
+			id = id.ToNonAD()
+			if !id.IsEmpty() && (id == contact || id == lid) {
+				return true
 			}
 		}
-
-		if participantPhone == phoneNumber {
-			return true
-		}
-	}
-	return false
+		return false
+	})
 }
 
-// collectMutualGroups returns the names of the joined groups that phoneNumber is
-// also in. Requests are paced one second apart to stay under WhatsApp's rate limit.
-func collectMutualGroups(session *model.Session, groups []*types.GroupInfo, phoneNumber string) []string {
+// collectMutualGroups returns the names of the joined groups that the contact is
+// also in. The groups of GetJoinedGroups carry their members, so this needs no
+// more requests to WhatsApp.
+func collectMutualGroups(groups []*types.GroupInfo, contact, lid types.JID) []string {
 	mutualGroups := []string{}
-	log.Printf("🔍 [Mutual Groups] Starting search for %s in %d groups", phoneNumber, len(groups))
-
-	for i, group := range groups {
-		if i > 0 {
-			time.Sleep(1 * time.Second)
-		}
-
-		groupInfo, err := session.Client.GetGroupInfo(context.Background(), group.JID)
-		if err != nil {
-			log.Printf("⚠️ [%d/%d] Error getting group info: %v", i+1, len(groups), err)
-			continue
-		}
-
-		log.Printf("📋 [%d/%d] Checking group: %s (%d participants)", i+1, len(groups), groupInfo.Name, len(groupInfo.Participants))
-		if groupHasParticipant(session, groupInfo, phoneNumber) {
-			mutualGroups = append(mutualGroups, groupInfo.Name)
-			log.Printf("✅ [%d/%d] Found match in: %s", i+1, len(groups), groupInfo.Name)
+	for _, group := range groups {
+		if groupHasMember(group, contact, lid) {
+			mutualGroups = append(mutualGroups, group.Name)
 		}
 	}
-
-	log.Printf("🎉 [Mutual Groups] Search complete! Found %d mutual groups", len(mutualGroups))
 	return mutualGroups
 }
 

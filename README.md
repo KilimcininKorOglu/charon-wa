@@ -545,12 +545,12 @@ The bodies are the same as for [messages](#messages), with `groupJid` in place o
 
 ## Contacts
 
-| Method | Endpoint                                       | Description                                                                           |
-|:-------|:-----------------------------------------------|:--------------------------------------------------------------------------------------|
-| GET    | `/api/contacts/:instanceId`                    | List the contacts by name. `search` filters by name or number                         |
-| GET    | `/api/contacts/:instanceId/export`             | Export all contacts. `format` is `xlsx` (default) or `csv`                            |
-| GET    | `/api/contacts/:instanceId/:jid`               | Get the details of a contact                                                          |
-| GET    | `/api/contacts/:instanceId/:jid/mutual-groups` | List the groups that the account shares with a contact. It takes one second per group |
+| Method | Endpoint                                       | Description                                                   |
+|:-------|:-----------------------------------------------|:--------------------------------------------------------------|
+| GET    | `/api/contacts/:instanceId`                    | List the contacts by name. `search` filters by name or number |
+| GET    | `/api/contacts/:instanceId/export`             | Export all contacts. `format` is `xlsx` (default) or `csv`    |
+| GET    | `/api/contacts/:instanceId/:jid`               | Get the details of a contact                                  |
+| GET    | `/api/contacts/:instanceId/:jid/mutual-groups` | List the groups that the account shares with a contact        |
 
 ## Outbox Queue
 
