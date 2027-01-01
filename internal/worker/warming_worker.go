@@ -15,6 +15,8 @@ import (
 	warmingModel "charon/internal/model/warming"
 	"charon/internal/service"
 	"charon/internal/ws"
+
+	"github.com/google/uuid"
 )
 
 // StartWarmingWorker runs the warming worker until ctx is cancelled.
@@ -47,25 +49,34 @@ func processActiveRooms(hub ws.RealtimePublisher) error {
 	}
 
 	for _, room := range rooms {
-		// Acquire a per-room session advisory lock so a parallel worker replica
-		// cannot claim the same row between query and execution.
-		conn, locked, lockErr := warmingModel.TryLockRoom(context.Background(), room.ID)
-		if lockErr != nil {
-			log.Printf("⚠️ Advisory lock error for room %s: %v", room.Name, lockErr)
-			continue
-		}
-		if !locked {
-			// Another worker is already handling this room in this tick.
-			continue
-		}
-
-		if err := executeRoom(room, hub); err != nil {
+		if err := runRoom(room.ID, hub); err != nil {
 			log.Printf("❌ Failed to execute room %s: %v", room.ID, err)
 		}
-		warmingModel.UnlockRoom(conn, room.ID)
 	}
 
 	return nil
+}
+
+// runRoom runs one line of a room. The rooms before it can take minutes, so the room
+// is read again after the lock: its owner can have paused it, and another worker can
+// have sent the line.
+func runRoom(roomID uuid.UUID, hub ws.RealtimePublisher) error {
+	// A per-room session advisory lock keeps a parallel worker replica out.
+	conn, locked, err := warmingModel.TryLockRoom(context.Background(), roomID)
+	if err != nil {
+		return fmt.Errorf("advisory lock: %w", err)
+	}
+	if !locked {
+		// Another worker is already handling this room in this tick.
+		return nil
+	}
+	defer warmingModel.UnlockRoom(conn, roomID)
+
+	room, err := warmingModel.GetDueRoom(roomID)
+	if err != nil || room == nil {
+		return err
+	}
+	return executeRoom(*room, hub)
 }
 
 // finishRoom marks a room as FINISHED once its script has no remaining lines.

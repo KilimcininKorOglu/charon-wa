@@ -38,6 +38,26 @@ func OwnerMayUseInstances(id string) (bool, error) {
 	return allowed, nil
 }
 
+// GetDueRoom reads a room that the worker is about to run. It returns nil when the
+// room must not run now, for example after a pause, or when another worker ran it.
+func GetDueRoom(roomID uuid.UUID) (*WarmingRoom, error) {
+	var due bool
+	err := database.AppDB.QueryRow(`
+		SELECT EXISTS (SELECT 1 FROM warming_rooms
+			WHERE id = $1 AND status = 'ACTIVE' AND next_run_at <= NOW())`, roomID).Scan(&due)
+	if err != nil {
+		return nil, fmt.Errorf("failed to check whether the room is due: %w", err)
+	}
+	if !due {
+		return nil, nil
+	}
+	allowed, err := OwnerMayUseInstances(roomID.String())
+	if err != nil || !allowed {
+		return nil, err
+	}
+	return GetWarmingRoomByID(roomID.String())
+}
+
 // PauseRoomsWithoutAccess pauses the active rooms whose owner may no longer use
 // their instances and returns their number. Such a room does not send anyway;
 // the pause shows that to its owner.
