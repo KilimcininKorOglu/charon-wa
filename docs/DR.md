@@ -55,6 +55,9 @@ available.
 
    If `OUTBOX_DATABASE_URL` is separate, restore it the same way.
 
+   Before you go on, do [Checking Restored Outbox Messages](#checking-restored-outbox-messages).
+   Step 4 also starts the worker, which sends every pending message at once.
+
 2. Re-mount the uploads volume from the last nightly snapshot.
 
 3. Populate `.env` from the secret manager. Confirm these settings explicitly:
@@ -106,12 +109,46 @@ available.
 
 - **Lost uploads only:** restore the nightly snapshot, restart the app (avatar
   URLs resolve immediately; missing files fall back to 404 until re-uploaded).
-- **Lost outbox only:** restore `outbox`, `outbox_worker_config`, `api_keys`
-  tables from a logical dump. Workers reclaim stale processing rows via the
+- **Lost outbox only:** stop the worker first (`docker compose stop worker`).
+  Restore `outbox`, `outbox_worker_config`, `api_keys` tables from a logical
+  dump. Do [Checking Restored Outbox Messages](#checking-restored-outbox-messages),
+  then start the worker (`docker compose start worker`). Workers reclaim stale processing rows via the
   reaper within 5 minutes of startup.
 - **Corrupted `instances` table:** restoring from the prior hourly dump is
   safe — the `is_connected` flag will briefly report stale values until each
   WhatsApp client reconnects and updates its row.
+
+## Checking Restored Outbox Messages
+
+A dump holds the messages that were waiting when it was made. Most of them were
+sent between the dump and the failure, but the restored rows do not show it. The
+worker has no age limit and would send them a second time. Keep the worker
+stopped until this check is done.
+
+Run the statements against `OUTBOX_DATABASE_URL`, or against `APP_DATABASE_URL`
+when the outbox has no database of its own. List the messages that the worker
+would send. Status 0 is pending. Status 3 was being sent, and the worker returns
+it to 0:
+
+```sql
+SELECT id_outbox, client_id, application, destination, status, insertDateTime
+FROM outbox WHERE status IN (0, 3) ORDER BY insertDateTime;
+```
+
+Compare them with the sent messages in the WhatsApp accounts, or ask the owners
+of the campaigns. Set every message that must not go out again to status 2
+(failed). This statement does it for all messages from before the failure. To
+keep some of them, add their IDs with `AND id_outbox NOT IN (...)`:
+
+```sql
+UPDATE outbox
+SET status = 2, msg_error = 'Not sent again after a restore', claimed_at = NULL
+WHERE status IN (0, 3) AND insertDateTime < '<time of the failure, with time zone>';
+```
+
+When you cannot find out whether a message was sent, set it to 2. A missing
+message can be queued again, but a message that arrived twice cannot be taken
+back.
 
 ## Rolling Back the Phone Number Backfill
 
