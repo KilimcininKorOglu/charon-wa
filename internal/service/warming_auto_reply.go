@@ -33,7 +33,7 @@ func HandleIncomingMessage(instanceID, sender, messageText string, chatJID types
 		return nil
 	}
 
-	room, err := warmingModel.GetActiveHumanRoomBySender(sender)
+	room, err := warmingModel.GetActiveHumanRoom(instanceID, sender)
 	if err != nil {
 		log.Printf("[HUMAN_VS_BOT] Error checking room: %v", err)
 		return fmt.Errorf("failed to check human room: %w", err)

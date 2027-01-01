@@ -758,7 +758,10 @@ func RestartRoom(id string) error {
 	return nil
 }
 
-func GetActiveHumanRoomBySender(senderNumber string) (*WarmingRoom, error) {
+// GetActiveHumanRoom returns the active HUMAN_VS_BOT room that answers the given
+// number from the given instance, or nil. Another user can receive messages from
+// the same number on their own instance, and those must not reach this room.
+func GetActiveHumanRoom(instanceID, senderNumber string) (*WarmingRoom, error) {
 	query := `
 		SELECT id, name, sender_instance_id, receiver_instance_id, script_id,
 		       current_sequence, status, interval_min_seconds, interval_max_seconds, send_real_message,
@@ -767,14 +770,15 @@ func GetActiveHumanRoomBySender(senderNumber string) (*WarmingRoom, error) {
 		       created_by,
 		       next_run_at, last_run_at, created_at, updated_at
 		FROM warming_rooms
-		WHERE room_type = 'HUMAN_VS_BOT' 
-		  AND status = 'ACTIVE' 
+		WHERE room_type = 'HUMAN_VS_BOT'
+		  AND status = 'ACTIVE'
 		  AND whitelisted_number = $1
+		  AND sender_instance_id = $2
 		LIMIT 1
 	`
 
 	room := &WarmingRoom{}
-	err := database.AppDB.QueryRow(query, senderNumber).Scan(
+	err := database.AppDB.QueryRow(query, senderNumber, instanceID).Scan(
 		&room.ID,
 		&room.Name,
 		&room.SenderInstanceID,

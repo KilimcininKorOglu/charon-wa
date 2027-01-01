@@ -1,0 +1,75 @@
+package service
+
+import (
+	"database/sql"
+	"testing"
+	"time"
+
+	"charon/config"
+	"charon/internal/dbtest"
+
+	"go.mau.fi/whatsmeow/types"
+)
+
+// seedHumanRoom stores a user, an instance and an active dry-run room that
+// answers 919000000000 from that instance with lines 1 and 5 of a script.
+func seedHumanRoom(t *testing.T) {
+	t.Helper()
+	dbtest.MustExec(t, `
+		INSERT INTO users (id, username, email, password_hash, role) VALUES (7, 'u7', 'u7@example.com', 'x', 'user');
+		INSERT INTO instances (instance_id) VALUES ('of-7'), ('of-8');
+		INSERT INTO warming_scripts (id, title, created_by) VALUES (1, 's', 7);
+		INSERT INTO warming_script_lines (script_id, sequence_order, actor_role, message_content)
+			VALUES (1, 1, 'ACTOR_A', 'one'), (1, 5, 'ACTOR_A', 'five');
+		INSERT INTO warming_rooms (name, sender_instance_id, receiver_instance_id, script_id, status,
+			send_real_message, room_type, whitelisted_number, reply_delay_min, reply_delay_max, created_by)
+			VALUES ('r', 'of-7', '', 1, 'ACTIVE', false, 'HUMAN_VS_BOT', '919000000000', 0, 0, 7);`)
+}
+
+// enableAutoReply turns the auto-reply on until the test ends.
+func enableAutoReply(t *testing.T) {
+	t.Helper()
+	previous := config.WarmingAutoReplyEnabled
+	config.WarmingAutoReplyEnabled = true
+	t.Cleanup(func() { config.WarmingAutoReplyEnabled = previous })
+}
+
+// A person can write to the instances of two users. The room of one user must
+// not store or answer a message that arrived at the instance of the other.
+func TestAutoReplyIgnoresMessagesToOtherInstances(t *testing.T) {
+	db := dbtest.UseSchema(t)
+	enableAutoReply(t)
+	seedHumanRoom(t)
+
+	for _, instance := range []string{"of-8", "of-7"} {
+		if err := HandleIncomingMessage(instance, "919000000000", "to "+instance, types.JID{}, "m", "s"); err != nil {
+			t.Fatalf("message to %s: %v", instance, err)
+		}
+	}
+	waitForLog(t, db, "one")
+
+	var foreign int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM warming_logs
+		WHERE message_content = 'to of-8' OR sender_instance_id = 'of-8'`).Scan(&foreign); err != nil {
+		t.Fatal(err)
+	}
+	if foreign != 0 {
+		t.Errorf("the room holds %d entries of the other instance, want 0", foreign)
+	}
+}
+
+// waitForLog waits until the background reply with the given text is stored.
+func waitForLog(t *testing.T, db *sql.DB, text string) {
+	t.Helper()
+	for range 200 {
+		var count int
+		if err := db.QueryRow(`SELECT COUNT(*) FROM warming_logs WHERE message_content = $1`, text).Scan(&count); err != nil {
+			t.Fatal(err)
+		}
+		if count > 0 {
+			return
+		}
+		time.Sleep(20 * time.Millisecond)
+	}
+	t.Fatalf("no reply %q was stored", text)
+}
