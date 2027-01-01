@@ -45,6 +45,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- The webhook form says that an empty secret keeps the stored one, and can generate a new secret
 - New numbers for the lines of a warming script keep the place of a running room. Before, the room repeated or skipped lines
 - The log names only the host of a webhook or media address. Before, it held the password and the token in the address
 - An entry of `CORS_ALLOW_ORIGINS` with a slash, a path, a default port or upper-case letters works. Before, the API started, but no browser could open a WebSocket, so the QR code did not appear
