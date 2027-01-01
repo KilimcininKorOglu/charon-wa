@@ -763,7 +763,7 @@ Without `secret` Charon keeps the stored secret or creates one. The answer conta
 
 `GET /api/instances` returns the current URL in `webhookUrl`, except to a viewer. An empty `url` removes the webhook and its secret. A webhook stays when the user who set it loses the access to the instance, so check it after you remove an access.
 
-Charon sends the `incoming_message` event from the [previous section](#websocket-events) as a `POST` request. It waits 5 seconds for the answer. After a connection error or a status of 500 or above it tries again after 1, 5 and 30 seconds, then it stops. The same message can therefore arrive twice. Use `data.message_id` to ignore the second one.
+Charon sends the `incoming_message` event from the [previous section](#websocket-events) as a `POST` request. It waits 5 seconds for the answer. After a connection error or a status of 500 or above it tries again after 1, 5 and 30 seconds, then it stops. The same message can therefore arrive twice. Use `data.message_id` to ignore the second one. Enter the final address of your server, because a `301`, `302` or `303` redirect drops the message and is not followed.
 
 Messages that arrived while the account was offline come after the reconnect. `data.timestamp` is the time when the person sent the message.
 
