@@ -327,6 +327,10 @@ func (w *WorkerInstance) runCycle() {
 	w.recordAPIFailure(msg, apiMsg)
 }
 
+// maxLoggedAnswer limits how many bytes of a webhook error answer are read. The
+// receiver is not trusted, and only the start of its answer goes to the log.
+const maxLoggedAnswer = 4 << 10
+
 func (w *WorkerInstance) sendWebhook(msg *OutboxMessage, status int, statusText string, fromNumber string, errorMsg string) {
 	webhookURL := strings.TrimSpace(w.config.WebhookURL.String)
 	if webhookURL == "" {
@@ -391,7 +395,10 @@ func (w *WorkerInstance) sendWebhook(msg *OutboxMessage, status int, statusText 
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode >= 400 {
-		respBody, _ := io.ReadAll(resp.Body)
+		respBody, err := io.ReadAll(io.LimitReader(resp.Body, maxLoggedAnswer))
+		if err != nil {
+			w.logf("Webhook answer is not readable: %v", err)
+		}
 		w.logf("Webhook returned error status %d: %s", resp.StatusCode, helper.SanitizeLogValue(string(respBody)))
 	} else {
 		w.logf("Webhook sent successfully to %s", helper.SanitizeLogValue(webhookURL))
