@@ -1,4 +1,4 @@
-.PHONY: build build-api build-worker build-linux build-windows build-darwin build-all build-web goreleaser licenses clean run dev dev-build fmt vet test lint check-zig help
+.PHONY: build build-api build-worker build-linux build-windows build-darwin build-all build-web goreleaser licenses clean run dev dev-build fmt fmt-check vet test lint check-zig help
 
 BUILD_DIR=bin
 VERSION=$(shell git describe --tags --always --dirty 2>/dev/null || echo "dev")
@@ -98,7 +98,15 @@ vet:
 test:
 	go test ./... -v -count=1
 
-lint: fmt vet
+# Checks the format without a change. `make fmt` repairs it. The list comes from Go,
+# because gofmt on a directory would also read web/node_modules.
+GO_FILES = go list -f '{{$$d := .Dir}}{{range .GoFiles}}{{$$d}}/{{.}} {{end}}{{range .CgoFiles}}{{$$d}}/{{.}} {{end}}{{range .IgnoredGoFiles}}{{$$d}}/{{.}} {{end}}{{range .TestGoFiles}}{{$$d}}/{{.}} {{end}}{{range .XTestGoFiles}}{{$$d}}/{{.}} {{end}}' ./...
+
+fmt-check:
+	@files=$$($(GO_FILES)) && unformatted=$$(gofmt -l $$files) || exit 1; \
+	if [ -n "$$unformatted" ]; then echo "Not formatted, run make fmt:"; echo "$$unformatted"; exit 1; fi
+
+lint: fmt-check vet
 
 help:
 	@echo "Available targets:"

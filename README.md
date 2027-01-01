@@ -324,7 +324,8 @@ The API adds missing tables and columns at every start, so an update needs no ma
 | `make build`             | Build both binaries for this computer                    |
 | `make run`               | Build and start the API server                           |
 | `make test`              | Run all Go tests                                         |
-| `make lint`              | Run `go fmt` and `go vet`                                |
+| `make lint`              | Check the format of the Go code and run `go vet`         |
+| `make fmt`               | Format the Go code                                       |
 | `make build-linux`       | Build for Linux (amd64 and arm64)                        |
 | `make build-darwin`      | Build for macOS (amd64 and arm64)                        |
 | `make goreleaser`        | Build the release archives in Docker and publish nothing |
