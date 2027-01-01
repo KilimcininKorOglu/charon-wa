@@ -13,6 +13,7 @@ import {
   ExternalLink,
 } from "lucide-react"
 import api from "../../lib/api"
+import { apiFailure } from "../../lib/apiError"
 import type { ApiResponse, FileEntry } from "../../lib/types"
 import { useAuthStore } from "../../stores/authStore"
 import toast from "react-hot-toast"
@@ -73,8 +74,8 @@ export function FilesPage() {
       await api.delete("/api/files", { params: { path: entry.path } })
       toast.success("File deleted")
       fetchFiles(currentPath)
-    } catch {
-      toast.error("Failed to delete file")
+    } catch (err) {
+      toast.error(apiFailure(err, "Failed to delete file").message)
     }
   }
 

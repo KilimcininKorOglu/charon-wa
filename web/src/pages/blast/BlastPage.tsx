@@ -99,7 +99,7 @@ export function BlastPage() {
       await api.post(`/api/blast-outbox/configs/${configId}/toggle`)
       toast.success("Config toggled")
       fetchConfigs()
-    } catch { toast.error("Failed to toggle") }
+    } catch (err) { toast.error(apiFailure(err, "Failed to toggle").message) }
   }
 
   const handleDelete = async (configId: number) => {
@@ -109,7 +109,7 @@ export function BlastPage() {
       toast.success("Config deleted")
       if (selectedConfig?.id === configId) setSelectedConfig(null)
       fetchConfigs()
-    } catch { toast.error("Failed to delete") }
+    } catch (err) { toast.error(apiFailure(err, "Failed to delete").message) }
   }
 
   const handleSelectConfig = (config: WorkerConfig) => {

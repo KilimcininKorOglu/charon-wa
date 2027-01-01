@@ -36,7 +36,7 @@ export function useTemplates() {
   const deleteTemplate = async (id: number) => {
     if (!confirm("Delete template?")) return
     try { await api.delete(`/api/warming/templates/${id}`); toast.success("Deleted"); if (selectedTemplate?.id === id) setSelectedTemplate(null); fetchTemplates() }
-    catch { toast.error("Failed") }
+    catch (err) { toast.error(apiFailure(err, "Failed to delete the template").message) }
   }
   const selectTemplate = (t: WarmingTemplate) => {
     setSelectedTemplate(t)

@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- The web UI showed a fixed text such as "Failed to delete instance" for a refused action. It now shows the reason of the server, for example "Instance is still connected. Please logout first."
 - The Dashboard, Blast, Warming and Profile pages showed an empty list, or "admin users only", when the request failed. They now show the error with a button to try again
 - The web UI opened the login page for a signed-in user when the profile request failed, for example after a `429`. It now shows the problem with a button to try again
 - An avatar or logo above `MAX_AVATAR_SIZE_MB` was refused as "not a valid image". The answer has the code `FILE_TOO_LARGE` and names the limit, and the web UI shows it

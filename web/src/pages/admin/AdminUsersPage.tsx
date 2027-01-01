@@ -86,7 +86,7 @@ export function AdminUsersPage() {
           setSelectedUser({ ...selectedUser, is_active: !user.is_active })
         }
       }
-    } catch { toast.error("Failed to update user") }
+    } catch (err) { toast.error(apiFailure(err, "Failed to update user").message) }
   }
 
   const handleChangeRole = async (userId: number, role: string) => {
@@ -97,7 +97,7 @@ export function AdminUsersPage() {
       if (selectedUser?.id === userId) {
         setSelectedUser({ ...selectedUser, role })
       }
-    } catch { toast.error("Failed to change role") }
+    } catch (err) { toast.error(apiFailure(err, "Failed to change role").message) }
   }
 
   const handleDelete = async (userId: number) => {
@@ -128,7 +128,7 @@ export function AdminUsersPage() {
       await api.delete(`/api/admin/users/${selectedUser.id}/instances/${instanceId}`)
       toast.success("Instance revoked")
       fetchUserInstances(selectedUser.id)
-    } catch { toast.error("Failed to revoke instance") }
+    } catch (err) { toast.error(apiFailure(err, "Failed to revoke instance").message) }
   }
 
   const totalPages = Math.ceil(total / limit)

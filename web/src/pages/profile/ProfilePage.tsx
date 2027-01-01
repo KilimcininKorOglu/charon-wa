@@ -65,7 +65,7 @@ export function ProfilePage() {
         setNewKeyApp("")
         fetchApiKeys()
       } else { toast.error(res.data.message) }
-    } catch { toast.error("Failed to create API key") } finally { setCreatingKey(false) }
+    } catch (err) { toast.error(apiFailure(err, "Failed to create API key").message) } finally { setCreatingKey(false) }
   }
 
   const handleDeleteKey = async (id: number) => {
@@ -74,7 +74,7 @@ export function ProfilePage() {
       await api.delete(`/api/api-keys/${id}`)
       toast.success("API key deleted")
       fetchApiKeys()
-    } catch { toast.error("Failed to delete") }
+    } catch (err) { toast.error(apiFailure(err, "Failed to delete").message) }
   }
 
   const copyToClipboard = (text: string) => {

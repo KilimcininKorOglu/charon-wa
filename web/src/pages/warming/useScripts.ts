@@ -28,12 +28,12 @@ export function useScripts() {
 
   const createScript = async () => {
     try { await api.post("/api/warming/scripts", newScript); toast.success("Created"); setShowCreate(false); setNewScript({ title: "", description: "", category: "casual" }); fetchScripts() }
-    catch { toast.error("Failed") }
+    catch (err) { toast.error(apiFailure(err, "Failed to create the script").message) }
   }
   const deleteScript = async (id: number) => {
     if (!confirm("Delete script?")) return
     try { await api.delete(`/api/warming/scripts/${id}`); toast.success("Deleted"); if (lines.expandedScript === id) lines.closeLines(); if (selectedScript?.id === id) setSelectedScript(null); fetchScripts() }
-    catch { toast.error("Failed") }
+    catch (err) { toast.error(apiFailure(err, "Failed to delete the script").message) }
   }
   const selectScript = (script: WarmingScript) => {
     setSelectedScript(script)
@@ -45,7 +45,7 @@ export function useScripts() {
     try {
       await api.put(`/api/warming/scripts/${selectedScript.id}`, editScript)
       toast.success("Script updated"); fetchScripts()
-    } catch { toast.error("Failed to update") } finally { setSaving(false) }
+    } catch (err) { toast.error(apiFailure(err, "Failed to update the script").message) } finally { setSaving(false) }
   }
 
   return {

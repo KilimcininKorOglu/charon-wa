@@ -98,13 +98,13 @@ export function InstancesPage() {
         setCircle("")
         fetchInstances()
       } else { toast.error(res.data.message) }
-    } catch { toast.error("Failed to create instance") } finally { setCreating(false) }
+    } catch (err) { toast.error(apiFailure(err, "Failed to create instance").message) } finally { setCreating(false) }
   }
 
   const handleScanQR = async (instanceId: string) => {
     setScanningId(instanceId)
     setQrData(null)
-    try { await api.get(`/api/qr/${instanceId}`) } catch { toast.error("Failed to start QR scan"); setScanningId(null) }
+    try { await api.get(`/api/qr/${instanceId}`) } catch (err) { toast.error(apiFailure(err, "Failed to start QR scan").message); setScanningId(null) }
   }
 
   const handleDelete = async (instanceId: string) => {
@@ -114,7 +114,7 @@ export function InstancesPage() {
       toast.success("Instance deleted")
       if (selected?.instanceId === instanceId) setSelected(null)
       fetchInstances()
-    } catch { toast.error("Failed to delete instance") }
+    } catch (err) { toast.error(apiFailure(err, "Failed to delete instance").message) }
   }
 
   const handleLogout = async (instanceId: string) => {
@@ -133,7 +133,7 @@ export function InstancesPage() {
       await api.patch(`/api/instances/${selected.instanceId}`, editForm)
       toast.success("Instance updated")
       fetchInstances()
-    } catch { toast.error("Failed to update") } finally { setSaving(false) }
+    } catch (err) { toast.error(apiFailure(err, "Failed to update").message) } finally { setSaving(false) }
   }
 
   const handleWebhookChange = (instanceId: string, webhookUrl: string) => {
@@ -153,7 +153,7 @@ export function InstancesPage() {
         setInstances((prev) => prev.map((i) => i.instanceId === selected.instanceId ? { ...i, isConnected } : i))
         toast.success(isConnected ? "Connected" : "Disconnected")
       }
-    } catch { toast.error("Failed to check status") } finally { setRefreshingStatus(false) }
+    } catch (err) { toast.error(apiFailure(err, "Failed to check status").message) } finally { setRefreshingStatus(false) }
   }
 
   const statusBadge = (inst: Instance) => {

@@ -54,7 +54,7 @@ export function useRooms() {
   const deleteRoom = async (id: string) => {
     if (!confirm("Delete room?")) return
     try { await api.delete(`/api/warming/rooms/${id}`); toast.success("Deleted"); if (selectedRoom?.id === id) setSelectedRoom(null); fetchRooms() }
-    catch { toast.error("Failed") }
+    catch (err) { toast.error(apiFailure(err, "Failed to delete the room").message) }
   }
 
   const selectRoom = (room: WarmingRoom) => {

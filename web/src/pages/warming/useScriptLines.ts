@@ -39,7 +39,7 @@ export function useScriptLines(scripts: WarmingScript[]) {
   const deleteLine = async (lineId: number) => {
     if (!expandedScript) return
     try { await api.delete(`/api/warming/scripts/${expandedScript}/lines/${lineId}`); toast.success("Deleted"); fetchLines(expandedScript) }
-    catch { toast.error("Failed") }
+    catch (err) { toast.error(apiFailure(err, "Failed to delete the line").message) }
   }
   const startEdit = (line: WarmingScriptLine) => { setEditingLine(line.id); setEditContent(line.messageContent) }
   const saveLine = async (line: WarmingScriptLine) => {
@@ -56,7 +56,7 @@ export function useScriptLines(scripts: WarmingScript[]) {
       const res = await api.post<ApiResponse>(`/api/warming/scripts/${expandedScript}/lines/generate`, { lineCount: genCount, category: script?.category || "casual" })
       if (res.data.success) { toast.success("Lines generated"); fetchLines(expandedScript) }
       else toast.error(res.data.message)
-    } catch { toast.error("Generation failed") }
+    } catch (err) { toast.error(apiFailure(err, "Failed to generate the lines").message) }
   }
   const reorderLine = async (lineId: number, direction: "up" | "down") => {
     if (!expandedScript) return
@@ -69,7 +69,7 @@ export function useScriptLines(scripts: WarmingScript[]) {
       return { id: l.id, sequenceOrder: i + 1 }
     })
     try { await api.put(`/api/warming/scripts/${expandedScript}/lines/reorder`, { lines: reordered }); fetchLines(expandedScript) }
-    catch { toast.error("Reorder failed") }
+    catch (err) { toast.error(apiFailure(err, "Failed to reorder the lines").message) }
   }
 
   return {
