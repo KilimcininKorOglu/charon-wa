@@ -23,6 +23,7 @@
 
 ### Fixed
 - No instance could be linked, because WhatsApp refused the outdated client version of the whatsmeow library ("Client outdated"). The library is now at the version of 22 December 2026. It adds tables and columns to the WhatsApp database at the first start
+- The `logged_out` status event had no phone number and a connection time in the year 1
 - The logout of an instance that was deleted at the same moment failed and blocked its automatic reconnect
 - After a lock of 15 minutes, one wrong password locked the account again. The user now has five new attempts
 - The Messages page showed the messages of every person and group in each chat. A chat now shows only its own messages, and the list shows the number of unread messages

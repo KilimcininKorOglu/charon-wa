@@ -456,40 +456,25 @@ func GetInstanceByInstanceID(instanceID string) (*Instance, error) {
     `
 
 	inst := &Instance{}
-
-	var (
-		jidNS            sql.NullString
-		phoneNS          sql.NullString
-		nameNS           sql.NullString
-		profileNS        sql.NullString
-		aboutNS          sql.NullString
-		platformNS       sql.NullString
-		qrCodeNS         sql.NullString
-		qrExpiresAtNT    sql.NullTime
-		connectedAtNT    sql.NullTime
-		disconnectedAtNT sql.NullTime
-		lastSeenNT       sql.NullTime
-	)
-
 	err := database.AppDB.QueryRow(query, instanceID).Scan(
 		&inst.ID,
 		&inst.InstanceID,
-		&phoneNS,
-		&jidNS,
+		&inst.PhoneNumber,
+		&inst.JID,
 		&inst.Status,
 		&inst.IsConnected,
-		&nameNS,
-		&profileNS,
-		&aboutNS,
-		&platformNS,
+		&inst.Name,
+		&inst.ProfilePicture,
+		&inst.About,
+		&inst.Platform,
 		&inst.BatteryLevel,
 		&inst.BatteryCharging,
-		&qrCodeNS,
-		&qrExpiresAtNT,
+		&inst.QRCode,
+		&inst.QRExpiresAt,
 		&inst.CreatedAt,
-		&connectedAtNT,
-		&disconnectedAtNT,
-		&lastSeenNT,
+		&inst.ConnectedAt,
+		&inst.DisconnectedAt,
+		&inst.LastSeen,
 		&inst.SessionData,
 		&inst.WebhookURL,
 		&inst.WebhookSecret,
@@ -500,10 +485,6 @@ func GetInstanceByInstanceID(instanceID string) (*Instance, error) {
 	if err != nil {
 		return nil, err
 	}
-
-	// Assign from Null* variables to struct fields
-	inst.QRCode = qrCodeNS
-	inst.QRExpiresAt = qrExpiresAtNT
 
 	return inst, nil
 }
