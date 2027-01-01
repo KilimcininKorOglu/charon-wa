@@ -257,12 +257,7 @@ func followPairing(ctx context.Context, instanceID string, qrChan <-chan whatsme
 		}
 
 		if ctx.Err() != nil {
-			println("\n✗ QR Generation cancelled or timeout for instance:", instanceID)
-			publishWSEvent(ws.EventQRTimeout, map[string]any{
-				"instance_id": instanceID,
-				"status":      "cancelled",
-				"reason":      ctx.Err().Error(),
-			})
+			publishPairingStop(instanceID, ctx.Err())
 			return
 		}
 		if !open {
@@ -277,6 +272,17 @@ func followPairing(ctx context.Context, instanceID string, qrChan <-chan whatsme
 			return
 		}
 	}
+}
+
+// publishPairingStop tells the clients that the time limit or a cancellation ended the
+// pairing. A logout and a deletion of the instance also cancel it.
+func publishPairingStop(instanceID string, reason error) {
+	println("\n✗ QR generation ended for instance:", instanceID, "->", reason.Error())
+	event, status := ws.EventQRCancelled, "cancelled"
+	if errors.Is(reason, context.DeadlineExceeded) {
+		event, status = ws.EventQRTimeout, "timeout"
+	}
+	publishWSEvent(event, map[string]any{"instance_id": instanceID, "status": status})
 }
 
 // endPairing ends a running pairing and reports whether there was one.
@@ -369,22 +375,6 @@ func CancelQR(c echo.Context) error {
 	if !endPairing(instanceID) {
 		return ErrorResponse(c, 404, "No active QR generation", "NO_QR_SESSION", "No QR generation in progress for this instance.")
 	}
-	println("\n✗ User cancelled QR generation for instance:", instanceID)
-
-	// Broadcast cancel event via WebSocket
-	if service.Realtime != nil {
-		cancelEvt := ws.WsEvent{
-			Event:     ws.EventQRCancelled,
-			Timestamp: time.Now().UTC(),
-			Data: map[string]any{
-				"instance_id": instanceID,
-				"status":      "cancelled",
-				"message":     "User cancelled QR generation",
-			},
-		}
-		service.Realtime.Publish(cancelEvt)
-	}
-
 	return SuccessResponse(c, 200, "QR generation cancelled successfully", map[string]any{
 		"instance_id": instanceID,
 		"status":      "cancelled",
