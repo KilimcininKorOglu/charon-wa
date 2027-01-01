@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- The Profile page says when the browser did not copy a new API key. Before, it always reported success, also over plain HTTP, where browsers do not allow copying, and the key was lost
 - After a password change the web UI shows the login page at once. Before, the page stayed open although the change had ended the session, and the next click failed
 - A cancelled QR code login no longer shows an error. An expired one sends `QR_TIMEOUT`, a cancelled one only `QR_CANCELLED`
 - A QR code login that WhatsApp refuses now ends at once with an explanation. Before, the page waited for 3 minutes or showed an internal code. `INSTANCE_ERROR` has the code in `code`

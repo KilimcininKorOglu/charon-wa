@@ -77,9 +77,12 @@ export function ProfilePage() {
     } catch (err) { toast.error(apiFailure(err, "Failed to delete").message) }
   }
 
-  const copyToClipboard = (text: string) => {
-    navigator.clipboard.writeText(text)
-    toast.success("Copied to clipboard")
+  const copyToClipboard = async (text: string) => {
+    try {
+      // Over plain HTTP the browser has no navigator.clipboard, which also throws here.
+      await navigator.clipboard.writeText(text)
+      toast.success("Copied to clipboard")
+    } catch { toast.error("The browser did not allow copying. Select the key and copy it by hand.") }
   }
 
   const handleUpdateProfile = async (e: FormEvent) => {
