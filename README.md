@@ -7,7 +7,9 @@
 
 **WhatsApp Multi-Instance Automation API**
 
-REST API for WhatsApp Web automation, multi-instance management, and real-time messaging built with Go, Echo v4, and whatsmeow. Includes a cyberpunk-themed React web UI and a standalone blast outbox worker.
+Charon is a self-hosted REST API and web UI that runs many WhatsApp accounts from one server. It is written in Go and uses [whatsmeow](https://github.com/tulir/whatsmeow) and PostgreSQL.
+
+Charon sends and receives messages in real time, warms up new numbers, and sends queued messages with a separate outbox worker. The web UI is a React app with a cyberpunk theme.
 
 ---
 
