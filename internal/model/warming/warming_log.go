@@ -38,7 +38,8 @@ type WarmingLogResponse struct {
 }
 
 // warmingLogFilter builds the WHERE/ORDER/LIMIT tail of the log query. A
-// non-admin caller only sees their own rows, and may filter by a room they own.
+// non-admin caller only sees their own rows and the rows without an owner in
+// their own rooms, and may filter by a room they own.
 func warmingLogFilter(roomID, status string, limit int, userID int64, isAdmin bool) (string, []any, error) {
 	query := ""
 	var args []any
@@ -46,7 +47,7 @@ func warmingLogFilter(roomID, status string, limit int, userID int64, isAdmin bo
 
 	// RBAC: Filter by ownership for non-admin users
 	if !isAdmin {
-		query += fmt.Sprintf(" AND (created_by = $%d OR created_by IS NULL)", argIndex)
+		query += fmt.Sprintf(" AND (created_by = $%[1]d OR (created_by IS NULL AND room_id IN (SELECT id FROM warming_rooms WHERE created_by = $%[1]d)))", argIndex)
 		args = append(args, userID)
 		argIndex++
 	}
