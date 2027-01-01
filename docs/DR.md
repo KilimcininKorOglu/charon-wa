@@ -6,10 +6,10 @@ able to execute these steps from raw database and filesystem access.
 
 ## Recovery Objectives
 
-| Metric | Target | Notes                                                        |
-| ------ | ------ | ------------------------------------------------------------ |
-| RPO    | 1 hour | PostgreSQL PITR + hourly logical dump of `APP_DATABASE_URL`. |
-| RTO    | 2 hours | Restore database, re-mount uploads volume, redeploy image.  |
+| Metric | Target  | Notes                                                        |
+|--------|---------|--------------------------------------------------------------|
+| RPO    | 1 hour  | PostgreSQL PITR + hourly logical dump of `APP_DATABASE_URL`. |
+| RTO    | 2 hours | Restore database, re-mount uploads volume, redeploy image.   |
 
 The WhatsApp session blob (`instances.session_data`) is part of the backup but
 is re-usable only while the paired device has not been logged out. If the pair
@@ -59,15 +59,15 @@ available.
 
 3. Populate `.env` from the secret manager. Confirm these settings explicitly:
 
-   | Variable              | Required production value                              |
-   | --------------------- | ------------------------------------------------------ |
-   | `CORS_ALLOW_ORIGINS`  | Explicit list, no wildcards                            |
-   | `COOKIE_SECURE`       | `true`                                                 |
-   | `BEHIND_PROXY`        | `true` when behind Coolify/nginx                       |
-   | `BASEURL`             | Public host (without protocol)                         |
-   | `DATABASE_URL`        | Includes `sslmode=require` in production               |
-   | `OUTBOX_API_USER/PASS`| Rotated pair (old credentials no longer valid)         |
-   | `SESSION_EXPIRY`      | `168h` (sliding) — absolute cap is 30d, hard-coded     |
+   | Variable               | Required production value                          |
+   |------------------------|----------------------------------------------------|
+   | `CORS_ALLOW_ORIGINS`   | Explicit list, no wildcards                        |
+   | `COOKIE_SECURE`        | `true`                                             |
+   | `BEHIND_PROXY`         | `true` when behind Coolify/nginx                   |
+   | `BASEURL`              | Public host (without protocol)                     |
+   | `DATABASE_URL`         | Includes `sslmode=require` in production           |
+   | `OUTBOX_API_USER/PASS` | Rotated pair (old credentials no longer valid)     |
+   | `SESSION_EXPIRY`       | `168h` (sliding) — absolute cap is 30d, hard-coded |
 
 4. Deploy the image and wait for `/health` to respond.
 
