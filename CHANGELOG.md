@@ -35,6 +35,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- A Docker build in a checkout with `web/node_modules` used the npm packages of the host and not the locked ones, so an old package could stay in the web UI after an update
 - The button "AI Generate" on the Warming page promised AI, but the lines come from a template. It is now called "Generate from Template"
 - After the upload of a new avatar, logo or favicon the page still showed the old picture. `avatar_url`, `logo_url`, `ico_url` and `second_logo_url` now end with a version of the picture (`?v=...`), which changes with each new picture
 - A browser could store an error answer for a file of the web UI for up to one year, for example when the request limit was reached, and then showed an empty page until its cache was cleared. Error answers are no longer stored
