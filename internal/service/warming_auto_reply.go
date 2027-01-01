@@ -272,8 +272,8 @@ func fallbackReply(room *warmingModel.WarmingRoom) (autoReply, error) {
 }
 
 func getAIReply(room *warmingModel.WarmingRoom) (string, error) {
-	// Get conversation history
-	history, err := warmingModel.GetConversationHistory(room.ID, room.WhitelistedNumber.String, config.AIConversationHistoryLimit)
+	// The person never received the answers of an earlier dry run.
+	history, err := warmingModel.GetConversationHistory(room.ID, room.WhitelistedNumber.String, config.AIConversationHistoryLimit, !room.SendRealMessage)
 	if err != nil {
 		return "", fmt.Errorf("failed to get conversation history: %w", err)
 	}
@@ -351,8 +351,8 @@ func sendReply(instanceID string, address types.JID, reply autoReply, room *warm
 	}
 
 	if !room.SendRealMessage {
-		logWarming(room.ID, lineID, instanceID, recipient, message, "SUCCESS", "dry-run mode", userID)
-		publishHumanVsBotEvent(room, instanceID, recipient, message, "SUCCESS", "dry-run mode", "BOT")
+		logWarming(room.ID, lineID, instanceID, recipient, message, "SUCCESS", warmingModel.DryRunNote, userID)
+		publishHumanVsBotEvent(room, instanceID, recipient, message, "SUCCESS", warmingModel.DryRunNote, "BOT")
 		return nil
 	}
 

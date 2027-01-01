@@ -16,7 +16,7 @@ import (
 func TestInterruptedReadReturnsAnError(t *testing.T) {
 	reads := map[string]func() error{
 		"GetUserInstanceCircles": func() error { _, err := model.GetUserInstanceCircles(1); return err },
-		"GetConversationHistory": func() error { _, err := warming.GetConversationHistory(uuid.New(), "1", 10); return err },
+		"GetConversationHistory": func() error { _, err := warming.GetConversationHistory(uuid.New(), "1", 10, true); return err },
 		"GetAllWarmingScripts":   func() error { _, err := warming.GetAllWarmingScripts("", "", 1, true); return err },
 		"GetAllWarmingTemplates": func() error { _, err := warming.GetAllWarmingTemplates("", 1, true); return err },
 	}
