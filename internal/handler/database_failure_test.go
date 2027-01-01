@@ -38,6 +38,19 @@ func useDatabases(t *testing.T, app, outbox *sql.DB) {
 	t.Cleanup(func() { database.AppDB, database.OutboxDB = previousApp, previousOutbox })
 }
 
+// closeDatabases makes every query fail until the test ends.
+func closeDatabases(t *testing.T) {
+	t.Helper()
+	closed, err := sql.Open("postgres", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := closed.Close(); err != nil {
+		t.Fatal(err)
+	}
+	useDatabases(t, closed, closed)
+}
+
 // A client that gets 404 for its message queues it again, and a user who gets 404
 // for a key believes that it is gone. Only a record that is missing, or that belongs
 // to somebody else, may answer 404.
@@ -56,14 +69,7 @@ func TestDatabaseFailureIsNotAMissingRecord(t *testing.T) {
 		}
 	}
 
-	closed, err := sql.Open("postgres", "")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if err := closed.Close(); err != nil {
-		t.Fatal(err)
-	}
-	useDatabases(t, closed, closed)
+	closeDatabases(t)
 	for name, handle := range handlers {
 		checkStatusForID(t, name+" without a database", handle, "1", http.StatusInternalServerError)
 	}

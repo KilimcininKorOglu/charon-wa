@@ -295,7 +295,8 @@ func RevokeInstance(c echo.Context) error {
 		return ErrorResponse(c, http.StatusBadRequest, "Instance ID is required", "MISSING_FIELD", "")
 	}
 
-	if err := model.RevokeInstanceFromUser(userID, instanceID); err != nil {
+	err = model.RevokeInstanceFromUser(userID, instanceID)
+	if errors.Is(err, model.ErrNoPermission) {
 		return ErrorResponse(c, http.StatusNotFound, "Instance assignment not found", "NOT_FOUND", "")
 	}
 	// An admin keeps access without an assignment.
