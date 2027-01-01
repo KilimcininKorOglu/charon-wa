@@ -1409,11 +1409,35 @@
         ],
         "parameters": [],
         "requestBody": {
+          "required": true,
           "content": {
-            "application/x-www-form-urlencoded": {
+            "application/json": {
               "schema": {
                 "type": "object",
-                "properties": {}
+                "properties": {
+                  "to": {
+                    "type": "string"
+                  },
+                  "mediaUrl": {
+                    "type": "string"
+                  },
+                  "caption": {
+                    "type": "string"
+                  },
+                  "mediaType": {
+                    "type": "string",
+                    "enum": ["image", "video", "audio", "document"]
+                  }
+                },
+                "required": [
+                  "to",
+                  "mediaUrl"
+                ]
+              },
+              "example": {
+                "to": "+919000000000",
+                "mediaUrl": "https://example.com/image.jpg",
+                "caption": "Our new catalog"
               }
             }
           }
@@ -6687,7 +6711,7 @@
                   },
                   "priority": {
                     "type": "integer",
-                    "description": "Delivery priority (higher = earlier)"
+                    "description": "Stored number. It does not change the order of the messages"
                   },
                   "table_id": {
                     "type": "string",
@@ -7103,7 +7127,7 @@
     "/api/warming/scripts/{scriptId}/lines/reorder": {
       "put": {
         "summary": "Reorder warming script lines",
-        "description": "Bulk-update the sort order of script lines. Accepts an array of {id, sort_order} entries.",
+        "description": "Bulk-update the sort order of script lines. Accepts an array of {id, sequenceOrder} entries.",
         "tags": [
           "Warming"
         ],
@@ -7139,14 +7163,15 @@
                       "type": "object",
                       "required": [
                         "id",
-                        "sort_order"
+                        "sequenceOrder"
                       ],
                       "properties": {
                         "id": {
                           "type": "integer"
                         },
-                        "sort_order": {
-                          "type": "integer"
+                        "sequenceOrder": {
+                          "type": "integer",
+                          "minimum": 1
                         }
                       }
                     }
