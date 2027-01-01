@@ -221,11 +221,11 @@ func chooseReply(room *warmingModel.WarmingRoom, instanceID, sender string) (str
 	if !room.AIEnabled {
 		return getScriptReply(room)
 	}
-	if !config.AIEnabled {
-		return fallbackReply(room)
-	}
 
-	reply, err := getAIReply(room)
+	reply, err := "", ai.ErrDisabled
+	if config.AIEnabled {
+		reply, err = getAIReply(room)
+	}
 	if err == nil {
 		return reply, 0, nil
 	}

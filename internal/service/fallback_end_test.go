@@ -10,6 +10,26 @@ import (
 	"charon/internal/dbtest"
 )
 
+// A room can forbid the script as a replacement for the AI. It must then stay silent
+// while the AI is off on the server, as it does when the AI fails, and its owner must
+// see the reason.
+func TestRoomWithoutFallbackIsSilentWhileTheAIIsOff(t *testing.T) {
+	useAI(t, "test-key", func(http.ResponseWriter, *http.Request) { t.Error("the AI was asked") })
+	config.AIEnabled = false
+
+	answer(activeRoom(t))
+
+	if n := countRows(t, `SELECT COUNT(*) FROM warming_logs WHERE status = 'SUCCESS'`); n != 0 {
+		t.Errorf("%d answers were sent, want none", n)
+	}
+	if n := countRows(t, `SELECT COUNT(*) FROM warming_rooms WHERE status = 'ACTIVE' AND current_sequence = 0`); n != 1 {
+		t.Error("the room moved on in its script or ended")
+	}
+	if n := countRows(t, `SELECT COUNT(*) FROM warming_logs WHERE status = 'FAILED' AND error_message LIKE '%AI_ENABLED%'`); n != 1 {
+		t.Errorf("%d log entries with the reason, want 1", n)
+	}
+}
+
 // An AI can fail for a while, or be off on the server. The script replaces its
 // answers, but the end of the script must not end the room: the AI answers again
 // as soon as it works.

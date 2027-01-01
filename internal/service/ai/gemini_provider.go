@@ -122,11 +122,17 @@ func extractReply(result *genai.GenerateContentResponse) (string, error) {
 	return strings.TrimSpace(responseText), nil
 }
 
+// ErrDisabled stands for the answer of an AI room while AI_ENABLED is not true.
+var ErrDisabled = errors.New("AI is switched off")
+
 var errNoAPIKey = errors.New("gemini API key not configured")
 
 // FailureReason explains a failed reply to the owner of a room. The text of the
 // error stays in the server log, because it can hold internal details.
 func FailureReason(err error) string {
+	if errors.Is(err, ErrDisabled) {
+		return "AI reply failed: AI_ENABLED is not true on the server"
+	}
 	if errors.Is(err, errNoAPIKey) {
 		return "AI reply failed: GEMINI_API_KEY is not set on the server"
 	}
