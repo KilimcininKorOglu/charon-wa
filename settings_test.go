@@ -2,6 +2,7 @@ package main
 
 import (
 	"errors"
+	"flag"
 	"maps"
 	"os"
 	"os/exec"
@@ -19,9 +20,9 @@ func startAPI(t *testing.T, settings map[string]string) string {
 	}
 	// The path is the one of this test binary.
 	// #nosec G204
-	cmd := exec.Command(executable, "-test.run=^TestIncompleteSettingsEndTheStartAtOnce$")
+	cmd := exec.Command(executable, "-test.run=^TestIncompleteSettingsEndTheStartAtOnce$", "start-api")
 	cmd.Dir = t.TempDir() // without a .env file
-	cmd.Env = []string{"RUN_MAIN=1"}
+	cmd.Env = []string{}  // not the environment of the test
 	for name, value := range settings {
 		cmd.Env = append(cmd.Env, name+"="+value)
 	}
@@ -35,7 +36,7 @@ func startAPI(t *testing.T, settings map[string]string) string {
 // A later step changes the database and connects every WhatsApp account. A start that
 // cannot succeed must end before all of them and name the setting.
 func TestIncompleteSettingsEndTheStartAtOnce(t *testing.T) {
-	if os.Getenv("RUN_MAIN") == "1" {
+	if flag.Arg(0) == "start-api" {
 		main()
 		return
 	}
