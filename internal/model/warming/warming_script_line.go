@@ -226,6 +226,11 @@ func ReorderScriptLines(scriptID int64, req *ReorderScriptLinesRequest) error {
 	}
 	defer func() { _ = tx.Rollback() }()
 
+	sent, err := countSentLines(tx, scriptID)
+	if err != nil {
+		return err
+	}
+
 	// PHASE 1: Set all sequences to temporary negative values to avoid unique
 	// constraint conflicts. This prevents conflicts when swapping sequences
 	// (e.g., 1→2 and 2→1).
@@ -243,10 +248,56 @@ func ReorderScriptLines(scriptID int64, req *ReorderScriptLinesRequest) error {
 		}
 	}
 
+	if err := moveRoomPositions(tx, scriptID, sent); err != nil {
+		return err
+	}
+
 	if err := tx.Commit(); err != nil {
 		return fmt.Errorf("failed to commit transaction: %w", err)
 	}
 
+	return nil
+}
+
+// countSentLines locks the rooms of the script and returns how many lines each has
+// passed.
+func countSentLines(tx *sql.Tx, scriptID int64) (map[string]int, error) {
+	rows, err := tx.Query(`
+		SELECT r.id, (SELECT COUNT(*) FROM warming_script_lines l WHERE l.script_id = r.script_id AND l.sequence_order <= r.current_sequence)
+		FROM warming_rooms r
+		WHERE r.script_id = $1
+		ORDER BY r.id
+		FOR UPDATE OF r`, scriptID)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read the room positions: %w", err)
+	}
+	defer func() { _ = rows.Close() }()
+
+	sent := map[string]int{}
+	for rows.Next() {
+		var roomID string
+		var count int
+		if err := rows.Scan(&roomID, &count); err != nil {
+			return nil, fmt.Errorf("failed to read a room position: %w", err)
+		}
+		sent[roomID] = count
+	}
+	return sent, rows.Err()
+}
+
+// moveRoomPositions puts each room behind as many lines as before. A room stores the
+// number of its last line, and new numbers would otherwise make it skip or repeat lines.
+func moveRoomPositions(tx *sql.Tx, scriptID int64, sent map[string]int) error {
+	for roomID, count := range sent {
+		if _, err := tx.Exec(`
+			UPDATE warming_rooms SET current_sequence = COALESCE((
+				SELECT MAX(sequence_order) FROM (
+					SELECT sequence_order FROM warming_script_lines WHERE script_id = $2 ORDER BY sequence_order LIMIT $3
+				) passed), 0)
+			WHERE id = $1`, roomID, scriptID, count); err != nil {
+			return fmt.Errorf("failed to move the position of room %s: %w", roomID, err)
+		}
+	}
 	return nil
 }
 

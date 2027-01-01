@@ -61,13 +61,11 @@ export function useScriptLines(scripts: WarmingScript[]) {
   const reorderLine = async (lineId: number, direction: "up" | "down") => {
     if (!expandedScript) return
     const idx = lines.findIndex(l => l.id === lineId)
-    if ((direction === "up" && idx <= 0) || (direction === "down" && idx >= lines.length - 1)) return
-    const swapIdx = direction === "up" ? idx - 1 : idx + 1
-    const reordered = lines.map((l, i) => {
-      if (i === idx) return { id: l.id, sequenceOrder: swapIdx + 1 }
-      if (i === swapIdx) return { id: l.id, sequenceOrder: idx + 1 }
-      return { id: l.id, sequenceOrder: i + 1 }
-    })
+    const line = lines[idx]
+    const neighbour = lines[direction === "up" ? idx - 1 : idx + 1]
+    if (!line || !neighbour) return
+    // Only these two change. A running room counts by the numbers of the other lines.
+    const reordered = [{ id: line.id, sequenceOrder: neighbour.sequenceOrder }, { id: neighbour.id, sequenceOrder: line.sequenceOrder }]
     try { await api.put(`/api/warming/scripts/${expandedScript}/lines/reorder`, { lines: reordered }); fetchLines(expandedScript) }
     catch (err) { toast.error(apiFailure(err, "Failed to reorder the lines").message) }
   }
