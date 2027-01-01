@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- One account could open unlimited WebSockets and delay the live events of all users. A user can now have at most 50 open sockets on `/ws` and 50 for each instance on `/api/listen`. The server closes a further one with the code `1013`
 - After a change of `whitelistedNumber` in an AI room, the AI no longer reads the messages of the previous person
 - An AI room no longer finishes when the AI fails and its script has no line left. It answers again as soon as the AI works
 - An outbox worker without `allow_media` no longer takes and fails a message with a file when another configuration of the same user may send it

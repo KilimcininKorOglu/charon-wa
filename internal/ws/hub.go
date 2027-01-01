@@ -31,7 +31,15 @@ type Client struct {
 	APIKeyID  int
 
 	InstanceID string
+
+	// refused is set before send closes, when the user has too many sockets.
+	refused bool
 }
+
+// maxSocketsPerUser limits the open sockets of one user for the same address: /ws,
+// or the listen address of one instance. Every socket costs memory and work for
+// each event, and all users share the hub.
+const maxSocketsPerUser = 50
 
 // Hub stores all active clients and handles event broadcasting.
 type Hub struct {
@@ -68,9 +76,7 @@ func (h *Hub) Run() {
 	for {
 		select {
 		case client := <-h.register:
-			h.mu.Lock()
-			h.clients[client] = true
-			h.mu.Unlock()
+			h.add(client)
 
 		case client := <-h.unregister:
 			h.mu.Lock()
@@ -86,16 +92,47 @@ func (h *Hub) Run() {
 	}
 }
 
+// add registers the client, or closes it when its user has too many sockets.
+func (h *Hub) add(client *Client) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	open := 0
+	for other := range h.clients {
+		if other.UserID == client.UserID && other.InstanceID == client.InstanceID {
+			open++
+		}
+	}
+	if open >= maxSocketsPerUser {
+		client.refused = true
+		close(client.send)
+		return
+	}
+	h.clients[client] = true
+}
+
 // deliver queues the event for every client that may see it and returns the
 // clients whose send buffer is full. It holds only the read lock, because the
-// access check can query the database.
+// access check can query the database. It checks each user once, so many sockets
+// of one user do not delay the event for the others.
 func (h *Hub) deliver(event WsEvent) []*Client {
 	h.mu.RLock()
 	defer h.mu.RUnlock()
 
+	checked := map[int]bool{}
+	hasAccess := func(userID int) bool {
+		allowed, known := checked[userID]
+		if !known {
+			// Deny by default if no checker is configured.
+			allowed = instanceAccessChecker != nil && instanceAccessChecker(userID, event.InstanceID)
+			checked[userID] = allowed
+		}
+		return allowed
+	}
+
 	var stalled []*Client
 	for client := range h.clients {
-		if !h.shouldDeliverEvent(client, event) {
+		if !shouldDeliverEvent(client, event, hasAccess) {
 			continue
 		}
 		select {
@@ -181,8 +218,9 @@ func SetInstanceAccessChecker(checker InstanceAccessChecker) {
 // Otherwise admins receive everything, and other users get events for their instances.
 // A viewer gets only the status of an instance, which the instance list shows too.
 // The other events carry message texts, or the pairing code, and who scans that code
-// connects the own WhatsApp account to the instance.
-func (h *Hub) shouldDeliverEvent(client *Client, event WsEvent) bool {
+// connects the own WhatsApp account to the instance. hasAccess tells whether a user
+// may see the instance of the event.
+func shouldDeliverEvent(client *Client, event WsEvent, hasAccess func(userID int) bool) bool {
 	if client.InstanceID != "" && client.InstanceID != event.InstanceID {
 		return false
 	}
@@ -195,10 +233,7 @@ func (h *Hub) shouldDeliverEvent(client *Client, event WsEvent) bool {
 	if client.IsViewer && event.Event != EventInstanceStatusChanged {
 		return false
 	}
-	if instanceAccessChecker != nil {
-		return instanceAccessChecker(client.UserID, event.InstanceID)
-	}
-	return false // Deny by default if no checker is configured
+	return hasAccess(client.UserID)
 }
 
 // RealtimePublisher is the interface held by other services
@@ -221,6 +256,15 @@ func NewClient(hub *Hub, conn *websocket.Conn, userID int, isAdmin bool) *Client
 	}
 }
 
+// closeReason returns the content of the close message, which is empty except for a
+// refused socket.
+func (c *Client) closeReason() []byte {
+	if c.refused {
+		return websocket.FormatCloseMessage(websocket.CloseTryAgainLater, "too many open sockets")
+	}
+	return nil
+}
+
 // WritePump is a loop that sends events from the send channel to the WS connection.
 // Usually called as a goroutine from the /ws handler.
 func (c *Client) WritePump() {
@@ -241,7 +285,7 @@ func (c *Client) WritePump() {
 			if !ok {
 				// Channel closed. The peer may already be gone, so a write error
 				// here is expected and the connection closes either way.
-				_ = c.conn.WriteMessage(websocket.CloseMessage, []byte{})
+				_ = c.conn.WriteMessage(websocket.CloseMessage, c.closeReason())
 				return
 			}
 

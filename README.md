@@ -707,7 +707,7 @@ A room runs a conversation. There are two types:
 | `/ws`                     | Session            | System events of all instances that you can access. A viewer gets only `INSTANCE_STATUS_CHANGED` |
 | `/api/listen/:instanceId` | Session or API key | Incoming messages and system events of one instance, which must be connected                     |
 
-Use `wss://` when the server uses HTTPS. A browser can connect only from an origin in `CORS_ALLOW_ORIGINS`. The server sends a ping every 5 minutes and closes a connection that does not answer for 15 minutes.
+Use `wss://` when the server uses HTTPS. A browser can connect only from an origin in `CORS_ALLOW_ORIGINS`. The server sends a ping every 5 minutes and closes a connection that does not answer for 15 minutes. A user can have at most 50 open connections on `/ws` and 50 for each instance on `/api/listen`. The server closes a further one with the code `1013`.
 
 Every event has the same form:
 
