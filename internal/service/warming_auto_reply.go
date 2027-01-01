@@ -196,9 +196,11 @@ func roomStillAnswers(roomID uuid.UUID, instanceID, sender string) *warmingModel
 
 // processAutoReply answers a message after the delay of the room. The owner can
 // change the room during the delay and while the AI writes, so the room is read
-// again after each of them.
+// again after each of them. The answers of a room go out one after the other, so each
+// one finds the script line and the history that the one before left.
 func processAutoReply(room *warmingModel.WarmingRoom, instanceID, sender string, address types.JID) {
 	time.Sleep(calculateDelay(room))
+	defer lockRoom(room.ID)()
 	if room = roomStillAnswers(room.ID, instanceID, sender); room == nil {
 		return
 	}
@@ -226,6 +228,19 @@ func processAutoReply(room *warmingModel.WarmingRoom, instanceID, sender string,
 	if err := warmingModel.UpdateRoomProgress(room.ID, reply.sequence, time.Now().Add(time.Minute)); err != nil {
 		log.Printf("[HUMAN_VS_BOT] Error updating room progress: %v", err)
 	}
+}
+
+// roomLocks holds one *sync.Mutex for each room that answered. Only the process that
+// holds the WhatsApp session of the room answers in it.
+var roomLocks sync.Map
+
+// lockRoom waits until no other answer of the room is on its way. Call the result to
+// release the room.
+func lockRoom(roomID uuid.UUID) (unlock func()) {
+	stored, _ := roomLocks.LoadOrStore(roomID, &sync.Mutex{})
+	lock := stored.(*sync.Mutex)
+	lock.Lock()
+	return lock.Unlock
 }
 
 // autoReply is an answer before it is sent. An answer of the AI comes from no script
