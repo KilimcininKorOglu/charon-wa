@@ -1,0 +1,4 @@
+# Every answer carries "X-Robots-Tag: noindex". A crawler sees that rule only on
+# a page that it may load, so nothing is blocked here.
+User-agent: *
+Disallow:

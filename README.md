@@ -389,7 +389,7 @@ Every response carries a `Cache-Control` header. The class is chosen by request 
 | Path                                                 | Cache-Control                         | ETag                                            |
 |:-----------------------------------------------------|:--------------------------------------|:------------------------------------------------|
 | `/assets/*`                                          | `public, max-age=31536000, immutable` | none (Vite puts a content hash in the filename) |
-| Favicons, touch icon and `/og-image.png`             | `public, max-age=3600`                | weak                                            |
+| Favicons, touch icon, `/og-image.png`, `/robots.txt` | `public, max-age=3600`                | weak                                            |
 | SPA shell (every other path)                         | `public, max-age=300`                 | weak                                            |
 | `/uploads/*`                                         | `private, no-cache`                   | none, revalidates on `Last-Modified`            |
 | `/`, `/health`, `/ws`, `/login`, `/logout`, `/api/*` | `no-store`                            | none (`/` has a weak one when it serves the UI) |

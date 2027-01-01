@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path"
 	"regexp"
 	"slices"
 	"strconv"
@@ -396,9 +397,9 @@ const (
 // spaShellPath is the entry page of the built web UI.
 const spaShellPath = "./web/dist/index.html"
 
-// brandFiles are the pictures that browsers and chat apps load from the site
-// address. Each one is a file of web/public.
-var brandFiles = []string{"/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/og-image.png"}
+// rootFiles are the files that browsers, chat apps and crawlers load from the
+// site address. Each one is a file of web/public.
+var rootFiles = []string{"/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/og-image.png", "/robots.txt"}
 
 // Paths that must never be stored: the health probe, the site address, whose
 // answer depends on the client, the WebSocket upgrade and the two
@@ -418,7 +419,7 @@ func cacheControlForPath(path string) string {
 	switch {
 	case strings.HasPrefix(path, "/assets/"):
 		return cacheImmutableAsset
-	case slices.Contains(brandFiles, path):
+	case slices.Contains(rootFiles, path):
 		return cacheStaticFile
 	case strings.HasPrefix(path, "/uploads/"):
 		return cachePrivateUpload
@@ -450,6 +451,16 @@ func cacheHeaders(next echo.HandlerFunc) echo.HandlerFunc {
 	}
 }
 
+// noIndex keeps the web UI, a private admin panel, out of search results. Do not
+// block a path in robots.txt instead: a crawler that may not load a page never
+// sees this rule and can still list the address.
+func noIndex(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c echo.Context) error {
+		c.Response().Header().Set("X-Robots-Tag", "noindex")
+		return next(c)
+	}
+}
+
 // weakFileETag builds a validator from the file mtime and size. It is weak on
 // two counts: mtime plus size is not a bytewise identity proof, and
 // middleware.Gzip() re-encodes the body after the handler has run.
@@ -473,8 +484,12 @@ func serveCachedFile(c echo.Context, path string) error {
 
 // serveSPAShell serves the entry page of the web UI. Link previews need the
 // complete address of the picture, which only the running server knows. The
-// ETag comes from the content, so a new address also makes a new page.
+// ETag comes from the content, so a new address also makes a new page. No page
+// address has a file extension, so a path with one names a missing file.
 func serveSPAShell(c echo.Context) error {
+	if path.Ext(c.Request().URL.Path) != "" {
+		return echo.ErrNotFound
+	}
 	page, err := os.ReadFile(spaShellPath)
 	if err != nil {
 		return echo.ErrNotFound
@@ -593,6 +608,7 @@ func setupMiddleware(e *echo.Echo) echo.MiddlewareFunc {
 	e.Use(middleware.BodyLimit("100M"))
 	e.Use(middleware.Gzip())
 	e.Use(cacheHeaders)
+	e.Use(noIndex)
 	e.Use(middleware.SecureWithConfig(middleware.SecureConfig{
 		XFrameOptions:         "DENY",
 		ContentSecurityPolicy: "frame-ancestors 'none'",
@@ -861,12 +877,12 @@ func registerHealthRoutes(e *echo.Echo) {
 func registerSPARoutes(e *echo.Echo) {
 	staticGetHead(e, "/assets", "./web/dist/assets")
 
-	for _, path := range brandFiles {
-		picture := func(c echo.Context) error {
+	for _, path := range rootFiles {
+		file := func(c echo.Context) error {
 			return serveCachedFile(c, "./web/dist"+path)
 		}
-		e.GET(path, picture)
-		e.HEAD(path, picture)
+		e.GET(path, file)
+		e.HEAD(path, file)
 	}
 
 	e.GET("/*", serveSPAShell)
