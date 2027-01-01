@@ -143,6 +143,40 @@ func requireStoredInstance(c echo.Context, instanceID string) error {
 	return nil
 }
 
+// reservePairing starts the 3 minutes of a pairing, unless one runs for the instance. The
+// check and the reservation are one step, so of two requests at once only one gets it.
+// The caller must call release when the pairing ends.
+func reservePairing(instanceID string) (ctx context.Context, release func(), free bool) {
+	qrCancelMutex.Lock()
+	defer qrCancelMutex.Unlock()
+	if _, running := qrCancelFuncs[instanceID]; running {
+		return nil, nil, false
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
+	qrCancelFuncs[instanceID] = cancel
+	return ctx, func() {
+		qrCancelMutex.Lock()
+		delete(qrCancelFuncs, instanceID)
+		qrCancelMutex.Unlock()
+		cancel()
+	}, true
+}
+
+// pairingSession returns the session of the instance. After a logout there is none, so
+// it creates a new one.
+func pairingSession(instanceID string) (*model.Session, error) {
+	if session, err := service.GetSession(instanceID); err == nil && session != nil {
+		return session, nil
+	}
+	fmt.Println("⚠ Session not found in memory, creating new session for instance:", instanceID)
+	session, err := service.CreateSession(instanceID)
+	if err != nil {
+		return nil, err
+	}
+	fmt.Println("✓ New session created for existing instance:", instanceID)
+	return session, nil
+}
+
 // GET /qr/:instanceId
 func GetQR(c echo.Context) error {
 
@@ -153,44 +187,26 @@ func GetQR(c echo.Context) error {
 		return errResp
 	}
 
-	// Check if QR generation is already in progress
-	qrCancelMutex.RLock()
-	_, exists := qrCancelFuncs[instanceID]
-	qrCancelMutex.RUnlock()
-
-	if exists {
+	ctx, release, free := reservePairing(instanceID)
+	if !free {
 		return ErrorResponse(c, 409, "QR generation already in progress, please wait", "QR_IN_PROGRESS", "Please wait or cancel the current QR generation first.")
 	}
 
-	// Check session in memory
-	session, err := service.GetSession(instanceID)
-	// If session doesn't exist (e.g. after logout), create a new session
-	if err != nil || session == nil {
-		fmt.Println("⚠ Session not found in memory, creating new session for instance:", instanceID)
-		// CREATE new session with the SAME instance ID
-		session, err = service.CreateSession(instanceID)
-		if err != nil {
-			return ErrorResponse(c, 500, "Failed to create session", "CREATE_SESSION_FAILED", err.Error())
-		}
-		fmt.Println("✓ New session created for existing instance:", instanceID)
+	session, err := pairingSession(instanceID)
+	if err != nil {
+		release()
+		return ErrorResponse(c, 500, "Failed to create session", "CREATE_SESSION_FAILED", err.Error())
 	}
 
 	if session.IsConnected {
+		release()
 		return SuccessResponse(c, 200, "Already connected", map[string]any{
 			"status": "already_connected",
 			"jid":    session.Client.Store.ID.String(),
 		})
 	}
 
-	// Create context with 3-minute timeout
-	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Minute)
-
-	// Store cancel function
-	qrCancelMutex.Lock()
-	qrCancelFuncs[instanceID] = cancel
-	qrCancelMutex.Unlock()
-
-	go runQRGeneration(ctx, cancel, session, instanceID)
+	go runQRGeneration(ctx, release, session, instanceID)
 
 	// Return response immediately without waiting for QR generation to complete
 	return SuccessResponse(c, 200, "QR generation started", map[string]any{
@@ -214,14 +230,9 @@ func publishWSEvent(event string, data any) {
 }
 
 // runQRGeneration drives one QR pairing attempt to completion and reports every
-// step over the WebSocket. It always releases the instance's cancel slot.
-func runQRGeneration(ctx context.Context, cancel context.CancelFunc, session *model.Session, instanceID string) {
-	defer func() {
-		qrCancelMutex.Lock()
-		delete(qrCancelFuncs, instanceID)
-		qrCancelMutex.Unlock()
-		cancel()
-	}()
+// step over the WebSocket. It always releases the reservation of the instance.
+func runQRGeneration(ctx context.Context, release func(), session *model.Session, instanceID string) {
+	defer release()
 
 	qrChan, err := session.Client.GetQRChannel(ctx)
 	if err != nil {
