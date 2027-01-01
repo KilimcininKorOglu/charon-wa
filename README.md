@@ -336,7 +336,7 @@ The API adds missing tables and columns at every start, so an update needs no ma
 | `cd web && npm run dev`  | Start the web UI with hot reload                         |
 | `cd web && npm run lint` | Run ESLint                                               |
 
-The builds for Linux and Windows need zig (`brew install zig`). `make build-darwin` needs a Mac with the Xcode command line tools. `make build-windows`, and therefore `make build-all`, fails with Go 1.26 or later and zig 0.14 to 0.15, because zig does not know a linker flag of Go. The release archives are built without zig.
+The builds for Linux and Windows need zig (`brew install zig`). `make build-darwin` needs a Mac with the Xcode command line tools. `make build-windows`, and therefore `make build-all`, needs zig 0.16 or later, because older versions do not know a linker flag of Go. The release archives are built without zig.
 
 The tests that need PostgreSQL are skipped without `TEST_DATABASE_URL`. Set it in the shell. Its user needs the right to create schemas.
 
