@@ -460,13 +460,18 @@ func (u *User) ToResponse() UserResponse {
 	return resp
 }
 
-// IncrementFailedLogin increments the failed login counter for a user
+// IncrementFailedLogin increments the failed login counter for a user. The fifth
+// failure locks the account, and the count starts again after an expired lock.
 func IncrementFailedLogin(userID int) error {
 	db := database.AppDB
 	_, err := db.Exec(`
 		UPDATE users
-		SET failed_login_count = failed_login_count + 1,
+		SET failed_login_count = CASE
+		        WHEN locked_until <= NOW() THEN 1
+		        ELSE failed_login_count + 1
+		    END,
 		    locked_until = CASE
+		        WHEN locked_until <= NOW() THEN NULL
 		        WHEN failed_login_count + 1 >= 5 THEN NOW() + INTERVAL '15 minutes'
 		        ELSE locked_until
 		    END
