@@ -6,15 +6,16 @@ able to execute these steps from raw database and filesystem access.
 
 ## Recovery Objectives
 
-| Metric | Target  | Notes                                                        |
-|--------|---------|--------------------------------------------------------------|
-| RPO    | 1 hour  | PostgreSQL PITR + hourly logical dump of `APP_DATABASE_URL`. |
-| RTO    | 2 hours | Restore database, re-mount uploads volume, redeploy image.   |
+| Metric | Target  | Notes                                                       |
+|--------|---------|-------------------------------------------------------------|
+| RPO    | 1 hour  | PostgreSQL PITR + hourly logical dump of every database.    |
+| RTO    | 2 hours | Restore databases, re-mount uploads volume, redeploy image. |
 
-The WhatsApp session blob (`instances.session_data`) is part of the backup but
-is re-usable only while the paired device has not been logged out. If the pair
-is lost, operators must re-scan QR codes — that is a user-driven step, not a
-restore step.
+The WhatsApp session keys are in the `whatsmeow_*` tables of `DATABASE_URL`, not
+in the application database. Without a backup of `DATABASE_URL` every account
+needs a new QR scan. The keys work only while the paired device has not been
+logged out. If the pair is lost, operators must re-scan QR codes — that is a
+user-driven step, not a restore step.
 
 ## Backup Layers
 
@@ -31,15 +32,18 @@ restore step.
    keep at least 72 hours of WAL plus one daily base backup to support
    point-in-time recovery.
 
-3. **Uploads volume** — `./uploads/` (bind-mounted `uploads` volume in the
-   production compose file). Snapshot nightly; this holds avatars, system
+3. **Uploads volume** — the `charon-uploads` volume of the production compose
+   file, mounted at `/app/uploads`. Snapshot nightly; this holds avatars, system
    assets, and any files operators uploaded via the admin file manager.
 
 4. **Environment** — `.env` is kept in the secret manager, not in the backup
-   bundle. Losing it means regenerating session keys and rotating `GEMINI_API_KEY`.
+   bundle. Losing it means entering the database URLs again, creating a new
+   `WORKER_API_KEY` and a new `GEMINI_API_KEY`.
 
 5. **API keys** — `api_keys.key_hash` is SHA-256 hashed in the DB. If all keys
-   are lost the admin must re-issue via `POST /api/admin/api-keys` after login.
+   are lost, each user must create new ones on the Profile page or with
+   `POST /api/api-keys` after login. An admin also creates the key for
+   `WORKER_API_KEY`.
 
 ## Full Restore Procedure
 
@@ -62,15 +66,15 @@ available.
 
 3. Populate `.env` from the secret manager. Confirm these settings explicitly:
 
-   | Variable               | Required production value                          |
-   |------------------------|----------------------------------------------------|
-   | `CORS_ALLOW_ORIGINS`   | Explicit list, no wildcards                        |
-   | `COOKIE_SECURE`        | `true`                                             |
-   | `BEHIND_PROXY`         | `true` when behind Coolify/nginx                   |
-   | `BASEURL`              | Public host (without protocol)                     |
-   | `DATABASE_URL`         | Includes `sslmode=require` in production           |
-   | `OUTBOX_API_USER/PASS` | Rotated pair (old credentials no longer valid)     |
-   | `SESSION_EXPIRY`       | `168h` (sliding) — absolute cap is 30d, hard-coded |
+   | Variable             | Required production value                          |
+   |----------------------|----------------------------------------------------|
+   | `CORS_ALLOW_ORIGINS` | Explicit list, no wildcards                        |
+   | `COOKIE_SECURE`      | `true`                                             |
+   | `BEHIND_PROXY`       | `true` when behind Coolify/nginx                   |
+   | `BASEURL`            | Public host (without protocol)                     |
+   | `DATABASE_URL`       | Includes `sslmode=require` in production           |
+   | `WORKER_API_KEY`     | API key of an admin; the worker exits without it   |
+   | `SESSION_EXPIRY`     | `168h` (sliding) — absolute cap is 30d, hard-coded |
 
 4. Deploy the image and wait for `/health` to respond.
 
@@ -80,6 +84,9 @@ available.
    ```sql
    DELETE FROM sessions;
    ```
+
+   Then restart the API. A WebSocket checks its login only when it opens, so an
+   open one keeps receiving events until the restart.
 
 6. Reset the admin password if the restore replayed a compromised hash:
 
@@ -91,19 +98,23 @@ available.
    WHERE username = 'admin';
    ```
 
-7. Ask each operator to re-scan QR codes for instances whose `session_data`
-   rejects the paired device (WhatsApp security expires the pair aggressively
-   if the server disappears for > 14 days).
+7. Ask each operator to re-scan the QR code of every instance that stays
+   disconnected because WhatsApp rejects the restored device (WhatsApp security
+   expires the pair aggressively if the server disappears for > 14 days).
 
 ## Session & API Key Revocation
 
+These statements end new requests at once, but not the WebSockets that are
+already open. Restart the API after them (`docker compose restart api`).
+
 - **Session revocation (global):** `DELETE FROM sessions;`
-- **Session revocation (per user):** `DELETE FROM sessions WHERE user_id = $1;`
-  (this matches `model.DeleteAllUserAuthSessions` and is triggered automatically
-  on admin disable/role change).
+- **Session revocation (per user):** `DELETE FROM sessions WHERE user_id = $1;`.
+  The API does this itself, and also closes the WebSockets of the user, when an
+  admin disables the user or changes the role.
 - **API key revocation:** `DELETE FROM api_keys WHERE key_hash = $1;` where
-  `key_hash = encode(sha256('raw_key_here'), 'hex')`. For a full reset,
-  `TRUNCATE api_keys; TRUNCATE outbox_worker_config;` then re-issue.
+  `key_hash = encode(sha256('raw_key_here'), 'hex')`. For a full reset, run
+  `TRUNCATE api_keys;`. The worker then cannot send until an admin creates a new
+  key, sets it as `WORKER_API_KEY` and recreates the worker container.
 
 ## Partial Restores
 
@@ -112,8 +123,8 @@ available.
 - **Lost outbox only:** stop the worker first (`docker compose stop worker`).
   Restore `outbox`, `outbox_worker_config`, `api_keys` tables from a logical
   dump. Do [Checking Restored Outbox Messages](#checking-restored-outbox-messages),
-  then start the worker (`docker compose start worker`). Workers reclaim stale processing rows via the
-  reaper within 5 minutes of startup.
+  then start the worker (`docker compose start worker`). It returns a
+  row that is still in status 3 to the queue 10 minutes after it was claimed.
 - **Corrupted `instances` table:** restoring from the prior hourly dump is
   safe — the `is_connected` flag will briefly report stale values until each
   WhatsApp client reconnects and updates its row.
@@ -195,10 +206,11 @@ with a deploy of the previous release.
 
 ## Post-Restore Validation
 
-1. `curl -H "Cookie: session=<admin-session>" $BASEURL/api/admin/dashboard`
+1. `curl -H "Cookie: session=<admin-session>" "https://$BASEURL/api/admin/stats"`
    returns non-zero instance counts.
 2. `SELECT COUNT(*) FROM sessions;` returns 0.
-3. Outbox worker log shows `✅ reaper reclaimed 0 stale rows` within 5 minutes.
+3. The outbox worker log shows `Worker Blast Outbox Manager started` and no
+   `Reaper error`. The reaper logs nothing when it finds no stale rows.
 4. Webhook receiver logs show HMAC verification successes after the first
    incoming message (if webhooks are configured).
 5. Coolify health check on `/health` returns 200 for 5 consecutive minutes.
@@ -206,8 +218,8 @@ with a deploy of the previous release.
 ## Known Limitations
 
 - No automated failover. Restore is manual.
-- WhatsApp session keys (`instances.session_data`) are stored unencrypted in
-  PostgreSQL. Anyone who can read the backup file can impersonate every paired
-  WhatsApp device. Encrypt the backup artifacts at rest.
+- WhatsApp session keys (`whatsmeow_*` tables of `DATABASE_URL`) are stored
+  unencrypted in PostgreSQL. Anyone who can read the backup file can impersonate
+  every paired WhatsApp device. Encrypt the backup artifacts at rest.
 - `admin/admin123` seeded on first startup. The restore must not be used to
   re-introduce the default — step 6 above is mandatory.
