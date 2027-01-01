@@ -736,12 +736,13 @@ func UpdateRoomProgress(roomID uuid.UUID, sequence int, nextRunAt time.Time) err
 	return err
 }
 
-// FinishRoom marks room as finished
+// FinishRoom marks an active room as finished. A room that its owner paused or
+// stopped in the meantime keeps that status.
 func FinishRoom(roomID uuid.UUID) error {
 	query := `
 		UPDATE warming_rooms
 		SET status = 'FINISHED', next_run_at = NULL, updated_at = NOW()
-		WHERE id = $1
+		WHERE id = $1 AND status = 'ACTIVE'
 	`
 
 	_, err := database.AppDB.Exec(query, roomID)

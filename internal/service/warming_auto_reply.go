@@ -127,53 +127,63 @@ func inReplyCooldown(roomKey, sender string) bool {
 	return false
 }
 
+// roomStillAnswers reads the room again. It returns nil when the room no longer
+// answers this sender, for example after a pause, a stop or a deletion.
+func roomStillAnswers(roomID uuid.UUID, instanceID, sender string) *warmingModel.WarmingRoom {
+	room, err := warmingModel.GetActiveHumanRoom(instanceID, sender)
+	if err != nil {
+		log.Printf("[HUMAN_VS_BOT] Reply dropped, the room could not be read: %v", err)
+		return nil
+	}
+	if room == nil || room.ID != roomID {
+		log.Printf("[HUMAN_VS_BOT] Reply dropped, room %s is no longer active", roomID)
+		return nil
+	}
+	return room
+}
+
+// processAutoReply answers a message after the delay of the room. The owner can
+// change the room during the delay and while the AI writes, so the room is read
+// again after each of them.
 func processAutoReply(room *warmingModel.WarmingRoom, instanceID, sender string) {
-	delay := calculateDelay(room)
-	time.Sleep(delay)
-
-	var reply string
-	var lineID int64
-	var err error
-
-	// Decide: AI or Script?
-	if room.AIEnabled && config.AIEnabled {
-		// Try AI first
-		reply, err = getAIReply(room)
-		if err != nil {
-			log.Printf("[HUMAN_VS_BOT] AI failed: %v", err)
-
-			// Fallback to script if enabled
-			if room.FallbackToScript {
-				log.Printf("[HUMAN_VS_BOT] Falling back to script")
-				reply, lineID, err = getScriptReply(room)
-				if err != nil {
-					log.Printf("[HUMAN_VS_BOT] Script also failed: %v", err)
-					return
-				}
-			} else {
-				log.Printf("[HUMAN_VS_BOT] Fallback disabled, skipping reply")
-				return
-			}
-		}
-		// On AI success lineID stays 0, because the reply came from no script
-		// line. After a fallback it holds the script line getScriptReply chose.
-	} else {
-		// Script mode (existing behavior)
-		reply, lineID, err = getScriptReply(room)
-		if err != nil {
-			log.Printf("[HUMAN_VS_BOT] Error getting script reply: %v", err)
-			return
-		}
+	time.Sleep(calculateDelay(room))
+	if room = roomStillAnswers(room.ID, instanceID, sender); room == nil {
+		return
 	}
 
+	reply, lineID, err := chooseReply(room)
+	if err != nil {
+		log.Printf("[HUMAN_VS_BOT] No reply: %v", err)
+		return
+	}
 	if reply == "" {
 		return
 	}
 
-	if err := sendReply(instanceID, sender, reply, lineID, room); err != nil {
-		log.Printf("[HUMAN_VS_BOT] Error sending reply: %v", err)
+	if room = roomStillAnswers(room.ID, instanceID, sender); room == nil {
 		return
 	}
+	if err := sendReply(instanceID, sender, reply, lineID, room); err != nil {
+		log.Printf("[HUMAN_VS_BOT] Error sending reply: %v", err)
+	}
+}
+
+// chooseReply returns the answer of the AI or of the script. The line ID is 0 for
+// an answer of the AI, because it comes from no script line.
+func chooseReply(room *warmingModel.WarmingRoom) (string, int64, error) {
+	if !room.AIEnabled || !config.AIEnabled {
+		return getScriptReply(room)
+	}
+
+	reply, err := getAIReply(room)
+	if err == nil {
+		return reply, 0, nil
+	}
+	if !room.FallbackToScript {
+		return "", 0, err
+	}
+	log.Printf("[HUMAN_VS_BOT] AI failed, falling back to script: %v", err)
+	return getScriptReply(room)
 }
 
 func getAIReply(room *warmingModel.WarmingRoom) (string, error) {

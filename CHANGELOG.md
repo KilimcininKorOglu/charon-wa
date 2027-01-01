@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- An auto-reply that was waiting for its delay or for the AI was still sent after its warming room was paused, stopped, deleted or set to dry-run, and could set a paused room to finished
 - The outbox refused a `file` URL of more than 255 characters with 500. It now accepts up to 8192 characters. A field that is too long answers 400 with its name and, in a batch, the index of the message. With a separate outbox database, run `ALTER TABLE outbox ALTER COLUMN file TYPE TEXT;` there
 - A media upload that took longer than 30 seconds was refused with "Field 'to' is required". An upload now has 10 minutes, and an interrupted one answers with its real reason (`UPLOAD_INCOMPLETE`, `UPLOAD_TIMEOUT` or `FILE_TOO_LARGE`)
 - `GET /api/contacts/:instanceId/:jid/mutual-groups` took one second per group, gave no answer for an account in more than 60 groups and refused a second request with 409. It now answers after one request to WhatsApp
