@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- The error of a failed outbox message and its callback showed the internal address of the API. They now say what happened, and the worker log has the details
 - `GET /api/outbox/status/:id`, `GET /api/contacts/:instanceId/:jid` and `DELETE /api/api-keys/:id` answered `404` when the database did not answer. The answer is now `500`, and the log has the reason
 - `WARMING_WORKER_INTERVAL_SECONDS=0` stopped the whole server at each start. A value that is not above 0 now means the default of 5 seconds
 - An auto-reply room without `sendRealMessage` marked the messages of real contacts as read

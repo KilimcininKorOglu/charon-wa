@@ -14,6 +14,7 @@ import (
 	"log"
 	// The random numbers only vary the send delay and protect nothing.
 	"math/rand" // nosemgrep: go.lang.security.audit.crypto.math_random.math-random-used
+	"net"
 	"net/http"
 	"slices"
 	"strconv"
@@ -147,9 +148,24 @@ func (w *WorkerInstance) markFailed(msg *OutboxMessage, errMsg string) {
 
 // failOutbox marks a message failed, logs the reason, and records a worker event.
 func (w *WorkerInstance) failOutbox(msg *OutboxMessage, level, errMsg string) {
-	w.logf("%s", helper.SanitizeLogValue(errMsg))
-	LogWorkerEvent(w.config.ID, w.config.WorkerName, level, errMsg)
+	w.logFailure(level, errMsg)
 	w.markFailed(msg, errMsg)
+}
+
+// logFailure logs why a message failed and records a worker event.
+func (w *WorkerInstance) logFailure(level, details string) {
+	w.logf("%s", helper.SanitizeLogValue(details))
+	LogWorkerEvent(w.config.ID, w.config.WorkerName, level, details)
+}
+
+// unknownOutcome describes a call to the API that ended without a valid answer. The
+// owner of the message and the receiver of the webhook read this text, so it names no
+// internal address.
+func unknownOutcome(err error) string {
+	if timeout, ok := errors.AsType[net.Error](err); ok && timeout.Timeout() {
+		return "The API did not answer in time. The message may have been sent"
+	}
+	return "The API gave no valid answer. The message may have been sent"
 }
 
 // postpone returns a message to the queue after a temporary problem. The reason
@@ -387,7 +403,8 @@ func (w *WorkerInstance) recordError(msg *OutboxMessage, instance InstanceInfo, 
 	case errors.Is(err, errNotSent):
 		w.postpone(msg, err.Error())
 	default:
-		w.failOutbox(msg, "ERROR", fmt.Sprintf("Error calling API (Instance %s): %v", instance.InstanceID, err))
+		w.logFailure("ERROR", fmt.Sprintf("Error calling API (Instance %s): %v", instance.InstanceID, err))
+		w.markFailed(msg, unknownOutcome(err))
 	}
 }
 
