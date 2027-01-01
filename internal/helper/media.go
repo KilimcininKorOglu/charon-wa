@@ -185,6 +185,16 @@ func CreateMediaMessage(uploaded whatsmeow.UploadResponse, caption, filename, me
 	return msg
 }
 
+// CreateMediaMessages returns the messages that carry a file and its text.
+// WhatsApp has no caption on audio, so the text follows as a message of its own.
+func CreateMediaMessages(uploaded whatsmeow.UploadResponse, caption, filename, mediaType string) []*waE2E.Message {
+	messages := []*waE2E.Message{CreateMediaMessage(uploaded, caption, filename, mediaType)}
+	if mediaType == "audio" && strings.TrimSpace(caption) != "" {
+		messages = append(messages, &waE2E.Message{Conversation: &caption})
+	}
+	return messages
+}
+
 // mediaDownloadClient is a package-level SSRF-safe HTTP client reused across
 // all download calls. Sharing the client keeps TCP/TLS connection pools warm
 // and avoids per-request Transport allocations.

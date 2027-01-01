@@ -195,10 +195,15 @@ func uploadAndSendMedia(c echo.Context, session *model.Session, recipient types.
 
 	helper.ApplyTypingDelay(session.Client, recipient, len(caption))
 
-	msg := helper.CreateMediaMessage(uploaded, caption, filename, mediaType)
-	resp, err := session.Client.SendMessage(context.Background(), recipient, msg)
+	messages := helper.CreateMediaMessages(uploaded, caption, filename, mediaType)
+	resp, err := session.Client.SendMessage(context.Background(), recipient, messages[0])
 	if err != nil {
 		return nil, ErrorResponse(c, 500, "Failed to send media", "SEND_FAILED", err.Error())
+	}
+	for _, text := range messages[1:] {
+		if _, err := session.Client.SendMessage(context.Background(), recipient, text); err != nil {
+			return nil, ErrorResponse(c, 500, "The audio was sent, but its text was not", "SEND_FAILED", err.Error())
+		}
 	}
 
 	return &resp, nil
