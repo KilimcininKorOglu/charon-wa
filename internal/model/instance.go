@@ -42,30 +42,30 @@ type Instance struct {
 }
 
 type InstanceResp struct {
-	ID                int64     `json:"id"`
-	InstanceID        string    `json:"instanceId"`
-	PhoneNumber       string    `json:"phoneNumber"`
-	JID               string    `json:"jid"`
-	Status            string    `json:"status"`
-	IsConnected       bool      `json:"isConnected"`
-	Name              string    `json:"name"`
-	ProfilePicture    string    `json:"profilePicture"`
-	About             string    `json:"about"`
-	Platform          string    `json:"platform"`
-	BatteryLevel      int64     `json:"batteryLevel"`
-	BatteryCharging   bool      `json:"batteryCharging"`
-	QRCode            string    `json:"qrCode"`
-	QRExpiresAt       time.Time `json:"qrExpiresAt"`
-	CreatedAt         time.Time `json:"createdAt"`
-	ConnectedAt       time.Time `json:"connectedAt"`
-	DisconnectedAt    time.Time `json:"disconnectedAt"`
-	LastSeen          time.Time `json:"lastSeen"`
-	ExistsInWhatsmeow bool      `json:"existsInWhatsmeow"`
-	Circle            string    `json:"circle"`
-	Used              bool      `json:"used"`
-	Description       string    `json:"description"`
-	CreatedBy         int64     `json:"createdBy,omitempty"`
-	WebhookURL        string    `json:"webhookUrl"`
+	ID                int64      `json:"id"`
+	InstanceID        string     `json:"instanceId"`
+	PhoneNumber       string     `json:"phoneNumber"`
+	JID               string     `json:"jid"`
+	Status            string     `json:"status"`
+	IsConnected       bool       `json:"isConnected"`
+	Name              string     `json:"name"`
+	ProfilePicture    string     `json:"profilePicture"`
+	About             string     `json:"about"`
+	Platform          string     `json:"platform"`
+	BatteryLevel      int64      `json:"batteryLevel"`
+	BatteryCharging   bool       `json:"batteryCharging"`
+	QRCode            string     `json:"qrCode"`
+	QRExpiresAt       *time.Time `json:"qrExpiresAt"` // these times are null until they exist
+	CreatedAt         time.Time  `json:"createdAt"`
+	ConnectedAt       *time.Time `json:"connectedAt"`
+	DisconnectedAt    *time.Time `json:"disconnectedAt"`
+	LastSeen          *time.Time `json:"lastSeen"`
+	ExistsInWhatsmeow bool       `json:"existsInWhatsmeow"`
+	Circle            string     `json:"circle"`
+	Used              bool       `json:"used"`
+	Description       string     `json:"description"`
+	CreatedBy         int64      `json:"createdBy,omitempty"`
+	WebhookURL        string     `json:"webhookUrl"`
 }
 
 var ErrNoActiveInstance = errors.New("no active instance for this phone number")
@@ -498,9 +498,16 @@ func DeleteInstanceByInstanceID(instanceID string) error {
 	return err
 }
 
-// ToResponse converts the internal row into its JSON form. Every Null* field
-// carries the type's zero value when the column is NULL, so each one is copied
-// unconditionally.
+// timeOrNil returns nil for a NULL column.
+func timeOrNil(value sql.NullTime) *time.Time {
+	if !value.Valid {
+		return nil
+	}
+	return &value.Time
+}
+
+// ToResponse converts the internal row into its JSON form. A NULL text or number
+// becomes the zero value of its type, and a NULL time becomes null.
 func ToResponse(inst Instance) InstanceResp {
 	return InstanceResp{
 		ID:              inst.ID,
@@ -517,11 +524,11 @@ func ToResponse(inst Instance) InstanceResp {
 		BatteryLevel:    inst.BatteryLevel.Int64,
 		BatteryCharging: inst.BatteryCharging.Bool,
 		QRCode:          inst.QRCode.String,
-		QRExpiresAt:     inst.QRExpiresAt.Time,
+		QRExpiresAt:     timeOrNil(inst.QRExpiresAt),
 		CreatedAt:       inst.CreatedAt,
-		ConnectedAt:     inst.ConnectedAt.Time,
-		DisconnectedAt:  inst.DisconnectedAt.Time,
-		LastSeen:        inst.LastSeen.Time,
+		ConnectedAt:     timeOrNil(inst.ConnectedAt),
+		DisconnectedAt:  timeOrNil(inst.DisconnectedAt),
+		LastSeen:        timeOrNil(inst.LastSeen),
 		Description:     inst.Description.String,
 		Used:            inst.Used,
 		CreatedBy:       inst.CreatedBy.Int64,

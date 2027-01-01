@@ -165,7 +165,7 @@
       "get": {
         "summary": "Check All Instance Status",
         "deprecated": false,
-        "description": "Each instance has \\`webhookUrl\\`, the receiver of its incoming messages. It is empty without a webhook and for a viewer.",
+        "description": "Each instance has \\`webhookUrl\\`, the receiver of its incoming messages. It is empty without a webhook and for a viewer. `qrExpiresAt`, `connectedAt`, `disconnectedAt` and `lastSeen` are null until they exist.",
         "tags": [
           "Auth Instance"
         ],
