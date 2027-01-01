@@ -7,6 +7,7 @@ import (
 	"mime/multipart"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"strconv"
 	"strings"
 	"sync"
@@ -87,6 +88,26 @@ func TestUpdateKeepsAChangeThatRunsMeanwhile(t *testing.T) {
 	send(UpdateWorkerConfig, required+`,"enabled":true,"allow_media":false,"webhook_secret":""}`, func() {})
 	if got, want := storedOptions(t, id), (configOptions{true, false, ""}); got != want {
 		t.Errorf("stored = %+v, want the values of the request %+v", got, want)
+	}
+}
+
+// The first identity creates its row to lock it. When the logo cannot be stored, neither
+// the row nor the texts of the form may stay.
+func TestFailedFirstIdentityStoresNothing(t *testing.T) {
+	useAuditData(t)
+	t.Chdir(t.TempDir())
+	if err := os.WriteFile("uploads", []byte("a file, so no directory can be created"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	if status := sendIdentity(t, map[string]string{"company_name": "New"}, map[string]int{"ico": 200}); status != http.StatusInternalServerError {
+		t.Errorf("status = %d, want 500", status)
+	}
+	var rows int
+	if err := database.AppDB.QueryRow(`SELECT COUNT(*) FROM system_settings WHERE key = 'system_identity'`).Scan(&rows); err != nil {
+		t.Fatal(err)
+	}
+	if rows != 0 {
+		t.Errorf("%d stored identities, want none", rows)
 	}
 }
 
