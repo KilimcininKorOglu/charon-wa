@@ -249,6 +249,95 @@ func TestEveryRouteHasAnMCPTool(t *testing.T) {
 	}
 }
 
+// strictJSON refuses a body with a field that the handler does not read. The server itself
+// ignores such a field, so a wrong name in a tool would have no effect and no error.
+type strictJSON struct {
+	echo.DefaultJSONSerializer
+	read func(err error)
+}
+
+func (s strictJSON) Deserialize(c echo.Context, target any) error {
+	decoder := json.NewDecoder(c.Request().Body)
+	decoder.DisallowUnknownFields()
+	err := decoder.Decode(target)
+	s.read(err)
+	return err
+}
+
+const mcpTestRoom = "00000000-0000-4000-8000-000000000007"
+
+// hasNoBody names the tools that read, delete or pair. The others can send a body.
+func hasNoBody(tool listedTool) bool {
+	reads := tool.Annotations.ReadOnlyHint && tool.Name != "check_number"
+	return reads || strings.HasPrefix(tool.Name, "delete_") || strings.HasSuffix(tool.Name, "_pairing")
+}
+
+// The fields of the tools are written by hand, so each one must be a field of its handler.
+func TestMCPToolsNameTheFieldsOfTheAPI(t *testing.T) {
+	sent, read, problem := false, false, error(nil)
+	m := newMCPTest(t, func(next echo.HandlerFunc) echo.HandlerFunc {
+		return func(c echo.Context) error {
+			if req := c.Request(); strings.HasPrefix(c.Path(), "/api/") && req.Header.Get("Content-Type") == "application/json" {
+				sent = req.ContentLength > int64(len("{}\n"))
+			}
+			return next(c)
+		}
+	})
+	dbtest.MustExec(t, `INSERT INTO warming_scripts (id, title, created_by) VALUES (7, 's', 1)`)
+	dbtest.MustExec(t, `INSERT INTO warming_templates (id, category, name, structure, created_by) VALUES (7, 'c', 'n', '[]', 1)`)
+	dbtest.MustExec(t, `INSERT INTO outbox_worker_config (id, user_id, worker_name, circle, application) VALUES (7, 1, 'w', 'c', '*')`)
+	dbtest.MustExec(t, `INSERT INTO warming_rooms (id, name, sender_instance_id, receiver_instance_id, script_id, status, room_type, created_by)
+		VALUES ($1, 'r', 'a', 'b', 7, 'STOPPED', 'BOT_VS_BOT', 1)`, mcpTestRoom)
+	m.e.JSONSerializer = strictJSON{read: func(err error) { read, problem = true, err }}
+
+	checked := 0
+	for _, path := range []string{mcpserver.UserPath, mcpserver.AdminPath} {
+		for _, tool := range slices.DeleteFunc(m.tools(path), hasNoBody) {
+			arguments := sample(tool.InputSchema).(map[string]any)
+			if _, isText := arguments["id"].(string); isText {
+				arguments["id"] = mcpTestRoom
+			}
+			sent, read, problem = false, false, nil
+			result := m.call("admin", path, tool.Name, arguments)
+			if sent != read || problem != nil {
+				t.Errorf("%s: sent a body = %v, the handler read it = %v: %v (%+v)", tool.Name, sent, read, problem, result)
+			}
+			if sent {
+				checked++
+			}
+		}
+	}
+	if checked < 25 {
+		t.Errorf("only %d tools sent a body", checked)
+	}
+}
+
+// An AI gives only the field that changes. The others must stay.
+func TestMCPUpdateKeepsTheOtherFields(t *testing.T) {
+	m := newMCPTest(t)
+	dbtest.MustExec(t, `INSERT INTO system_settings (key, value) VALUES ('system_identity',
+		'{"company_name":"Old","company_phone":"+919000000000","company_website":"https://example.com","logo_url":"/uploads/system/logo.png"}')
+		ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`)
+	if result := m.call("admin", mcpserver.AdminPath, "update_company_details", map[string]any{"company_name": "New"}); result.IsError {
+		t.Fatalf("result = %+v", result)
+	}
+	if got := m.text(`SELECT concat_ws(' ', value->>'company_name', value->>'company_phone', value->>'company_website', value->>'logo_url')
+		FROM system_settings WHERE key = 'system_identity'`); got != "New +919000000000 https://example.com /uploads/system/logo.png" {
+		t.Errorf("company = %s", got)
+	}
+
+	dbtest.MustExec(t, `INSERT INTO user_instances (user_id, instance_id) VALUES (2, 'a')`)
+	dbtest.MustExec(t, `INSERT INTO warming_scripts (id, title, created_by) VALUES (7, 's', 2)`)
+	dbtest.MustExec(t, `INSERT INTO warming_rooms (id, name, sender_instance_id, receiver_instance_id, script_id, status, room_type, interval_min_seconds,
+		interval_max_seconds, ai_system_prompt, created_by) VALUES ($1, 'old', 'b', 'a', 7, 'STOPPED', 'BOT_VS_BOT', 11, 22, 'p', 2)`, mcpTestRoom)
+	if result := m.call("user", mcpserver.UserPath, "update_warming_room", map[string]any{"id": mcpTestRoom, "name": "new"}); result.IsError {
+		t.Fatalf("result = %+v", result)
+	}
+	if got := m.text(`SELECT concat_ws(' ', name, script_id, interval_min_seconds, interval_max_seconds, ai_system_prompt, room_type) FROM warming_rooms`); got != "new 7 11 22 p BOT_VS_BOT" {
+		t.Errorf("room = %s", got)
+	}
+}
+
 // The servers are off at first, and a key gives no more than its owner has.
 func TestMCPRefusesWhoeverMayNotUseIt(t *testing.T) {
 	m := newMCPTest(t)
