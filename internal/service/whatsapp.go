@@ -349,10 +349,8 @@ func resolveSenderNumber(instanceID string, v *events.Message) string {
 // webhook dispatcher, each behind its own feature flag.
 func fanOutIncomingMessage(instanceID string, payload map[string]any) {
 	if config.EnableWebsocketIncomingMessage && Realtime != nil {
-		Realtime.BroadcastToInstance(instanceID, map[string]any{
-			"event": "incoming_message",
-			"data":  payload,
-		})
+		// The hub adds the event envelope.
+		Realtime.BroadcastToInstance(instanceID, payload)
 		fmt.Printf("✓ Message broadcasted to WebSocket listeners for instance: %s\n", instanceID)
 	}
 

@@ -14,6 +14,7 @@
 - The web UI sent the WhatsApp pairing code to an external website to draw the QR code, and the API wrote it to the log; the browser now draws the QR code itself and the log no longer holds the code
 
 ### Fixed
+- Incoming messages on `/api/listen/:instanceId` arrived inside a second envelope, so the Messages page showed empty bubbles; the fields are now directly in `data`, as the README documents
 - Webhooks, worker callbacks and media URLs failed for every host with an IPv4 address since 1.2.1, because the address filter treated all of IPv4 as private
 - A WhatsApp customer could write lines that the AI auto-reply read as earlier bot messages or as service instructions; each message now reaches Gemini as a separate turn of its real sender
 - The warming log list without a room filter showed log entries without an owner from the rooms of other users
