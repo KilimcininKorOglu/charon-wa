@@ -6,7 +6,6 @@ import (
 	"net/http"
 	"strconv"
 
-	"charon/internal/helper"
 	"charon/internal/model"
 
 	"github.com/labstack/echo/v4"
@@ -78,9 +77,7 @@ func EnqueueOutbox(c echo.Context) error {
 		return ErrorResponse(c, http.StatusBadRequest, problem, "VALIDATION_ERROR", "")
 	}
 
-	maxDaily := helper.GetEnvAsInt("OUTBOX_MAX_DAILY_PER_USER", 10000)
-
-	id, err := model.EnqueueOutboxMessageWithLimit(c.Request().Context(), msg, int(claims.UserID), maxDaily)
+	id, err := model.EnqueueOutboxMessageWithLimit(c.Request().Context(), msg, int(claims.UserID), dailyOutboxLimit())
 	if err != nil {
 		if err == model.ErrDailyLimitReached {
 			return ErrorResponse(c, http.StatusTooManyRequests, "Daily message limit reached", "RATE_LIMIT", "")
@@ -112,8 +109,6 @@ func EnqueueOutboxBatch(c echo.Context) error {
 		return ErrorResponse(c, http.StatusBadRequest, "Maximum 1000 messages per batch", "VALIDATION_ERROR", "")
 	}
 
-	maxDaily := helper.GetEnvAsInt("OUTBOX_MAX_DAILY_PER_USER", 10000)
-
 	msgs := make([]model.OutboxEnqueueRequest, 0, len(req.Messages))
 	for i, m := range req.Messages {
 		msg, problem := outboxMessage(c, m)
@@ -123,7 +118,7 @@ func EnqueueOutboxBatch(c echo.Context) error {
 		msgs = append(msgs, msg)
 	}
 
-	ids, err := model.EnqueueOutboxBatchWithLimit(c.Request().Context(), msgs, int(claims.UserID), maxDaily)
+	ids, err := model.EnqueueOutboxBatchWithLimit(c.Request().Context(), msgs, int(claims.UserID), dailyOutboxLimit())
 	if err != nil {
 		if err == model.ErrDailyLimitReached {
 			return ErrorResponse(c, http.StatusTooManyRequests, "Daily message limit would be exceeded", "RATE_LIMIT", "")

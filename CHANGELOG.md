@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- An invalid number or time in a setting is named in the log. `SESSION_EXPIRY` must be greater than zero. Before, the default was used in silence
 - The access log has the real status of a request that failed unexpectedly. Before, it said 200
 - Idle connections to webhook and media servers are closed after 90 seconds. Before, they stayed open until the other server closed them
 - "Disable" on the Blast Outbox page always disables the worker. Before, it started a worker that somebody else had already stopped

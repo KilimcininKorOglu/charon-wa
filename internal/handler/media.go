@@ -254,6 +254,20 @@ func LargestUploadBody() int64 {
 	return largest + 1<<20
 }
 
+// dailyOutboxLimit is the number of messages that a user can queue on one day.
+func dailyOutboxLimit() int { return helper.GetEnvAsInt("OUTBOX_MAX_DAILY_PER_USER", 10000) }
+
+// instanceLimit is the number of instances that a user can create.
+func instanceLimit() int { return helper.GetEnvAsInt("MAX_INSTANCES_PER_USER", 10) }
+
+// CheckLimits reads the limits that are otherwise read only with a request. An invalid
+// one is then in the log from the start.
+func CheckLimits() {
+	dailyOutboxLimit()
+	instanceLimit()
+	LargestUploadBody()
+}
+
 // Helper: Get max file size per media type (WhatsApp limits)
 func getMaxFileSize(mediaType string) int {
 	switch mediaType {

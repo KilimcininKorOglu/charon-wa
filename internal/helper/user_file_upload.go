@@ -5,11 +5,11 @@ import (
 	"crypto/sha256"
 	"fmt"
 	"io"
+	"log"
 	"mime/multipart"
 	"os"
 	"path/filepath"
 	"slices"
-	"strconv"
 	"strings"
 	"time"
 )
@@ -42,12 +42,8 @@ func InitUploadConfig() {
 		SystemDir = filepath.Join(v, "system")
 	}
 
-	if v := os.Getenv("MAX_AVATAR_SIZE_MB"); v != "" {
-		if n, err := strconv.Atoi(v); err == nil && n > 0 {
-			MaxAvatarSizeMB = n
-			MaxAvatarSizeBytes = int64(n) * 1024 * 1024
-		}
-	}
+	MaxAvatarSizeMB = GetEnvAsPositiveInt("MAX_AVATAR_SIZE_MB", 1)
+	MaxAvatarSizeBytes = int64(MaxAvatarSizeMB) * 1024 * 1024
 
 	if v := os.Getenv("ALLOWED_AVATAR_TYPES"); v != "" {
 		parts := strings.Split(v, ",")
@@ -58,6 +54,10 @@ func InitUploadConfig() {
 			if m, ok := extensionToMIME[ext]; ok {
 				exts = append(exts, ext)
 				mimes = append(mimes, m...)
+			} else {
+				// The value comes from the environment of the operator.
+				// #nosec G706
+				log.Printf("Warning: ALLOWED_AVATAR_TYPES holds the unknown type %q, which is ignored", p)
 			}
 		}
 		if len(exts) > 0 {

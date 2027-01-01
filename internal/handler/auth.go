@@ -15,7 +15,6 @@ import (
 	"sync"
 	"time"
 
-	"charon/internal/helper"
 	"charon/internal/model"
 	"charon/internal/service"
 	"charon/internal/ws"
@@ -107,7 +106,7 @@ func Login(c echo.Context) error {
 // cap in the same transaction so concurrent requests cannot bypass it.
 func persistNewInstance(c echo.Context, instance *model.Instance, userClaims *service.Claims) error {
 	if userClaims != nil && userClaims.Role != "admin" {
-		maxInstances := helper.GetEnvAsInt("MAX_INSTANCES_PER_USER", 10)
+		maxInstances := instanceLimit()
 		err := model.CreateInstanceAtomic(instance, userClaims.UserID, maxInstances)
 		if errors.Is(err, model.ErrInstanceLimitReached) {
 			return ErrorResponse(c, 429, "Instance creation limit reached", "INSTANCE_LIMIT",

@@ -766,6 +766,8 @@ func main() {
 	// Initialize session-based authentication
 	service.InitSessionConfig()
 
+	handler.CheckLimits()
+
 	// Start periodic sweep of expired webhook cache entries
 	service.StartWebhookCacheSweeper()
 

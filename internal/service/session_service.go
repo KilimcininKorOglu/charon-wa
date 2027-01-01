@@ -13,13 +13,21 @@ import (
 
 var sessionExpiry = 168 * time.Hour // 7 days default
 
-// InitSessionConfig reads session configuration from environment
+// InitSessionConfig reads session configuration from environment. An invalid value
+// keeps the default and is written to the log.
 func InitSessionConfig() {
-	if v := os.Getenv("SESSION_EXPIRY"); v != "" {
-		if d, err := time.ParseDuration(v); err == nil {
-			sessionExpiry = d
-		}
+	text := os.Getenv("SESSION_EXPIRY")
+	if text == "" {
+		return
 	}
+	expiry, err := time.ParseDuration(text)
+	if err != nil || expiry <= 0 {
+		// The value comes from the environment of the operator.
+		// #nosec G706
+		log.Printf("Warning: SESSION_EXPIRY=%q is not a valid time. Write hours or minutes, such as 24h or 90m. The default %v is used", text, sessionExpiry)
+		return
+	}
+	sessionExpiry = expiry
 }
 
 // CreateUserSession creates a new session for a user whose password was checked. It

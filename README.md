@@ -186,12 +186,12 @@ Use `sslmode=require` in the database URLs in production.
 
 ### Server and sessions
 
-| Variable         | Default | Description                                                                                    |
-|:-----------------|:--------|:-----------------------------------------------------------------------------------------------|
-| `PORT`           | `2121`  | Port of the API server                                                                         |
-| `BEHIND_PROXY`   | `false` | Set to `true` behind a reverse proxy, so that Charon reads the client address from `X-Real-IP` |
-| `SESSION_EXPIRY` | `168h`  | A session ends after this time without activity. Every session ends after 30 days              |
-| `COOKIE_SECURE`  | `true`  | Set to `false` only for plain HTTP during development                                          |
+| Variable         | Default | Description                                                                                                                   |
+|:-----------------|:--------|:------------------------------------------------------------------------------------------------------------------------------|
+| `PORT`           | `2121`  | Port of the API server                                                                                                        |
+| `BEHIND_PROXY`   | `false` | Set to `true` behind a reverse proxy, so that Charon reads the client address from `X-Real-IP`                                |
+| `SESSION_EXPIRY` | `168h`  | A session ends after this time without activity, in hours or minutes such as `24h` or `90m`. Every session ends after 30 days |
+| `COOKIE_SECURE`  | `true`  | Set to `false` only for plain HTTP during development                                                                         |
 
 ### Messages
 
