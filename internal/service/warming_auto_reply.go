@@ -2,6 +2,7 @@ package service
 
 import (
 	"context"
+	"database/sql"
 	"errors"
 	"fmt"
 	"log"
@@ -196,21 +197,20 @@ func getAIReply(room *warmingModel.WarmingRoom) (string, error) {
 
 func getScriptReply(room *warmingModel.WarmingRoom) (string, int64, error) {
 	scriptLine, err := warmingModel.GetNextAvailableScriptLine(room.ScriptID, room.CurrentSequence)
+	if errors.Is(err, sql.ErrNoRows) {
+		if err := warmingModel.FinishRoom(room.ID); err != nil {
+			return "", 0, fmt.Errorf("failed to finish room: %w", err)
+		}
+		return "", 0, nil
+	}
 	if err != nil {
 		return "", 0, fmt.Errorf("failed to get script line: %w", err)
 	}
 
-	if scriptLine == nil {
-		if err := warmingModel.FinishRoom(room.ID); err != nil {
-			log.Printf("[HUMAN_VS_BOT] Error finishing room: %v", err)
-		}
-		return "", 0, nil
-	}
-
 	processedMessage := helper.RenderSpintax(scriptLine.MessageContent)
 
-	nextSeq := room.CurrentSequence + 1
-	if err := warmingModel.UpdateRoomProgress(room.ID, nextSeq, time.Now().Add(time.Minute)); err != nil {
+	// The order of the lines has gaps after one is deleted.
+	if err := warmingModel.UpdateRoomProgress(room.ID, scriptLine.SequenceOrder, time.Now().Add(time.Minute)); err != nil {
 		log.Printf("[HUMAN_VS_BOT] Error updating room progress: %v", err)
 	}
 

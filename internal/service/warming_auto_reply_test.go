@@ -58,12 +58,47 @@ func TestAutoReplyIgnoresMessagesToOtherInstances(t *testing.T) {
 	}
 }
 
+// Each script line answers one message, also when the order of the lines has a
+// gap. The message after the last line finishes the room.
+func TestAutoReplySendsEachLineOnceAndFinishes(t *testing.T) {
+	db := dbtest.UseSchema(t)
+	enableAutoReply(t)
+	seedHumanRoom(t)
+	message := func() {
+		t.Helper()
+		if err := HandleIncomingMessage("of-7", "919000000000", "hi", types.JID{}, "m", "s"); err != nil {
+			t.Fatal(err)
+		}
+	}
+
+	message()
+	waitForLog(t, db, "one")
+	message()
+	waitForLog(t, db, "five")
+	message()
+	waitForRow(t, db, `SELECT COUNT(*) FROM warming_rooms WHERE status = 'FINISHED'`)
+
+	var replies int
+	if err := db.QueryRow(`SELECT COUNT(*) FROM warming_logs WHERE message_content IN ('one', 'five')`).Scan(&replies); err != nil {
+		t.Fatal(err)
+	}
+	if replies != 2 {
+		t.Errorf("%d replies, want each of the 2 lines once", replies)
+	}
+}
+
 // waitForLog waits until the background reply with the given text is stored.
 func waitForLog(t *testing.T, db *sql.DB, text string) {
 	t.Helper()
+	waitForRow(t, db, `SELECT COUNT(*) FROM warming_logs WHERE message_content = $1`, text)
+}
+
+// waitForRow waits until a background reply makes the count query positive.
+func waitForRow(t *testing.T, db *sql.DB, query string, args ...any) {
+	t.Helper()
 	for range 200 {
 		var count int
-		if err := db.QueryRow(`SELECT COUNT(*) FROM warming_logs WHERE message_content = $1`, text).Scan(&count); err != nil {
+		if err := db.QueryRow(query, args...).Scan(&count); err != nil {
 			t.Fatal(err)
 		}
 		if count > 0 {
@@ -71,5 +106,5 @@ func waitForLog(t *testing.T, db *sql.DB, text string) {
 		}
 		time.Sleep(20 * time.Millisecond)
 	}
-	t.Fatalf("no reply %q was stored", text)
+	t.Fatalf("no row for %s %v", query, args)
 }
