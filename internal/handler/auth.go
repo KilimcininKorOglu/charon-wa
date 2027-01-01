@@ -21,6 +21,7 @@ import (
 	"charon/internal/ws"
 
 	"github.com/labstack/echo/v4"
+	"go.mau.fi/whatsmeow"
 )
 
 // Store cancel functions for each instance
@@ -240,9 +241,22 @@ func runQRGeneration(ctx context.Context, cancel context.CancelFunc, session *mo
 		return
 	}
 
-	for evt := range qrChan {
+	followPairing(ctx, instanceID, qrChan)
+}
+
+// followPairing handles the events of the pairing until it ends. It also waits for
+// the context, because a logout stops the library without an event and leaves the
+// channel open.
+func followPairing(ctx context.Context, instanceID string, qrChan <-chan whatsmeow.QRChannelItem) {
+	for {
+		var evt whatsmeow.QRChannelItem
+		open := true
 		select {
 		case <-ctx.Done():
+		case evt, open = <-qrChan:
+		}
+
+		if ctx.Err() != nil {
 			println("\n✗ QR Generation cancelled or timeout for instance:", instanceID)
 			publishWSEvent(ws.EventQRTimeout, map[string]any{
 				"instance_id": instanceID,
@@ -250,20 +264,30 @@ func runQRGeneration(ctx context.Context, cancel context.CancelFunc, session *mo
 				"reason":      ctx.Err().Error(),
 			})
 			return
-		default:
 		}
-
+		if !open {
+			println("\n✗ QR channel closed for instance:", instanceID)
+			publishWSEvent(ws.EventInstanceError, map[string]any{
+				"instance_id": instanceID,
+				"error":       "QR channel closed unexpectedly",
+			})
+			return
+		}
 		if done := handleQREvent(instanceID, evt.Event, evt.Code); done {
 			return
 		}
 	}
+}
 
-	// Channel closed unexpectedly
-	println("\n✗ QR channel closed for instance:", instanceID)
-	publishWSEvent(ws.EventInstanceError, map[string]any{
-		"instance_id": instanceID,
-		"error":       "QR channel closed unexpectedly",
-	})
+// endPairing ends a running pairing and reports whether there was one.
+func endPairing(instanceID string) bool {
+	qrCancelMutex.RLock()
+	cancel, exists := qrCancelFuncs[instanceID]
+	qrCancelMutex.RUnlock()
+	if exists {
+		cancel()
+	}
+	return exists
 }
 
 // handleQREvent processes one QR channel event and reports whether the pairing
@@ -328,17 +352,10 @@ func publishQRCode(instanceID, code string) {
 func CancelQR(c echo.Context) error {
 	instanceID := c.Param("instanceId")
 
-	qrCancelMutex.RLock()
-	cancel, exists := qrCancelFuncs[instanceID]
-	qrCancelMutex.RUnlock()
-
-	if !exists {
+	if !endPairing(instanceID) {
 		return ErrorResponse(c, 404, "No active QR generation", "NO_QR_SESSION", "No QR generation in progress for this instance.")
 	}
-
 	println("\n✗ User cancelled QR generation for instance:", instanceID)
-	// Cancel QR generation
-	cancel()
 
 	// Broadcast cancel event via WebSocket
 	if service.Realtime != nil {
@@ -471,6 +488,7 @@ func Logout(c echo.Context) error {
 	if err != nil {
 		return ErrorResponse(c, 500, "Failed to log out", "LOGOUT_FAILED", err.Error())
 	}
+	endPairing(instanceID)
 
 	message := "Logged out successfully"
 	if !confirmed {
@@ -514,6 +532,7 @@ func DeleteInstance(c echo.Context) error {
 		)
 	}
 
+	endPairing(instanceID)
 	return SuccessResponse(c, 200, "Instance deleted successfully", map[string]any{
 		"instanceId": instanceID,
 	})
