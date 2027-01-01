@@ -297,7 +297,7 @@ Inside a container `localhost` is the container itself. The database URLs and `O
 
 ### Coolify
 
-`docker-compose.yml` is made for Coolify and joins its external `coolify` network. PostgreSQL runs as a separate resource, and the proxy of Coolify provides the domain and TLS.
+`docker-compose.yml` is made for Coolify and joins its external `coolify` network. PostgreSQL runs as a separate resource, and the proxy of Coolify provides the domain and TLS. The worker reaches the API on a private network of the stack as `charon-internal-api`, because other applications on the `coolify` network can have a service `api` too.
 
 | Service   | Description                                                                                   |
 |:----------|:----------------------------------------------------------------------------------------------|

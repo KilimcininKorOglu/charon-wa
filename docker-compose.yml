@@ -33,7 +33,12 @@ services:
       retries: 10
       start_period: 15s
     networks:
-      - coolify
+      coolify: {}
+      # Another stack on the coolify network can also have a service "api". Only
+      # this name belongs to this API alone.
+      stack:
+        aliases:
+          - charon-internal-api
 
   worker:
     build:
@@ -47,7 +52,7 @@ services:
     stop_grace_period: 330s
     command: ["./worker"]
     environment:
-      OUTBOX_API_BASEURL: http://api:2121
+      OUTBOX_API_BASEURL: http://charon-internal-api:2121
       # Must match the api service: the worker normalises destinations itself.
       PHONE_DEFAULT_REGION: ${PHONE_DEFAULT_REGION:-}
       SKIP_WHATSAPP_REGISTRATION_CHECK: ${SKIP_WHATSAPP_REGISTRATION_CHECK:-false}
@@ -65,10 +70,13 @@ services:
       start_period: 15s
     networks:
       - coolify
+      - stack
 
 networks:
   coolify:
     external: true
+  # Only the services of this file are on this network.
+  stack:
 
 volumes:
   charon-uploads:
