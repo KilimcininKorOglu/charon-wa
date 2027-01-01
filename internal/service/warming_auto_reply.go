@@ -203,43 +203,58 @@ func processAutoReply(room *warmingModel.WarmingRoom, instanceID, sender string,
 		return
 	}
 
-	reply, lineID, err := chooseReply(room, instanceID, sender)
+	reply, err := chooseReply(room, instanceID, sender)
 	if err != nil {
 		log.Printf("[HUMAN_VS_BOT] No reply: %v", err)
 		return
 	}
-	if reply == "" {
+	if reply.text == "" {
 		return
 	}
 
 	if room = roomStillAnswers(room.ID, instanceID, sender); room == nil {
 		return
 	}
-	if err := sendReply(instanceID, address, reply, lineID, room); err != nil {
+	if err := sendReply(instanceID, address, reply, room); err != nil {
 		log.Printf("[HUMAN_VS_BOT] Error sending reply: %v", err)
+		return
+	}
+	// Only a sent line is done. The next message gets the same line after a failure.
+	if reply.lineID == 0 {
+		return
+	}
+	if err := warmingModel.UpdateRoomProgress(room.ID, reply.sequence, time.Now().Add(time.Minute)); err != nil {
+		log.Printf("[HUMAN_VS_BOT] Error updating room progress: %v", err)
 	}
 }
 
-// chooseReply returns the answer of the AI or of the script. The line ID is 0 for
-// an answer of the AI, because it comes from no script line. A failure of the AI
+// autoReply is an answer before it is sent. An answer of the AI comes from no script
+// line, so it has no line ID.
+type autoReply struct {
+	text     string
+	lineID   int64
+	sequence int // the place of the line in the script
+}
+
+// chooseReply returns the answer of the AI or of the script. A failure of the AI
 // goes into the log of the room, because its owner cannot read the server log.
-func chooseReply(room *warmingModel.WarmingRoom, instanceID, sender string) (string, int64, error) {
+func chooseReply(room *warmingModel.WarmingRoom, instanceID, sender string) (autoReply, error) {
 	if !room.AIEnabled {
 		return getScriptReply(room)
 	}
 
-	reply, err := "", ai.ErrDisabled
+	text, err := "", ai.ErrDisabled
 	if config.AIEnabled {
-		reply, err = getAIReply(room)
+		text, err = getAIReply(room)
 	}
 	if err == nil {
-		return reply, 0, nil
+		return autoReply{text: text}, nil
 	}
 	reason := ai.FailureReason(err)
 	logWarming(room.ID, 0, instanceID, sender, "", "FAILED", reason, room.CreatedBy.Int64)
 	publishHumanVsBotEvent(room, instanceID, sender, "", "FAILED", reason, "BOT")
 	if !room.FallbackToScript {
-		return "", 0, err
+		return autoReply{}, err
 	}
 	log.Printf("[HUMAN_VS_BOT] AI failed, falling back to script: %v", err)
 	return fallbackReply(room)
@@ -247,12 +262,12 @@ func chooseReply(room *warmingModel.WarmingRoom, instanceID, sender string) (str
 
 // fallbackReply returns the next script line in place of an AI answer. The end of
 // the script does not finish the room, because the AI answers the next message.
-func fallbackReply(room *warmingModel.WarmingRoom) (string, int64, error) {
-	reply, lineID, err := nextScriptReply(room)
+func fallbackReply(room *warmingModel.WarmingRoom) (autoReply, error) {
+	reply, err := nextScriptReply(room)
 	if errors.Is(err, sql.ErrNoRows) {
-		return "", 0, errors.New("the script has no line left in place of the AI answer")
+		return autoReply{}, errors.New("the script has no line left in place of the AI answer")
 	}
-	return reply, lineID, err
+	return reply, err
 }
 
 func getAIReply(room *warmingModel.WarmingRoom) (string, error) {
@@ -284,33 +299,25 @@ func getAIReply(room *warmingModel.WarmingRoom) (string, error) {
 	return reply, nil
 }
 
-func getScriptReply(room *warmingModel.WarmingRoom) (string, int64, error) {
-	reply, lineID, err := nextScriptReply(room)
+func getScriptReply(room *warmingModel.WarmingRoom) (autoReply, error) {
+	reply, err := nextScriptReply(room)
 	if errors.Is(err, sql.ErrNoRows) {
 		if err := warmingModel.FinishRoom(room.ID); err != nil {
-			return "", 0, fmt.Errorf("failed to finish room: %w", err)
+			return autoReply{}, fmt.Errorf("failed to finish room: %w", err)
 		}
-		return "", 0, nil
+		return autoReply{}, nil
 	}
-	return reply, lineID, err
+	return reply, err
 }
 
-// nextScriptReply renders the next line of the script and moves the room behind
-// it. The error wraps sql.ErrNoRows when no line is left.
-func nextScriptReply(room *warmingModel.WarmingRoom) (string, int64, error) {
-	scriptLine, err := warmingModel.GetNextAvailableScriptLine(room.ScriptID, room.CurrentSequence)
+// nextScriptReply renders the next line of the script. The error wraps sql.ErrNoRows
+// when no line is left. The order of the lines has gaps after one is deleted.
+func nextScriptReply(room *warmingModel.WarmingRoom) (autoReply, error) {
+	line, err := warmingModel.GetNextAvailableScriptLine(room.ScriptID, room.CurrentSequence)
 	if err != nil {
-		return "", 0, fmt.Errorf("failed to get script line: %w", err)
+		return autoReply{}, fmt.Errorf("failed to get script line: %w", err)
 	}
-
-	processedMessage := helper.RenderSpintax(scriptLine.MessageContent)
-
-	// The order of the lines has gaps after one is deleted.
-	if err := warmingModel.UpdateRoomProgress(room.ID, scriptLine.SequenceOrder, time.Now().Add(time.Minute)); err != nil {
-		log.Printf("[HUMAN_VS_BOT] Error updating room progress: %v", err)
-	}
-
-	return processedMessage, scriptLine.ID, nil
+	return autoReply{text: helper.RenderSpintax(line.MessageContent), lineID: line.ID, sequence: line.SequenceOrder}, nil
 }
 
 func calculateDelay(room *warmingModel.WarmingRoom) time.Duration {
@@ -329,8 +336,8 @@ func calculateDelay(room *warmingModel.WarmingRoom) time.Duration {
 	return time.Duration(randomDelay) * time.Second
 }
 
-func sendReply(instanceID string, address types.JID, message string, lineID int64, room *warmingModel.WarmingRoom) error {
-	recipient := address.User
+func sendReply(instanceID string, address types.JID, reply autoReply, room *warmingModel.WarmingRoom) error {
+	message, lineID, recipient := reply.text, reply.lineID, address.User
 	var userID int64
 	if room.CreatedBy.Valid {
 		userID = room.CreatedBy.Int64
