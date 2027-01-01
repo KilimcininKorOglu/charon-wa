@@ -5,6 +5,7 @@ import (
 	"testing"
 
 	waProto "go.mau.fi/whatsmeow/proto/waCompanionReg"
+	"go.mau.fi/whatsmeow/types"
 	"google.golang.org/protobuf/proto"
 )
 
@@ -50,5 +51,23 @@ func TestEachInstanceRegistersWithItsOwnName(t *testing.T) {
 			t.Errorf("%s and %s both register as %q", id, other, name)
 		}
 		users[name] = id
+	}
+}
+
+// After the scan the same client logs in again as the linked device. WhatsApp must then
+// get the login of this device and no second registration.
+func TestLinkedInstanceLogsInAsItsDevice(t *testing.T) {
+	registerDevices(t) // prepares an empty device store
+	session, err := CreateSession("first")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { DeleteSessionFromMemory("first") })
+	id := types.NewADJID("919000000000", 0, 7)
+	session.Client.Store.ID = &id
+
+	login := session.Client.GetClientPayload()
+	if login.DevicePairingData != nil || login.GetUsername() != 919000000000 || login.GetDevice() != 7 {
+		t.Errorf("login of %d device %d with registration %v, want device 7 without one", login.GetUsername(), login.GetDevice(), login.DevicePairingData)
 	}
 }
