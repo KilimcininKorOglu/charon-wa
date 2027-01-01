@@ -61,7 +61,7 @@ func SendMediaFile(c echo.Context) error {
 		"mediaType": mediaType,
 		"fileName":  filename,
 		"fileSize":  len(fileData),
-		"verified":  true,
+		"verified":  !helper.SkipWhatsAppRegistrationCheck(),
 	})
 }
 
@@ -108,7 +108,7 @@ func SendMediaURL(c echo.Context) error {
 		"mediaType": mediaType,
 		"fileName":  filename,
 		"fileSize":  len(fileData),
-		"verified":  true,
+		"verified":  !helper.SkipWhatsAppRegistrationCheck(),
 	})
 }
 
@@ -161,7 +161,7 @@ func SendMediaURLByNumber(c echo.Context) error {
 		"mediaType": mediaType,
 		"fileName":  filename,
 		"fileSize":  len(fileData),
-		"verified":  true,
+		"verified":  !helper.SkipWhatsAppRegistrationCheck(),
 	})
 }
 
@@ -213,7 +213,7 @@ func SendMediaFileByNumber(c echo.Context) error {
 		"mediaType": mediaType,
 		"fileName":  filename,
 		"fileSize":  len(fileData),
-		"verified":  true,
+		"verified":  !helper.SkipWhatsAppRegistrationCheck(),
 	})
 }
 

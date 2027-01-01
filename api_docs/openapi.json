@@ -1582,7 +1582,8 @@
                           "type": "string"
                         },
                         "verified": {
-                          "type": "boolean"
+                          "type": "boolean",
+                          "description": "WhatsApp confirmed that the number has an account. `false` when `SKIP_WHATSAPP_REGISTRATION_CHECK` turns the check off."
                         }
                       },
                       "required": [
@@ -1698,7 +1699,8 @@
                           "type": "string"
                         },
                         "verified": {
-                          "type": "boolean"
+                          "type": "boolean",
+                          "description": "WhatsApp confirmed that the number has an account. `false` when `SKIP_WHATSAPP_REGISTRATION_CHECK` turns the check off."
                         }
                       },
                       "required": [
@@ -1818,7 +1820,8 @@
                           "type": "string"
                         },
                         "verified": {
-                          "type": "boolean"
+                          "type": "boolean",
+                          "description": "WhatsApp confirmed that the number has an account. `false` when `SKIP_WHATSAPP_REGISTRATION_CHECK` turns the check off."
                         }
                       },
                       "required": [

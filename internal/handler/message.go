@@ -50,7 +50,7 @@ func SendMessage(c echo.Context) error {
 		"messageId": resp.ID,
 		"timestamp": resp.Timestamp.Unix(),
 		"to":        req.To,
-		"verified":  true,
+		"verified":  !helper.SkipWhatsAppRegistrationCheck(),
 	})
 }
 
@@ -106,6 +106,6 @@ func SendMessageByNumber(c echo.Context) error {
 		"timestamp": resp.Timestamp.Unix(),
 		"from":      inst.PhoneNumber.String, // canonical sender number
 		"to":        req.To,
-		"verified":  true,
+		"verified":  !helper.SkipWhatsAppRegistrationCheck(),
 	})
 }
