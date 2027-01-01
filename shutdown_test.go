@@ -50,9 +50,11 @@ func stopsAccepting(t *testing.T, address string) bool {
 	return false
 }
 
-// get returns the body of an answer, or the error of the request.
+// get returns the body of an answer, or the error of the request. It has its own
+// transport, because a test can replace the default one.
 func get(url string) string {
-	resp, err := http.Get(url)
+	client := &http.Client{Transport: &http.Transport{DisableKeepAlives: true}, Timeout: 20 * time.Second}
+	resp, err := client.Get(url)
 	if err != nil {
 		return err.Error()
 	}
@@ -97,7 +99,7 @@ func TestShutdownWaitsForARunningRequest(t *testing.T) {
 		return c.String(http.StatusOK, "sent")
 	})
 	stopped := make(chan struct{})
-	go func() { defer close(stopped); runServer(e, nil) }()
+	go func() { defer close(stopped); runServer(e, nil, nil) }()
 	waitUntilListening(t, address)
 	answer := make(chan string, 1)
 	go func() { answer <- get("http://" + address + "/slow") }()

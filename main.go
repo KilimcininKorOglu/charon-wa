@@ -143,9 +143,10 @@ func applyStoredPhoneRegion() {
 	log.Printf("Phone default region set from the database: %q", config.PhoneRegion())
 }
 
-// bootstrapRuntime applies the schema, seeds the admin user and restores the
-// stored WhatsApp devices. Neither the seed nor the restore is fatal.
-func bootstrapRuntime() {
+// bootstrapRuntime applies the schema, seeds the admin user and returns the
+// stored WhatsApp devices, which are not connected yet. Neither the seed nor the
+// devices are fatal.
+func bootstrapRuntime() []*model.Session {
 	log.Println("Ensuring database schema...")
 	helper.InitCustomSchema()
 
@@ -163,9 +164,11 @@ func bootstrapRuntime() {
 	service.PauseRoomsWithoutAccess()
 
 	log.Println("Loading existing devices...")
-	if err := service.LoadAllDevices(); err != nil {
+	stored, err := service.RegisterStoredDevices()
+	if err != nil {
 		log.Printf("Warning: Failed to load devices: %v", err)
 	}
+	return stored
 }
 
 // startHub starts the WebSocket hub and wires the per-user broadcast filter.
@@ -645,7 +648,7 @@ func main() {
 	// Start periodic sweep of expired webhook cache entries
 	service.StartWebhookCacheSweeper()
 
-	bootstrapRuntime()
+	stored := bootstrapRuntime()
 
 	// Runs after the bootstrap, which creates the sessions table.
 	service.StartSessionCleanup()
@@ -686,7 +689,7 @@ func main() {
 	e.HTTPErrorHandler = httpErrorHandler
 
 	registerAPIRoutes(e, api, hub)
-	runServer(e, hub)
+	runServer(e, hub, stored)
 }
 
 // registerAPIRoutes wires every authenticated route group onto the /api group,
@@ -892,22 +895,26 @@ func registerSPARoutes(e *echo.Echo) {
 	e.HEAD("/*", serveSPAShell)
 }
 
-// runServer starts the warming worker and the HTTP server, then blocks until a
-// termination signal arrives and shuts both down gracefully.
-func runServer(e *echo.Echo, hub *ws.Hub) {
+// runBackgroundWork connects the stored WhatsApp devices and then runs the
+// warming worker until ctx ends. The worker comes last, because it pauses a room
+// whose account is not connected.
+func runBackgroundWork(ctx context.Context, hub *ws.Hub, stored []*model.Session) {
+	service.ConnectStoredDevices(ctx, stored)
+	if !config.WarmingWorkerEnabled {
+		log.Println("⏸️  Warming Worker disabled (set WARMING_WORKER_ENABLED=true to enable)")
+		return
+	}
+	log.Println("🚀 Starting Warming Worker...")
+	worker.StartWarmingWorker(ctx, hub)
+}
+
+// runServer starts the HTTP server and the background work, then blocks until a
+// termination signal arrives and shuts both down gracefully. The server does not
+// wait for the WhatsApp devices, which need several seconds each.
+func runServer(e *echo.Echo, hub *ws.Hub, stored []*model.Session) {
 	port := os.Getenv("PORT")
 	if port == "" {
 		port = "2121" // safe default
-	}
-
-	// Start warming worker if enabled — shared context cancelled during shutdown
-	warmingCtx, cancelWarming := context.WithCancel(context.Background())
-	defer cancelWarming()
-	if config.WarmingWorkerEnabled {
-		log.Println("🚀 Starting Warming Worker...")
-		go worker.StartWarmingWorker(warmingCtx, hub)
-	} else {
-		log.Println("⏸️  Warming Worker disabled (set WARMING_WORKER_ENABLED=true to enable)")
 	}
 
 	registerSPARoutes(e)
@@ -936,13 +943,17 @@ func runServer(e *echo.Echo, hub *ws.Hub) {
 		}
 	}()
 
+	backgroundCtx, cancelBackground := context.WithCancel(context.Background())
+	defer cancelBackground()
+	go runBackgroundWork(backgroundCtx, hub, stored)
+
 	// Wait for termination signal for graceful shutdown
 	quit := make(chan os.Signal, 1)
 	signal.Notify(quit, os.Interrupt, syscall.SIGTERM)
 	<-quit
 
 	log.Println("Shutting down API server...")
-	cancelWarming()
+	cancelBackground()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 	// e.Shutdown would stop only Echo's own servers, which do not run.

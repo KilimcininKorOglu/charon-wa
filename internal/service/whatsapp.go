@@ -438,76 +438,106 @@ func handleMessageEvent(instanceID string, v *events.Message) {
 	})
 }
 
-// Load all devices from database and reconnect
-func LoadAllDevices() error {
+// RegisterStoredDevices creates the session of every device that was linked
+// before the restart, without a connection. It runs before the API answers: an
+// account without a session could be linked a second time, and its deletion would
+// leave the WhatsApp keys behind. Pass the result to ConnectStoredDevices.
+func RegisterStoredDevices() ([]*model.Session, error) {
 	devices, err := database.Container.GetAllDevices(context.Background())
 	if err != nil {
-		return fmt.Errorf("failed to get devices: %w", err)
+		return nil, fmt.Errorf("failed to get devices: %w", err)
 	}
 
 	fmt.Printf("Found %d saved devices in database\n", len(devices))
 
-	for i, device := range devices {
+	stored := make([]*model.Session, 0, len(devices))
+	for _, device := range devices {
 		if device.ID == nil {
 			continue
 		}
 
 		jid := device.ID.String()
 
-		// 1) Get instanceID from custom DB, DO NOT generate new from JID
+		// Get instanceID from custom DB, DO NOT generate new from JID
 		inst, err := model.GetInstanceByJID(jid)
 		if err != nil {
 			fmt.Printf("Failed to get instance for jid %s: %v\n", jid, err)
 			continue
 		}
-
-		instanceID := inst.InstanceID
-		if instanceID == "" {
+		if inst.InstanceID == "" {
 			fmt.Printf("Empty instanceID for jid %s, skipping\n", jid)
 			continue
 		}
 
-		// Add random delay between reconnects (except first device)
-		if i > 0 {
-			// Random delay 3-10 seconds to avoid bot farm pattern
-			// Send-pacing jitter, not a secret.
-			// #nosec G404
-			delaySeconds := rand.Intn(8) + 3 // 3-10 seconds
-			fmt.Printf("⏳ Waiting %d seconds before reconnecting next device ...\n", delaySeconds)
-			time.Sleep(time.Duration(delaySeconds) * time.Second)
-		}
-
-		// 2) Connect with the correct instanceID
-		connectStoredDevice(whatsmeow.NewClient(device, waLog.Stdout("Client", "INFO", true)), instanceID, jid)
+		client := whatsmeow.NewClient(device, waLog.Stdout("Client", "INFO", true))
+		stored = append(stored, registerStoredDevice(client, inst.InstanceID, jid))
 	}
 
-	return nil
+	return stored, nil
 }
 
-// connectStoredDevice connects a device that was linked before the restart. The
-// session is stored first, so the events of the client find it, and a device
-// that cannot connect yet stays known while whatsmeow keeps trying. The account
-// counts as disconnected until the Connected event, because Connect returns
-// before WhatsApp accepts or refuses the login.
-func connectStoredDevice(client *whatsmeow.Client, instanceID, jid string) {
+// registerStoredDevice stores the session of a linked device. The account counts
+// as disconnected until the Connected event, because Connect returns before
+// WhatsApp accepts or refuses the login.
+func registerStoredDevice(client *whatsmeow.Client, instanceID, jid string) *model.Session {
 	// By default whatsmeow gives up when the very first connection fails.
 	client.InitialAutoReconnect = true
 	client.AddEventHandler(eventHandler(instanceID))
 
+	session := &model.Session{ID: instanceID, JID: jid, Client: client}
 	sessionsLock.Lock()
-	sessions[instanceID] = &model.Session{ID: instanceID, JID: jid, Client: client}
+	sessions[instanceID] = session
 	sessionsLock.Unlock()
 
 	// The row can still say online from before the restart.
 	if err := model.UpdateInstanceOnDisconnected(instanceID); err != nil {
 		fmt.Printf("Warning: failed to update instance %s before its reconnect: %v\n", instanceID, err)
 	}
+	return session
+}
 
-	if err := client.Connect(); err != nil {
-		fmt.Printf("Failed to connect device %s: %v\n", jid, err)
+// storedDeviceDelay is the pause between two devices, 3 to 10 seconds. Accounts
+// that connect all at once look like a bot farm.
+var storedDeviceDelay = func() time.Duration {
+	// Connect jitter, not a secret.
+	// #nosec G404
+	return time.Duration(rand.Intn(8)+3) * time.Second
+}
+
+// lastLoginTimeout limits the wait for the login of the last device.
+const lastLoginTimeout = 10 * time.Second
+
+// ConnectStoredDevices connects the registered devices one after another. It
+// returns when all were tried or ctx ends. whatsmeow keeps trying a device that
+// cannot connect yet.
+func ConnectStoredDevices(ctx context.Context, stored []*model.Session) {
+	for i, session := range stored {
+		if i > 0 {
+			select {
+			case <-ctx.Done():
+				return
+			case <-time.After(storedDeviceDelay()):
+			}
+		}
+		connectStoredDevice(session)
+	}
+	if len(stored) > 0 {
+		stored[len(stored)-1].Client.WaitForConnection(lastLoginTimeout)
+	}
+}
+
+// connectStoredDevice connects one registered device, unless the account was
+// deleted or logged out since.
+func connectStoredDevice(session *model.Session) {
+	if current, err := GetSession(session.ID); err != nil || current != session {
+		fmt.Printf("Skipped device %s, the instance %s no longer uses it\n", session.JID, session.ID)
 		return
 	}
-	fmt.Printf("✓ Loaded: %s (instance: %s)\n", jid, instanceID)
+	if err := session.Client.Connect(); err != nil {
+		fmt.Printf("Failed to connect device %s: %v\n", session.JID, err)
+		return
+	}
+	fmt.Printf("✓ Loaded: %s (instance: %s)\n", session.JID, session.ID)
 }
 
 func CreateSession(instanceID string) (*model.Session, error) {
