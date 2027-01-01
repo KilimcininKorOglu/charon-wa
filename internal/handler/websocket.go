@@ -40,6 +40,18 @@ func upgradeSocket(c echo.Context) (*websocket.Conn, error) {
 	return conn, nil
 }
 
+// serveSocket registers the client and starts it. A logout or a revoked access closes
+// only the sockets that the hub holds, so it misses one that is still opening. Hence
+// allowed checks the login of the client again after the registration.
+func serveSocket(hub *ws.Hub, client *ws.Client, allowed func() bool) {
+	hub.Register(client)
+	if !allowed() {
+		hub.Disconnect(func(other *ws.Client) bool { return other == client })
+	}
+	go client.WritePump()
+	go client.ReadPump()
+}
+
 // WebSocketHandler handles WS connections on the /ws route with cookie-based session auth
 func WebSocketHandler(hub *ws.Hub) echo.HandlerFunc {
 	return func(c echo.Context) error {
@@ -69,11 +81,10 @@ func WebSocketHandler(hub *ws.Hub) echo.HandlerFunc {
 		client := ws.NewClient(hub, conn, int(session.UserID), session.Role == "admin")
 		client.IsViewer = session.Role == "viewer"
 		client.SessionID = session.SessionID
-		hub.Register(client)
-
-		go client.WritePump()
-		go client.ReadPump()
-
+		serveSocket(hub, client, func() bool {
+			_, err := model.GetAuthSessionByToken(cookie.Value)
+			return err == nil
+		})
 		return nil
 	}
 }

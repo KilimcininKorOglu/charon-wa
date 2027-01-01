@@ -46,8 +46,7 @@ type Hub struct {
 	// Registered clients.
 	clients map[*Client]bool
 
-	// Register / unregister requests from clients.
-	register   chan *Client
+	// Unregister requests from clients.
 	unregister chan *Client
 
 	// Broadcast is the event channel that will be sent to all clients.
@@ -61,7 +60,6 @@ type Hub struct {
 func NewHub() *Hub {
 	return &Hub{
 		clients:    make(map[*Client]bool),
-		register:   make(chan *Client),
 		unregister: make(chan *Client),
 		broadcast:  make(chan WsEvent, 256), // small buffer to prevent blocking
 	}
@@ -69,15 +67,11 @@ func NewHub() *Hub {
 
 // Run must be executed in a separate goroutine.
 // This loop will:
-// - accept new clients (register)
 // - remove disconnected clients (unregister)
 // - send events to all clients (broadcast)
 func (h *Hub) Run() {
 	for {
 		select {
-		case client := <-h.register:
-			h.add(client)
-
 		case client := <-h.unregister:
 			h.mu.Lock()
 			if _, ok := h.clients[client]; ok {
@@ -176,9 +170,10 @@ func (h *Hub) Disconnect(match func(*Client) bool) {
 	h.dropClients(revoked)
 }
 
-// Register is used by WS handler when a new connection is created.
+// Register is used by WS handler when a new connection is created. The hub holds the
+// client when Register returns, so a later Disconnect finds it.
 func (h *Hub) Register(client *Client) {
-	h.register <- client
+	h.add(client)
 }
 
 // Unregister is called when WS connection is closed.

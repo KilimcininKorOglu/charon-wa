@@ -58,14 +58,25 @@ func ListenMessages(hub *ws.Hub) echo.HandlerFunc {
 		}
 
 		client := newListenClient(c, hub, conn, instanceID)
-		hub.Register(client)
-
+		serveSocket(hub, client, func() bool { return mayListen(c, client) })
 		log.Printf("Client connected to listen instance: %s", instanceID)
-
-		// Run pumps
-		go client.WritePump()
-		go client.ReadPump()
-
 		return nil
 	}
+}
+
+// mayListen checks the API key or the session of the request again, and the access to
+// the instance.
+func mayListen(c echo.Context, client *ws.Client) bool {
+	var err error
+	if key := c.Request().Header.Get("X-API-Key"); key != "" {
+		_, err = model.ValidateAPIKey(c.Request().Context(), key)
+	} else if cookie, cookieErr := c.Cookie("session"); cookieErr != nil {
+		err = cookieErr
+	} else {
+		_, err = model.GetAuthSessionByToken(cookie.Value)
+	}
+	if err == nil && !client.IsAdmin {
+		_, err = model.CheckUserInstancePermission(int64(client.UserID), client.InstanceID)
+	}
+	return err == nil
 }

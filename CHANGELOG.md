@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- A WebSocket that opened at the moment of a logout, a revoked API key or a revoked instance access stayed open and kept receiving messages. It is now closed
 - A login with the old password that ran during a password change kept its session after the change. It is now refused, and so is a login during a deactivation
 - The `db-init` service of `docker-compose.yml` failed when `DB_INIT_URL` held a `&` or another character of the shell
 - The web UI never showed its own font and asked a Google server for it on each visit. The font now comes with the web UI, and the browser contacts no other server for it
