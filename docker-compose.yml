@@ -6,7 +6,8 @@ services:
       DB_INIT_URL: ${DB_INIT_URL}
     volumes:
       - ./docker/init-db.sql:/init-db.sql:ro
-    command: ["sh", "-c", "psql $DB_INIT_URL -f /init-db.sql"]
+    # $$ leaves the variable to the shell of the container, so a & in the URL is safe.
+    command: ["sh", "-c", "psql \"$$DB_INIT_URL\" -f /init-db.sql"]
     networks:
       - coolify
 
