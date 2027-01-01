@@ -713,6 +713,7 @@ func decodePathParams(next echo.HandlerFunc) echo.HandlerFunc {
 func setupMiddleware(e *echo.Echo) {
 	e.Use(middleware.RequestID())
 	e.Use(middleware.RequestLoggerWithConfig(middleware.RequestLoggerConfig{
+		HandleError:     true, // answers an error first, so the entry has its real status
 		LogRequestID:    true,
 		LogRemoteIP:     true,
 		LogMethod:       true,
