@@ -16,6 +16,7 @@
 - An outbox message with a file now fails when its worker config does not allow media. Before, the worker sent the text without the file and reported the message as sent
 - `webhook_url` of a worker config is now a text in the API answers and not an object with `String` and `Valid`. A client that reads `webhook_url.String` must read `webhook_url`
 - Upgrade axios to 1.23.0 and follow-redirects to 1.16.3 in the web UI, which closes their known vulnerabilities
+- A build from source now needs Node.js 24 or later. The Docker build used Node.js 22.15.0, which misses nine security releases, and now installs exactly the npm packages of the lockfile
 - Upgrade React Router to 7.18.8, Vite to 8.4.6 and the other npm packages with a published advisory
 
 ### Security

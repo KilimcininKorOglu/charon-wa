@@ -1,11 +1,11 @@
 # ============================================
 # Stage 1: Frontend Build
 # ============================================
-FROM node:22.15.0-alpine3.21 AS frontend
+FROM node:24.24.0-alpine3.25 AS frontend
 
 WORKDIR /web
 COPY web/package.json web/package-lock.json ./
-RUN npm install
+RUN npm ci
 COPY web/ .
 RUN npm run build
 

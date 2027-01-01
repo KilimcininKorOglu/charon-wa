@@ -96,7 +96,7 @@ Charon has two binaries: `charon` (the API server, which also serves the web UI)
 ### Requirements
 
 - Go 1.27.5 or later, and a C compiler, because the API server uses CGO
-- Node.js 22 or later with npm
+- Node.js 24 or later with npm
 - PostgreSQL 13 or later
 - Make
 

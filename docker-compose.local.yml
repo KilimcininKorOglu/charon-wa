@@ -110,7 +110,7 @@ services:
       start_period: 15s
 
   web:
-    image: node:22-alpine
+    image: node:24-alpine
     working_dir: /app/web
     environment:
       VITE_API_URL: http://api:2121
