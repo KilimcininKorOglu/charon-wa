@@ -41,6 +41,8 @@ func DetectMediaType(filename string) string {
 func DetectMediaTypeFromBytes(data []byte) string {
 	sniffed := http.DetectContentType(data)
 	switch {
+	case sniffed == "application/ogg", isMP3Frame(data), isM4A(data):
+		return "audio" // http.DetectContentType does not report these as audio
 	case strings.HasPrefix(sniffed, "image/"):
 		return "image"
 	case strings.HasPrefix(sniffed, "video/"):
@@ -50,6 +52,30 @@ func DetectMediaTypeFromBytes(data []byte) string {
 	default:
 		return "document"
 	}
+}
+
+// isMP3Frame reports whether the data starts with the header of an MPEG Layer III
+// frame. An MP3 file without an ID3 tag starts this way. The check of the layer
+// keeps out UTF-16 text, whose byte order mark looks like a frame header.
+func isMP3Frame(data []byte) bool {
+	return len(data) >= 4 &&
+		data[0] == 0xFF && data[1]&0xE0 == 0xE0 && // frame sync
+		data[1]&0x06 == 0x02 && // Layer III
+		data[2]&0xF0 != 0xF0 && data[2]&0x0C != 0x0C // valid bit rate and sample rate
+}
+
+// isM4A reports an MPEG-4 file with audio only.
+func isM4A(data []byte) bool {
+	return len(data) >= 11 && string(data[4:11]) == "ftypM4A"
+}
+
+// audioMimeTypes maps an audio extension to its MIME type. WhatsApp plays an OGG
+// file only when it holds Opus.
+var audioMimeTypes = map[string]string{
+	".mp3":  "audio/mpeg",
+	".m4a":  "audio/mp4",
+	".ogg":  "audio/ogg; codecs=opus",
+	".opus": "audio/ogg; codecs=opus",
 }
 
 // imageMimeTypes maps an image extension to its MIME type.
@@ -65,9 +91,13 @@ var imageMimeTypes = map[string]string{
 var documentMimeTypes = map[string]string{
 	".pdf":  "application/pdf",
 	".doc":  "application/msword",
-	".docx": "application/msword",
+	".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
 	".xls":  "application/vnd.ms-excel",
-	".xlsx": "application/vnd.ms-excel",
+	".xlsx": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+	".ppt":  "application/vnd.ms-powerpoint",
+	".pptx": "application/vnd.openxmlformats-officedocument.presentationml.presentation",
+	".txt":  "text/plain",
+	".csv":  "text/csv",
 	".zip":  "application/zip",
 }
 
@@ -90,7 +120,7 @@ func GetMimeType(mediaType, filename string) string {
 	case "video":
 		return "video/mp4"
 	case "audio":
-		return "audio/mpeg"
+		return lookupMimeType(audioMimeTypes, ext, "audio/mpeg")
 	default: // document
 		return lookupMimeType(documentMimeTypes, ext, "application/octet-stream")
 	}
