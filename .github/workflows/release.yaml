@@ -11,6 +11,18 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    # Keep the version equal to docker-compose.yml.
+    services:
+      postgres:
+        image: postgres:17.4-alpine3.21
+        env:
+          POSTGRES_PASSWORD: test
+        ports:
+          - 127.0.0.1:5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres"
+          --health-interval 2s
+          --health-retries 30
     steps:
       - name: Checkout
         uses: actions/checkout@34e114876b0b11c390a56381ad16ebd13914f8d5 # v4
@@ -33,6 +45,15 @@ jobs:
 
       - name: Lint
         run: make lint
+
+      # The release does not wait for CI. A skipped test is no error for Go.
+      - name: Test
+        env:
+          TEST_DATABASE_URL: postgres://postgres:test@127.0.0.1:5432/postgres?sslmode=disable
+        run: |
+          set -o pipefail
+          make test | tee "$RUNNER_TEMP/test.log"
+          if grep -E '^ *--- SKIP' "$RUNNER_TEMP/test.log"; then exit 1; fi
 
       # The release body is the CHANGELOG section of the tag. git ignores bin/, so
       # the file does not make the tree dirty for goreleaser.
