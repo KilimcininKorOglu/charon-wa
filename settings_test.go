@@ -20,9 +20,9 @@ func startAPI(t *testing.T, settings map[string]string) string {
 	}
 	// The path is the one of this test binary.
 	// #nosec G204
-	cmd := exec.Command(executable, "-test.run=^TestIncompleteSettingsEndTheStartAtOnce$", "start-api")
-	cmd.Dir = t.TempDir() // without a .env file
-	cmd.Env = []string{}  // not the environment of the test
+	cmd := exec.Command(executable, "-test.run=^TestIncompleteSettingsEndTheStartAtOnce$", "start-api") // nosemgrep: go.lang.security.audit.dangerous-exec-command.dangerous-exec-command
+	cmd.Dir = t.TempDir()                                                                               // without a .env file
+	cmd.Env = []string{}                                                                                // not the environment of the test
 	for name, value := range settings {
 		cmd.Env = append(cmd.Env, name+"="+value)
 	}
