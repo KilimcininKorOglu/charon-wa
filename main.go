@@ -597,6 +597,35 @@ func registerAuthRoutes(e *echo.Echo) {
 	e.POST("/logout", handler.LogoutUser, newAuthLimiter())
 }
 
+// largeBodies lists the routes whose request body can be larger than 1 MB: the
+// uploads of a file, and a batch of up to 1000 messages.
+var largeBodies = map[string]string{
+	"/api/me/avatar":                               "100M",
+	"/api/system/identity":                         "100M",
+	"/api/send/:instanceId/media":                  "100M",
+	"/api/by-number/:phoneNumber/media-file":       "100M",
+	"/api/send-group/:instanceId/media":            "100M",
+	"/api/send-group/by-number/:phoneNumber/media": "100M",
+	"/api/outbox/enqueue-batch":                    "10M",
+}
+
+// limitBody refuses a request body above the limit of the route. A JSON body is
+// kept in memory as a whole before a handler can check it, and POST /login needs
+// no session.
+func limitBody(next echo.HandlerFunc) echo.HandlerFunc {
+	small := middleware.BodyLimit("1M")(next)
+	large := map[string]echo.HandlerFunc{}
+	for path, limit := range largeBodies {
+		large[path] = middleware.BodyLimit(limit)(next)
+	}
+	return func(c echo.Context) error {
+		if handle, ok := large[c.Path()]; ok {
+			return handle(c)
+		}
+		return small(c)
+	}
+}
+
 // setupMiddleware installs the global middleware chain in order.
 func setupMiddleware(e *echo.Echo) {
 	e.Use(middleware.RequestID())
@@ -618,7 +647,7 @@ func setupMiddleware(e *echo.Echo) {
 		LogLevel:          log2.ERROR,
 		LogErrorFunc:      logPanic,
 	}))
-	e.Use(middleware.BodyLimit("100M"))
+	e.Use(limitBody)
 	e.Use(middleware.Gzip())
 	e.Use(cacheHeaders)
 	e.Use(noIndex)
