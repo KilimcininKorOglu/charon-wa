@@ -1,6 +1,7 @@
 package service
 
 import (
+	"context"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -8,10 +9,13 @@ import (
 	"time"
 
 	"charon/config"
+	"charon/internal/model"
 	"charon/internal/ws"
 
 	"github.com/gorilla/websocket"
+	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/proto/waE2E"
+	"go.mau.fi/whatsmeow/store"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
 )
@@ -57,6 +61,62 @@ func listenSocket(t *testing.T, instanceID string) *websocket.Conn {
 	})
 	<-registered
 	return conn
+}
+
+// knownLIDs resolves one hidden ID of WhatsApp to a phone number.
+type knownLIDs struct{ store.LIDStore }
+
+func (knownLIDs) GetPNForLID(_ context.Context, lid types.JID) (types.JID, error) {
+	if lid.User == "111" {
+		return types.NewJID("919000000000", types.DefaultUserServer), nil
+	}
+	return types.EmptyJID, nil
+}
+
+// "from" names the person who wrote. An answer goes to "chat", which is the
+// group of a group message and a phone number where WhatsApp hides it.
+func TestIncomingMessageNamesItsChat(t *testing.T) {
+	conn := listenSocket(t, "instance-a")
+	sessionsLock.Lock()
+	sessions["instance-a"] = &model.Session{Client: &whatsmeow.Client{Store: &store.Device{LIDs: knownLIDs{}}}}
+	sessionsLock.Unlock()
+	t.Cleanup(func() {
+		sessionsLock.Lock()
+		defer sessionsLock.Unlock()
+		delete(sessions, "instance-a")
+	})
+
+	person := types.NewJID("919000000000", types.DefaultUserServer)
+	group := types.NewJID("120363000000000000", types.GroupServer)
+	hidden := func(user string) types.JID { return types.NewJID(user, types.HiddenUserServer) }
+	for name, tc := range map[string]struct {
+		source types.MessageSource
+		want   string
+	}{
+		"person":                   {types.MessageSource{Chat: person, Sender: person}, "919000000000@s.whatsapp.net"},
+		"person on a second phone": {types.MessageSource{Chat: person, Sender: types.NewADJID("919000000000", 0, 2)}, "919000000000@s.whatsapp.net"},
+		"group":                    {types.MessageSource{Chat: group, Sender: person, IsGroup: true}, "120363000000000000@g.us"},
+		"group with a hidden ID":   {types.MessageSource{Chat: group, Sender: hidden("111"), IsGroup: true}, "120363000000000000@g.us"},
+		"known hidden ID":          {types.MessageSource{Chat: hidden("111"), Sender: hidden("111")}, "919000000000@s.whatsapp.net"},
+		"unknown hidden ID":        {types.MessageSource{Chat: hidden("222"), Sender: hidden("222")}, "222@lid"},
+	} {
+		handleMessageEvent("instance-a", &events.Message{
+			Info:    types.MessageInfo{MessageSource: tc.source, ID: "m1", Timestamp: time.Now()},
+			Message: &waE2E.Message{Conversation: new("hello")},
+		})
+		var event struct {
+			Data map[string]any `json:"data"`
+		}
+		if err := conn.SetReadDeadline(time.Now().Add(5 * time.Second)); err != nil {
+			t.Fatal(err)
+		}
+		if err := conn.ReadJSON(&event); err != nil {
+			t.Fatalf("%s: read event: %v", name, err)
+		}
+		if event.Data["chat"] != tc.want {
+			t.Errorf("%s: chat = %v, want %s", name, event.Data["chat"], tc.want)
+		}
+	}
 }
 
 // The README documents the message fields directly in "data".

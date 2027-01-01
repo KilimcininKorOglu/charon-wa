@@ -345,6 +345,16 @@ func resolveSenderNumber(instanceID string, v *events.Message) string {
 	return senderNumber
 }
 
+// chatAddress returns the JID that an answer goes to: the group, or the person
+// by phone number. An unresolved @lid sender keeps that address.
+func chatAddress(v *events.Message, senderNumber string) string {
+	unresolved := v.Info.Sender.Server == types.HiddenUserServer && senderNumber == v.Info.Sender.User
+	if v.Info.IsGroup || unresolved {
+		return v.Info.Chat.ToNonAD().String()
+	}
+	return types.NewJID(senderNumber, types.DefaultUserServer).String()
+}
+
 // fanOutIncomingMessage delivers the payload to the WebSocket hub and the
 // webhook dispatcher, each behind its own feature flag.
 func fanOutIncomingMessage(instanceID string, payload map[string]any) {
@@ -380,7 +390,8 @@ func handleMessageEvent(instanceID string, v *events.Message) {
 	fanOutIncomingMessage(instanceID, map[string]any{
 		"instance_id": instanceID,
 		"from":        v.Info.Sender.String(),
-		"from_me":     v.Info.IsFromMe,
+		"chat":        chatAddress(v, senderNumber),
+		"from_me":    v.Info.IsFromMe,
 		"message":     messageText,
 		"timestamp":   v.Info.Timestamp.Unix(),
 		"is_group":    v.Info.IsGroup,

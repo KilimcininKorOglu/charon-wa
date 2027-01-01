@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Changed
+- The `incoming_message` event and webhook have a new field `chat`, the address that an answer goes to. It is the group of a group message, while `from` stays the person who wrote
 - A warming room now uses its own AI model. Before, every room used `GEMINI_DEFAULT_MODEL`, which now applies only to a room without a model. Check the model of each room, because its price can differ
 - An outbox message with a file now fails when its worker config does not allow media. Before, the worker sent the text without the file and reported the message as sent
 - `webhook_url` of a worker config is now a text in the API answers and not an object with `String` and `Valid`. A client that reads `webhook_url.String` must read `webhook_url`
@@ -22,6 +23,7 @@
 
 ### Fixed
 - No instance could be linked, because WhatsApp refused the outdated client version of the whatsmeow library ("Client outdated"). The library is now at the version of 22 December 2026. It adds tables and columns to the WhatsApp database at the first start
+- The Messages page showed the messages of every person and group in each chat. A chat now shows only its own messages, and the list shows the number of unread messages
 - Uploaded OGG and M4A files and some MP3 files were not sent as audio, and OGG, M4A, Word, Excel and PowerPoint files carried a wrong MIME type
 - A file sent by URL arrived damaged when its server compresses its answers
 - The QR panel of the Instances page stayed open after the phone was linked, and the QR button stayed disabled after a code expired

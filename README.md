@@ -1020,6 +1020,7 @@ Cookie-based auth (same as the global endpoint). Only streams the incoming messa
   "data": {
     "instance_id": "instance123",
     "from": "905123456789@s.whatsapp.net",
+    "chat": "905123456789@s.whatsapp.net",
     "from_me": false,
     "message": "Hello World",
     "timestamp": 1733587980,

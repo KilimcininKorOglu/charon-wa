@@ -27,6 +27,8 @@ import toast from "react-hot-toast"
 
 interface ChatMessage {
   id: string
+  /** The chat that holds the message, as chatKey() gives it. */
+  chat: string
   from: string
   message: string
   fromMe: boolean
@@ -36,6 +38,15 @@ interface ChatMessage {
 
 type LeftTab = "contacts" | "groups" | "check" | "manual"
 type SendMode = "instance" | "phone"
+
+/** Gives a phone number and its WhatsApp address the same key. Other addresses, such as a group, stay as they are. */
+function chatKey(address: string): string {
+  return /@(?!s\.whatsapp\.net)/.test(address) ? address : address.split("@")[0].replace(/\D/g, "")
+}
+
+function UnreadBadge({ count }: { count?: number }) {
+  return count ? <span className="ml-auto shrink-0" title={`${count} unread`}><Badge variant="success">{count}</Badge></span> : null
+}
 
 export function MessagesPage() {
   const [sendMode, setSendMode] = useState<SendMode>("instance")
@@ -48,6 +59,10 @@ export function MessagesPage() {
   const [message, setMessage] = useState("")
   const [sending, setSending] = useState(false)
   const [messages, setMessages] = useState<ChatMessage[]>([])
+  const [unread, setUnread] = useState<Record<string, number>>({})
+  const openChat = chatKey(recipient)
+  const openChatRef = useRef(openChat)
+  const chatMessages = messages.filter((m) => m.chat === openChat)
   const [wsConnected, setWsConnected] = useState(false)
   const chatEndRef = useRef<HTMLDivElement>(null)
   const wsRef = useRef<WebSocket | null>(null)
@@ -143,8 +158,11 @@ export function MessagesPage() {
         const wsEvent: WsEvent = JSON.parse(event.data)
         if (wsEvent.event === "incoming_message") {
           const data = wsEvent.data as Record<string, unknown>
+          const chat = chatKey(data.chat as string)
+          if (chat !== openChatRef.current) setUnread((prev) => ({ ...prev, [chat]: (prev[chat] ?? 0) + 1 }))
           setMessages((prev) => [...prev, {
             id: (data.message_id as string) || crypto.randomUUID(),
+            chat,
             from: data.from as string,
             message: data.message as string,
             fromMe: data.from_me as boolean,
@@ -158,14 +176,19 @@ export function MessagesPage() {
     return () => { wsInstance?.close(); wsRef.current = null; setWsConnected(false) }
   }, [selectedInstance, sendMode])
 
-  useEffect(() => { chatEndRef.current?.scrollIntoView({ behavior: "smooth" }) }, [messages])
+  useEffect(() => { chatEndRef.current?.scrollIntoView({ behavior: "smooth" }) }, [messages, openChat])
+
+  // The socket handler outlives a change of the chat, so it reads the ref.
+  useEffect(() => { openChatRef.current = openChat }, [openChat])
+
+  const clearChats = () => { setMessages([]); setUnread({}) }
 
   const handleModeSwitch = (mode: SendMode) => {
     setSendMode(mode)
     setRecipient("")
     setRecipientName("")
     setIsGroup(false)
-    setMessages([])
+    clearChats()
     setGroups([])
     if (mode === "phone") {
       setSelectedInstance("")
@@ -182,6 +205,7 @@ export function MessagesPage() {
     setRecipient(phone)
     setRecipientName(name)
     setIsGroup(group)
+    setUnread((prev) => ({ ...prev, [chatKey(phone)]: 0 }))
   }
 
   const handleSend = useCallback(async () => {
@@ -195,12 +219,12 @@ export function MessagesPage() {
       const res = await api.post<ApiResponse>(endpoint, body)
       if (res.data.success) {
         setMessages((prev) => [...prev, {
-          id: crypto.randomUUID(), from: "me", message, fromMe: true, timestamp: Math.floor(Date.now() / 1000),
+          id: crypto.randomUUID(), chat: openChat, from: "me",message, fromMe: true, timestamp: Math.floor(Date.now() / 1000),
         }])
         setMessage("")
       } else { toast.error(res.data.message) }
     } catch (err) { toast.error(apiFailure(err, "Failed to send message").message) } finally { setSending(false) }
-  }, [message, senderReady, recipient, isGroup, sendMode, senderPhone, selectedInstance])
+  }, [message, senderReady, recipient, openChat, isGroup, sendMode, senderPhone, selectedInstance])
 
   const handleSendMedia = async () => {
     if (!mediaUrl || !senderReady || !recipient) return
@@ -216,7 +240,7 @@ export function MessagesPage() {
       if (res.data.success) {
         toast.success("Media sent")
         setMessages((prev) => [...prev, {
-          id: crypto.randomUUID(), from: "me", message: `[Media] ${mediaCaption || mediaUrl}`, fromMe: true, timestamp: Math.floor(Date.now() / 1000),
+          id: crypto.randomUUID(), chat: openChat, from: "me",message: `[Media] ${mediaCaption || mediaUrl}`, fromMe: true, timestamp: Math.floor(Date.now() / 1000),
         }])
         setShowMediaForm(false)
         setMediaUrl("")
@@ -240,7 +264,7 @@ export function MessagesPage() {
       if (res.data.success) {
         toast.success("Media sent")
         setMessages((prev) => [...prev, {
-          id: crypto.randomUUID(), from: "me", message: `[File] ${file.name}`, fromMe: true, timestamp: Math.floor(Date.now() / 1000),
+          id: crypto.randomUUID(), chat: openChat, from: "me",message: `[File] ${file.name}`, fromMe: true, timestamp: Math.floor(Date.now() / 1000),
         }])
       } else { toast.error(res.data.message) }
     } catch (err) { toast.error(apiFailure(err, "Failed to send media").message) } finally { setSendingMedia(false); e.target.value = "" }
@@ -291,7 +315,7 @@ export function MessagesPage() {
               <Smartphone size={10} className="inline mr-1" /> Instance
             </label>
             <div className="relative">
-              <select value={selectedInstance} onChange={(e) => { setSelectedInstance(e.target.value); setMessages([]); setRecipient(""); setRecipientName("") }}
+              <select value={selectedInstance} onChange={(e) => { setSelectedInstance(e.target.value); clearChats(); setRecipient(""); setRecipientName("") }}
                 className="w-full bg-bg-input border border-border text-cyber-green px-2 py-1.5 text-xs font-mono focus:outline-none focus:border-cyber-green/50 appearance-none cursor-pointer">
                 <option value="">Select instance</option>
                 {instances.map((inst) => <option key={inst.instanceId} value={inst.instanceId}>{inst.instanceId} {inst.phoneNumber ? `(${formatPhoneDisplay(inst.phoneNumber)})` : ""}</option>)}
@@ -308,7 +332,7 @@ export function MessagesPage() {
               <Phone size={10} className="inline mr-1" /> Sender Phone Number
             </label>
             <PhoneInput size="sm" value={senderPhone}
-              onChange={(value) => { setSenderPhone(value); setMessages([]); setRecipient(""); setRecipientName("") }} />
+              onChange={(value) => { setSenderPhone(value); clearChats(); setRecipient(""); setRecipientName("") }} />
           </Card>
         )}
 
@@ -352,6 +376,7 @@ export function MessagesPage() {
                           <p className="text-cyber-green truncate">{c.name || c.phoneNumber}</p>
                           <p className="text-[10px] text-cyber-green-muted" title={c.phoneNumber}>{formatPhoneDisplay(c.phoneNumber)}</p>
                         </div>
+                        <UnreadBadge count={unread[chatKey(c.phoneNumber || c.jid)]} />
                       </button>
                     ))}
               </div>
@@ -369,6 +394,7 @@ export function MessagesPage() {
                         <p className="text-cyber-green truncate">{g.name}</p>
                         <p className="text-[10px] text-cyber-green-muted">{g.participants} members</p>
                       </div>
+                      <UnreadBadge count={unread[g.jid]} />
                     </button>
                   ))}
               </div>
@@ -491,11 +517,11 @@ export function MessagesPage() {
             <div className="flex items-center justify-center h-full"><p className="text-cyber-green-muted text-sm">{sendMode === "phone" ? "Enter a sender phone number" : "Select an instance to start messaging"}</p></div>
           ) : !recipient ? (
             <div className="flex items-center justify-center h-full"><p className="text-cyber-green-muted text-sm">{sendMode === "phone" ? "Enter a recipient number" : "Select a contact or group from the left panel"}</p></div>
-          ) : messages.length === 0 ? (
+          ) : chatMessages.length === 0 ? (
             <div className="flex items-center justify-center h-full"><p className="text-cyber-green-muted text-sm">No messages yet</p></div>
           ) : (
             <div className="space-y-3 p-2">
-              {messages.map((msg) => (
+              {chatMessages.map((msg) => (
                 <div key={msg.id} className={`flex ${msg.fromMe ? "justify-end" : "justify-start"}`}>
                   <div className={`max-w-[70%] px-3 py-2 text-sm ${msg.fromMe ? "bg-cyber-green/10 border border-cyber-green/20 text-cyber-green" : "bg-bg-hover border border-border text-cyber-white"}`}>
                     {!msg.fromMe && msg.pushName && <p className="text-xs text-cyber-green-dim font-bold mb-1">{msg.pushName}</p>}
