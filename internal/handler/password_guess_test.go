@@ -53,6 +53,6 @@ func TestPasswordChangeCannotGuessThePassword(t *testing.T) {
 		t.Errorf("audit entries: %+v, want each refused password", rows)
 	}
 
-	dbtest.MustExec(t, `UPDATE users SET locked_until = NOW() - INTERVAL '1 second' WHERE id = 1`)
+	dbtest.MustExec(t, `UPDATE login_failures SET expires_at = NOW() - INTERVAL '1 second' WHERE user_id = 1`)
 	requireChange(t, "right-pw", http.StatusOK, "changed")
 }

@@ -78,6 +78,9 @@ func runSessionCleanup(ctx context.Context, interval time.Duration) {
 		} else if deleted > 0 {
 			log.Printf("Deleted %d expired sessions", deleted)
 		}
+		if err := model.CleanupLoginFailures(); err != nil {
+			log.Printf("Failed to delete old login failures: %v", err)
+		}
 
 		select {
 		case <-ctx.Done():

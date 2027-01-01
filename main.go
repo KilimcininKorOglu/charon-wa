@@ -10,7 +10,6 @@ import (
 	"html"
 	"log"
 	"net/http"
-	"net/netip"
 	"net/url"
 	"os"
 	"os/signal"
@@ -559,23 +558,9 @@ func setupCORS(e *echo.Echo) {
 	})
 }
 
-// rateLimitClient names the client that a rate limit counts. An IPv6 client owns at
-// least a /64 network and can use another address of it for each request, so all
-// addresses of the network count as one client.
+// rateLimitClient names the client that a rate limit counts.
 func rateLimitClient(c echo.Context) (string, error) {
-	address, err := netip.ParseAddr(c.RealIP())
-	if err != nil {
-		return c.RealIP(), nil
-	}
-	address = address.Unmap()
-	if address.Is4() {
-		return address.String(), nil
-	}
-	network, err := address.WithZone("").Prefix(64)
-	if err != nil {
-		return "", err
-	}
-	return network.String(), nil
+	return helper.ClientNetwork(c.RealIP()), nil
 }
 
 // setupRateLimiter installs the global rate limiter.

@@ -18,7 +18,10 @@ func loginAs(t *testing.T, username, password string) int {
 
 func failedLogins(t *testing.T, username string) (count int, locked bool) {
 	t.Helper()
-	if err := database.AppDB.QueryRow(`SELECT failed_login_count, COALESCE(locked_until > NOW(), false) FROM users WHERE username = $1`, username).Scan(&count, &locked); err != nil {
+	if err := database.AppDB.QueryRow(`
+		SELECT COALESCE(SUM(failures), 0), COALESCE(SUM(failures), 0) >= 5
+		FROM login_failures JOIN users ON users.id = user_id
+		WHERE username = $1 AND expires_at > NOW()`, username).Scan(&count, &locked); err != nil {
 		t.Fatal(err)
 	}
 	return count, locked

@@ -48,7 +48,7 @@ func writeUserAuditLog(c echo.Context, userID int64, username, action string) {
 // (existence, lockout, disabled, etc.). The returned error is an already-written
 // ErrorResponse.
 func authenticateLogin(c echo.Context, req LoginRequest) (*model.User, error) {
-	user, err := checkPassword(req.Username, req.Password)
+	user, err := checkPassword(c, req.Username, req.Password)
 	if err != nil {
 		writeFailedPassword(c, "user.login_failed", req.Username, err)
 		return nil, ErrorResponse(c, http.StatusUnauthorized, "Invalid username or password", "INVALID_CREDENTIALS", err.Error())
@@ -59,9 +59,9 @@ func authenticateLogin(c echo.Context, req LoginRequest) (*model.User, error) {
 var errAccountLocked = errors.New("account locked")
 
 // checkPassword checks the password of an account. Every wrong password counts
-// toward the lock of the account, and a locked account refuses each password.
-// Check a password only through it, or the lock can be bypassed.
-func checkPassword(username, password string) (*model.User, error) {
+// toward the lock of the account for the client, and a locked account refuses each
+// password. Check a password only through it, or the lock can be bypassed.
+func checkPassword(c echo.Context, username, password string) (*model.User, error) {
 	userID, err := model.GetUserIDByUsername(username)
 	if errors.Is(err, sql.ErrNoRows) {
 		return service.AuthenticateUser(username, password) // takes the time of a check
@@ -69,7 +69,8 @@ func checkPassword(username, password string) (*model.User, error) {
 	if err != nil {
 		return nil, err
 	}
-	reserved, err := model.ReserveLoginAttempt(userID)
+	client := helper.ClientNetwork(c.RealIP())
+	reserved, err := model.ReserveLoginAttempt(userID, client)
 	if err != nil {
 		return nil, err
 	}
@@ -79,19 +80,19 @@ func checkPassword(username, password string) (*model.User, error) {
 	}
 
 	user, err := service.AuthenticateUser(username, password)
-	settleLoginAttempt(userID, err)
+	settleLoginAttempt(userID, client, err)
 	return user, err
 }
 
 // settleLoginAttempt corrects the counter after the reserved attempt. Only a wrong
 // password stays counted.
-func settleLoginAttempt(userID int, result error) {
+func settleLoginAttempt(userID int, client string, result error) {
 	var err error
 	switch {
 	case result == nil:
-		err = model.ResetFailedLogin(userID)
+		err = model.ResetFailedLogin(userID, client)
 	case !errors.Is(result, model.ErrInvalidCredentials):
-		err = model.ReleaseLoginAttempt(userID)
+		err = model.ReleaseLoginAttempt(userID, client)
 	}
 	if err != nil {
 		log.Printf("⚠️ Failed to correct the failed login counter for user %d: %v", userID, err)
@@ -300,7 +301,7 @@ func verifyOldPassword(c echo.Context, user *model.User, oldPassword string) err
 		return ErrorResponse(c, http.StatusBadRequest, "Password not set", "NO_PASSWORD", "")
 	}
 
-	_, err := checkPassword(user.Username, oldPassword)
+	_, err := checkPassword(c, user.Username, oldPassword)
 	if err == nil {
 		return nil
 	}

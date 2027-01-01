@@ -460,48 +460,6 @@ func (u *User) ToResponse() UserResponse {
 	return resp
 }
 
-// ReserveLoginAttempt counts an attempt as failed before its password is checked, and
-// returns false when the account is locked. Logins that arrive together therefore
-// share the same five attempts. The fifth one locks the account for 15 minutes, and the
-// count starts again after an expired lock. Call ResetFailedLogin after a right
-// password, and ReleaseLoginAttempt when no password was checked.
-func ReserveLoginAttempt(userID int) (bool, error) {
-	result, err := database.AppDB.Exec(`
-		UPDATE users
-		SET failed_login_count = CASE
-		        WHEN locked_until <= NOW() THEN 1
-		        ELSE failed_login_count + 1
-		    END,
-		    locked_until = CASE
-		        WHEN locked_until <= NOW() THEN NULL
-		        WHEN failed_login_count + 1 >= 5 THEN NOW() + INTERVAL '15 minutes'
-		        ELSE locked_until
-		    END
-		WHERE id = $1 AND (locked_until IS NULL OR locked_until <= NOW())`, userID)
-	if err != nil {
-		return false, err
-	}
-	reserved, err := result.RowsAffected()
-	return reserved == 1, err
-}
-
-// ReleaseLoginAttempt takes back an attempt that checked no password.
-func ReleaseLoginAttempt(userID int) error {
-	_, err := database.AppDB.Exec(`
-		UPDATE users
-		SET failed_login_count = GREATEST(failed_login_count - 1, 0),
-		    locked_until = CASE WHEN failed_login_count > 5 THEN locked_until END
-		WHERE id = $1`, userID)
-	return err
-}
-
-// ResetFailedLogin resets the failed login counter after successful login
-func ResetFailedLogin(userID int) error {
-	db := database.AppDB
-	_, err := db.Exec(`UPDATE users SET failed_login_count = 0, locked_until = NULL WHERE id = $1`, userID)
-	return err
-}
-
 // GetUserIDByUsername returns the user ID for a given username (for pre-auth lockout check)
 func GetUserIDByUsername(username string) (int, error) {
 	db := database.AppDB

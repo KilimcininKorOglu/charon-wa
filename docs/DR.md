@@ -92,10 +92,9 @@ available.
 
    ```sql
    -- bcrypt cost 10 hash of the new password, generated out of band:
-   UPDATE users SET password_hash = '<bcrypt-hash>',
-                    failed_login_count = 0,
-                    locked_until = NULL
-   WHERE username = 'admin';
+   UPDATE users SET password_hash = '<bcrypt-hash>' WHERE username = 'admin';
+   -- Removes the login locks:
+   DELETE FROM login_failures;
    ```
 
 7. Ask each operator to re-scan the QR code of every instance that stays

@@ -50,9 +50,11 @@ func useAuditData(t *testing.T) {
 	t.Helper()
 	dbtest.UseSchema(t)
 	dbtest.MustExec(t, `
-		INSERT INTO users (id, username, email, password_hash, role, is_active, failed_login_count, locked_until) VALUES
-			(1, 'admin', '1@example.com', 'x', 'admin', true, 0, NULL), (2, 'target', '2@example.com', 'x', 'user', true, 0, NULL),
-			(3, 'locked', '3@example.com', 'x', 'user', true, 5, NOW() + INTERVAL '10 minutes'), (4, 'inactive', '4@example.com', 'x', 'user', false, 0, NULL);
+		INSERT INTO users (id, username, email, password_hash, role, is_active) VALUES
+			(1, 'admin', '1@example.com', 'x', 'admin', true), (2, 'target', '2@example.com', 'x', 'user', true),
+			(3, 'locked', '3@example.com', 'x', 'user', true), (4, 'inactive', '4@example.com', 'x', 'user', false);
+		-- 192.0.2.1 is the address of each request that httptest creates.
+		INSERT INTO login_failures (user_id, client, failures, expires_at) VALUES (3, '192.0.2.1', 5, NOW() + INTERVAL '10 minutes');
 		SELECT setval(pg_get_serial_sequence('users', 'id'), 100);
 		INSERT INTO instances (instance_id) VALUES ('a'), ('b');
 		INSERT INTO user_instances (user_id, instance_id) VALUES (2, 'b');

@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- Anybody who knew a username could keep its owner out with five wrong logins every 15 minutes. Five wrong passwords now lock the account only for the address that sent them, and 50 from all addresses lock it for everybody
 - The Messages page sent an uploaded file without the typed caption and still showed "Media sent"
 - A second press of Enter on the Messages page sent the same text again while the first send was running
 - The text of an audio file was dropped, and the message still counted as sent. WhatsApp has no caption on audio, so the text now follows as a second message

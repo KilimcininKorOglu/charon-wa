@@ -30,6 +30,10 @@ func (r *statementRecorder) Begin() (driver.Tx, error) {
 }
 
 func (r *statementRecorder) ExecContext(_ context.Context, query string, _ []driver.NamedValue) (driver.Result, error) {
+	// The same runs also delete old login failures, which have a test of their own.
+	if strings.Contains(query, "login_failures") {
+		return driver.RowsAffected(0), nil
+	}
 	r.statements <- query
 	if !r.failed {
 		r.failed = true

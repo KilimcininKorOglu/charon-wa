@@ -507,14 +507,18 @@ func InitCustomSchema() {
 		DROP INDEX IF EXISTS idx_unique_active_human_room;
 	`, "Could not create unique index for whitelisted_number", "Unique constraint added: One active HUMAN_VS_BOT room per whitelisted number and instance")
 
-	// Add failed login tracking columns to users table
+	// Wrong passwords of each client. They replace users.failed_login_count and
+	// users.locked_until, which let anybody lock an account for its owner. An older
+	// database keeps these columns, but nothing uses them.
 	tryExec(db, `
-		ALTER TABLE users
-		ADD COLUMN IF NOT EXISTS failed_login_count INTEGER NOT NULL DEFAULT 0;
-
-		ALTER TABLE users
-		ADD COLUMN IF NOT EXISTS locked_until TIMESTAMP WITH TIME ZONE;
-	`, "Could not add login lockout columns to users", "User management schema created successfully")
+		CREATE TABLE IF NOT EXISTS login_failures (
+			user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+			client VARCHAR(64) NOT NULL,
+			failures INTEGER NOT NULL,
+			expires_at TIMESTAMP WITH TIME ZONE NOT NULL,
+			PRIMARY KEY (user_id, client)
+		);
+	`, "Could not create login_failures table", "User management schema created successfully")
 
 	// Per-user phone region preference. It only preselects the country in the
 	// web phone field; the parser uses the deployment-wide value.
