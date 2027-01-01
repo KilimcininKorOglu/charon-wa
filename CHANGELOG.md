@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- The one-time conversion of the phone numbers no longer stops at two active warming rooms with the same number
 - `qrExpiresAt`, `connectedAt`, `disconnectedAt` and `lastSeen` of an instance are `null` until they exist. Before, they were in the year 1
 - `POST /api/system/phone-config` refuses a request without `default_region`. Before, it cleared the region of the whole system
 - The API checks the required settings before every other step. Before, it connected all WhatsApp accounts first and then ended because of a missing `BASEURL` or `CORS_ALLOW_ORIGINS`

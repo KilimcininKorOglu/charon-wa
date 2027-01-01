@@ -2,11 +2,14 @@ package helper
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"log"
 	"time"
 
 	"charon/database"
+
+	"github.com/lib/pq"
 )
 
 // phoneBackfillKey marks the one-time normalisation in system_settings. Delete
@@ -18,6 +21,10 @@ const phoneBackfillKey = "phone_backfill_v1"
 // phoneBackfillBackupTable records the old and new value of every row the
 // backfill rewrites, so the change can be undone. See docs/DR.md.
 const phoneBackfillBackupTable = "phone_backfill_backup_v1"
+
+// uniqueViolation is the PostgreSQL code of a value that a unique index refuses. An
+// account can have only one active warming room for a number.
+const uniqueViolation = "23505"
 
 // maxLoggedSkips bounds the sample of unparseable values written to the log. A
 // database full of LIDs must not flood startup output.
@@ -247,6 +254,11 @@ func applyPhoneUpdates(t backfillTarget, updates []phoneUpdate) (int, error) {
 	applied := 0
 	for _, update := range updates {
 		changed, err := applyPhoneUpdate(t, update)
+		if failure, ok := errors.AsType[*pq.Error](err); ok && failure.Code == uniqueViolation {
+			log.Printf("phone backfill: %s row %s left as-is, another active row already has the normalised number",
+				t.table, update.ID)
+			continue
+		}
 		if err != nil {
 			return applied, err
 		}
