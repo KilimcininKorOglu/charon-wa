@@ -576,8 +576,18 @@ func publicURL(host string, secure bool) string {
 // registers GET only, so a HEAD on a static path would answer 405 and defeat
 // cache revalidation by HEAD. The slash before the wildcard is required: without
 // it "/uploadsx.svg" serves x.svg but misses every rule for "/uploads/".
+//
+// Echo decodes the file name, but the router passes the encoded name only when the
+// request has a RawPath. A second decoding would fail for "100%.png" and answer 500.
 func staticGetHead(e *echo.Echo, pathPrefix, fsRoot string) {
-	h := echo.StaticDirectoryHandler(echo.MustSubFS(e.Filesystem, fsRoot), false)
+	files := echo.MustSubFS(e.Filesystem, fsRoot)
+	encoded, decoded := echo.StaticDirectoryHandler(files, false), echo.StaticDirectoryHandler(files, true)
+	h := func(c echo.Context) error {
+		if c.Request().URL.RawPath == "" {
+			return decoded(c)
+		}
+		return encoded(c)
+	}
 	e.GET(pathPrefix+"/*", h)
 	e.HEAD(pathPrefix+"/*", h)
 }
