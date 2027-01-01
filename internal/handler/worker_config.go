@@ -195,6 +195,18 @@ func loadOwnedWorkerConfig(c echo.Context, claims *service.Claims, isAdmin bool)
 // worker, which all users share.
 const maxWorkerConfigs = 50
 
+// workerConfigError answers a config that was not stored.
+func workerConfigError(c echo.Context, err error, message string) error {
+	switch {
+	case errors.Is(err, model.ErrWorkerConfigLimitReached):
+		return ErrorResponse(c, http.StatusTooManyRequests, fmt.Sprintf("You can have at most %d worker configs", maxWorkerConfigs), "WORKER_CONFIG_LIMIT", "")
+	case errors.Is(err, model.ErrWorkerNameTaken):
+		return ErrorResponse(c, http.StatusConflict, "Another worker config has this name", "WORKER_NAME_TAKEN", "")
+	default:
+		return ErrorResponse(c, http.StatusInternalServerError, message, "INTERNAL_ERROR", err.Error())
+	}
+}
+
 // CreateWorkerConfig creates a new worker configuration
 func CreateWorkerConfig(c echo.Context) error {
 	claims := getClaims(c)
@@ -225,11 +237,8 @@ func CreateWorkerConfig(c echo.Context) error {
 		maxConfigs = 0 // no limit, as for instances
 	}
 	err := model.CreateWorkerConfig(c.Request().Context(), &config, maxConfigs)
-	if errors.Is(err, model.ErrWorkerConfigLimitReached) {
-		return ErrorResponse(c, http.StatusTooManyRequests, fmt.Sprintf("You can have at most %d worker configs", maxWorkerConfigs), "WORKER_CONFIG_LIMIT", "")
-	}
 	if err != nil {
-		return ErrorResponse(c, http.StatusInternalServerError, "Failed to create worker config", "INTERNAL_ERROR", err.Error())
+		return workerConfigError(c, err, "Failed to create worker config")
 	}
 
 	return SuccessResponse(c, http.StatusCreated, "Worker config created successfully", config)
@@ -259,7 +268,7 @@ func UpdateWorkerConfig(c echo.Context) error {
 	applyWorkerConfigRequest(&config, req)
 
 	if err := model.UpdateWorkerConfig(c.Request().Context(), &config); err != nil {
-		return ErrorResponse(c, http.StatusInternalServerError, "Failed to update worker config", "INTERNAL_ERROR", err.Error())
+		return workerConfigError(c, err, "Failed to update worker config")
 	}
 
 	return SuccessResponse(c, http.StatusOK, "Worker config updated successfully", config)

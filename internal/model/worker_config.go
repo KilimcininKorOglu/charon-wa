@@ -7,11 +7,25 @@ import (
 	"errors"
 	"fmt"
 	"time"
+
+	"github.com/lib/pq"
 )
 
 // ErrWorkerConfigLimitReached is returned when a user has as many worker configs
 // as allowed.
 var ErrWorkerConfigLimitReached = errors.New("worker config limit reached")
+
+// ErrWorkerNameTaken is returned when the user has another config with the name.
+var ErrWorkerNameTaken = errors.New("worker name is in use")
+
+// asNameConflict turns the refusal of a second config with the same name into
+// ErrWorkerNameTaken.
+func asNameConflict(err error) error {
+	if conflict, ok := errors.AsType[*pq.Error](err); ok && conflict.Constraint == "unique_user_worker" {
+		return ErrWorkerNameTaken
+	}
+	return err
+}
 
 // WorkerConfig represents a configuration for worker blast outbox processing
 type WorkerConfig struct {
@@ -175,7 +189,7 @@ func CreateWorkerConfig(ctx context.Context, config *WorkerConfig, maxConfigs in
 		config.WebhookSecret,
 	).Scan(&config.ID)
 	if err != nil {
-		return err
+		return asNameConflict(err)
 	}
 	return tx.Commit()
 }
@@ -206,7 +220,7 @@ func UpdateWorkerConfig(ctx context.Context, config *WorkerConfig) error {
 		config.ID,
 	)
 
-	return err
+	return asNameConflict(err)
 }
 
 // DeleteWorkerConfig deletes a worker configuration
