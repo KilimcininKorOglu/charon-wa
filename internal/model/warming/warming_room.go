@@ -19,7 +19,7 @@ var ErrNumberInUse = errors.New("another active room already uses this number")
 // numberConflict turns a violation of the unique index on the number of the
 // active rooms into ErrNumberInUse. It returns every other error unchanged.
 func numberConflict(err error) error {
-	if conflict, ok := errors.AsType[*pq.Error](err); ok && conflict.Constraint == "idx_unique_active_human_room" {
+	if conflict, ok := errors.AsType[*pq.Error](err); ok && conflict.Constraint == "idx_unique_active_human_room_per_instance" {
 		return ErrNumberInUse
 	}
 	return err
@@ -131,50 +131,13 @@ type UpdateWarmingRoomRequest struct {
 	FallbackToScript *bool    `json:"fallbackToScript,omitempty"`
 }
 
-// CheckDuplicateWhitelistedNumber checks if whitelisted number is already used in another active HUMAN_VS_BOT room
-func CheckDuplicateWhitelistedNumber(whitelistedNumber string, excludeRoomID *uuid.UUID) (bool, error) {
-	if whitelistedNumber == "" {
-		return false, nil
-	}
-
-	var query string
-	var args []any
-
-	if excludeRoomID != nil {
-		query = `
-			SELECT COUNT(*) FROM warming_rooms
-			WHERE room_type = 'HUMAN_VS_BOT'
-			  AND whitelisted_number = $1
-			  AND status IN ('ACTIVE', 'PAUSED')
-			  AND id != $2
-		`
-		args = []any{whitelistedNumber, excludeRoomID}
-	} else {
-		query = `
-			SELECT COUNT(*) FROM warming_rooms
-			WHERE room_type = 'HUMAN_VS_BOT'
-			  AND whitelisted_number = $1
-			  AND status IN ('ACTIVE', 'PAUSED')
-		`
-		args = []any{whitelistedNumber}
-	}
-
-	var count int
-	err := database.AppDB.QueryRow(query, args...).Scan(&count)
-	if err != nil {
-		return false, fmt.Errorf("failed to check duplicate whitelisted number: %w", err)
-	}
-
-	return count > 0, nil
-}
-
 // CreateWarmingRoom inserts new room
 func CreateWarmingRoom(req *CreateWarmingRoomRequest, userID int64) (*WarmingRoom, error) {
 	// The number arrives already normalised from the service layer, which is
 	// the single place that decides its canonical form for both create and
 	// update.
 	if req.RoomType == "HUMAN_VS_BOT" && req.WhitelistedNumber != "" {
-		if err := ensureWhitelistedNumberFree(req.WhitelistedNumber, nil, ""); err != nil {
+		if err := ensureWhitelistedNumberFree(req.WhitelistedNumber, req.SenderInstanceID, nil, ""); err != nil {
 			return nil, err
 		}
 	}
@@ -414,14 +377,25 @@ func requireAffectedRoom(result sql.Result) error {
 	return nil
 }
 
-// ensureWhitelistedNumberFree rejects a number already bound to another active
-// HUMAN_VS_BOT room.
-func ensureWhitelistedNumberFree(number string, roomID *uuid.UUID, context string) error {
-	isDuplicate, err := CheckDuplicateWhitelistedNumber(number, roomID)
+// ensureWhitelistedNumberFree rejects a number that another active or paused
+// HUMAN_VS_BOT room answers on the same WhatsApp account. Rooms on different
+// accounts do not conflict, so customers can have a contact in common. roomID is
+// the room to leave out, or nil.
+func ensureWhitelistedNumberFree(number, instanceID string, roomID *uuid.UUID, context string) error {
+	var taken bool
+	err := database.AppDB.QueryRow(`
+		SELECT EXISTS (
+			SELECT 1 FROM warming_rooms
+			WHERE room_type = 'HUMAN_VS_BOT'
+			  AND whitelisted_number = $1
+			  AND sender_instance_id = $2
+			  AND status IN ('ACTIVE', 'PAUSED')
+			  AND id IS DISTINCT FROM $3
+		)`, number, instanceID, roomID).Scan(&taken)
 	if err != nil {
-		return err
+		return fmt.Errorf("failed to check duplicate whitelisted number: %w", err)
 	}
-	if isDuplicate {
+	if taken {
 		return fmt.Errorf("%s%w", context, ErrNumberInUse)
 	}
 	return nil
@@ -436,7 +410,12 @@ func UpdateWarmingRoom(id string, req *UpdateWarmingRoomRequest) error {
 
 	// Check for duplicate whitelisted number if updating HUMAN_VS_BOT room
 	if req.RoomType == "HUMAN_VS_BOT" && req.WhitelistedNumber != "" {
-		if err := ensureWhitelistedNumberFree(req.WhitelistedNumber, &roomID, ""); err != nil {
+		// An update cannot change the account of the room.
+		room, err := GetWarmingRoomByID(id)
+		if err != nil {
+			return err
+		}
+		if err := ensureWhitelistedNumberFree(req.WhitelistedNumber, room.SenderInstanceID, &roomID, ""); err != nil {
 			return err
 		}
 	}
@@ -553,7 +532,7 @@ func checkActivationWhitelist(id string, roomID uuid.UUID) error {
 	if room.RoomType != "HUMAN_VS_BOT" || room.WhitelistedNumber.String == "" {
 		return nil
 	}
-	return ensureWhitelistedNumberFree(room.WhitelistedNumber.String, &roomID, "cannot activate room: ")
+	return ensureWhitelistedNumberFree(room.WhitelistedNumber.String, room.SenderInstanceID, &roomID, "cannot activate room: ")
 }
 
 // roomStatusUpdate builds the status update statement. A nil nextRunAt clears

@@ -497,12 +497,15 @@ func InitCustomSchema() {
 		COMMENT ON COLUMN warming_logs.created_by IS 'User ID who owns the room that generated this log';
 	`, "Could not add created_by to warming tables", "created_by field added to warming tables for RBAC")
 
-	// Add unique constraint for whitelisted_number in ACTIVE HUMAN_VS_BOT rooms
+	// One active HUMAN_VS_BOT room answers a number on a WhatsApp account. The old
+	// index covered all accounts, so one user blocked the number for the others.
 	tryExec(db, `
-		CREATE UNIQUE INDEX IF NOT EXISTS idx_unique_active_human_room 
-		ON warming_rooms (whitelisted_number) 
-		WHERE status = 'ACTIVE' AND room_type = 'HUMAN_VS_BOT' AND whitelisted_number IS NOT NULL
-	`, "Could not create unique index for whitelisted_number", "Unique constraint added: One whitelisted number per active HUMAN_VS_BOT room")
+		CREATE UNIQUE INDEX IF NOT EXISTS idx_unique_active_human_room_per_instance
+		ON warming_rooms (sender_instance_id, whitelisted_number)
+		WHERE status = 'ACTIVE' AND room_type = 'HUMAN_VS_BOT' AND whitelisted_number IS NOT NULL;
+
+		DROP INDEX IF EXISTS idx_unique_active_human_room;
+	`, "Could not create unique index for whitelisted_number", "Unique constraint added: One active HUMAN_VS_BOT room per whitelisted number and instance")
 
 	// Add failed login tracking columns to users table
 	tryExec(db, `
