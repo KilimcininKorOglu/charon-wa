@@ -148,7 +148,8 @@ export function ChatPane({ sender, senderReady, recipient, messages, openChat, o
   const ready = senderReady && !!address
 
   const handleSend = async () => {
-    if (!message.trim() || !senderReady || !address.trim()) return
+    // Enter reaches this also while the button is disabled.
+    if (sending || !message.trim() || !senderReady || !address.trim()) return
     setSending(true)
     try {
       const res = await api.post<ApiResponse>(textEndpoint(sender, isGroup), { [recipientField(isGroup)]: address, message })

@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- A second press of Enter on the Messages page sent the same text again while the first send was running
 - The text of an audio file was dropped, and the message still counted as sent. WhatsApp has no caption on audio, so the text now follows as a second message
 - One user with many active warming rooms delayed the rooms of all other users. The owners now take turns in each pass of the warming worker
 - An edited WhatsApp message arrived as a new message without text. The `incoming_message` event now carries the new text and the ID of the original message in `edited_message_id`, and the Messages page replaces the text
