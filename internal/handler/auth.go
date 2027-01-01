@@ -101,6 +101,8 @@ func Login(c echo.Context) error {
 	}
 
 	if errResp := persistNewInstance(c, instance, userClaims); errResp != nil {
+		// Without a stored instance nobody could remove the session again.
+		service.DeleteSessionFromMemory(instanceID)
 		return errResp
 	}
 

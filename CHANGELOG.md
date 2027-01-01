@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- A refused instance creation, for example above `MAX_INSTANCES_PER_USER`, no longer leaves a WhatsApp session in the memory of the API
 - The auto-reply answers only messages in the direct chat. Before, it also sent a private answer to a group message, a status post, a reaction, an edit or a deletion of the person
 - A viewer no longer receives the WhatsApp pairing code of an assigned instance, neither in the instance list nor on `/ws`. With the code, a viewer could connect the own WhatsApp account. On `/ws`, a viewer now gets only the status of an instance
 - Small avatar files could use up to 200 MB of memory each, and ten at once about 2 GB. Charon now counts the memory that the image format really needs, refuses an image above 50 MB and processes at most two images at once
