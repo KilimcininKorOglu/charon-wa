@@ -4,6 +4,8 @@ import (
 	"charon/internal/helper"
 	"charon/internal/model"
 	"charon/internal/service"
+	"errors"
+	"fmt"
 	"net/http"
 	"slices"
 	"strconv"
@@ -189,6 +191,10 @@ func loadOwnedWorkerConfig(c echo.Context, claims *service.Claims, isAdmin bool)
 	return existingConfig, nil
 }
 
+// maxWorkerConfigs limits the configs of a user. Each enabled one runs a loop in the
+// worker, which all users share.
+const maxWorkerConfigs = 50
+
 // CreateWorkerConfig creates a new worker configuration
 func CreateWorkerConfig(c echo.Context) error {
 	claims := getClaims(c)
@@ -214,7 +220,15 @@ func CreateWorkerConfig(c echo.Context) error {
 		config.UserID = req.UserID
 	}
 
-	if err := model.CreateWorkerConfig(c.Request().Context(), &config); err != nil {
+	maxConfigs := maxWorkerConfigs
+	if isAdmin {
+		maxConfigs = 0 // no limit, as for instances
+	}
+	err := model.CreateWorkerConfig(c.Request().Context(), &config, maxConfigs)
+	if errors.Is(err, model.ErrWorkerConfigLimitReached) {
+		return ErrorResponse(c, http.StatusTooManyRequests, fmt.Sprintf("You can have at most %d worker configs", maxWorkerConfigs), "WORKER_CONFIG_LIMIT", "")
+	}
+	if err != nil {
 		return ErrorResponse(c, http.StatusInternalServerError, "Failed to create worker config", "INTERNAL_ERROR", err.Error())
 	}
 

@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- The outbox worker could take all connections of the database when one user created many configurations. The worker now opens at most 25 connections for each database, and a user can have at most 50 configurations
 - A client with an IPv6 network could avoid the rate limits, also the one of the login, with a new address for each request. All addresses of a `/64` network now count as one
 - A few anonymous login requests of 100 MB each could fill the memory of the server. Only a file upload may now have 100 MB. A batch of outbox messages may have 10 MB and every other request 1 MB, and a larger one gets `413`
 - One account could open unlimited WebSockets and delay the live events of all users. A user can now have at most 50 open sockets on `/ws` and 50 for each instance on `/api/listen`. The server closes a further one with the code `1013`

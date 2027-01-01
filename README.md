@@ -596,7 +596,7 @@ The answer is `201` with `data.id_outbox`. A batch has the messages in the list 
 
 ## Outbox Worker Configuration
 
-Each configuration runs as one worker. The worker process reads the configurations every 30 seconds, so a change needs no restart.
+Each configuration runs as one worker. The worker process reads the configurations every 30 seconds, so a change needs no restart. A user can have at most 50 configurations, and an admin has no limit.
 
 | Method | Endpoint                                   | Description                       |
 |:-------|:-------------------------------------------|:----------------------------------|

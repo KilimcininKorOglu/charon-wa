@@ -6,6 +6,7 @@ import (
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"github.com/joho/godotenv"
 	_ "github.com/lib/pq"
@@ -46,6 +47,13 @@ func connectDB(dbURL, label string) *sql.DB {
 	if err != nil {
 		log.Fatalf("Failed to open %s database: %v", label, err)
 	}
+
+	// The limits of the API pools. Every enabled config runs a loop, and without a
+	// limit they could take all connections of the server.
+	db.SetMaxOpenConns(25)
+	db.SetMaxIdleConns(5)
+	db.SetConnMaxLifetime(5 * time.Minute)
+	db.SetConnMaxIdleTime(2 * time.Minute)
 
 	if err := db.Ping(); err != nil {
 		log.Fatalf("Failed to ping %s database: %v", label, err)

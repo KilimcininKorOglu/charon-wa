@@ -4,9 +4,14 @@ import (
 	"charon/database"
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 )
+
+// ErrWorkerConfigLimitReached is returned when a user has as many worker configs
+// as allowed.
+var ErrWorkerConfigLimitReached = errors.New("worker config limit reached")
 
 // WorkerConfig represents a configuration for worker blast outbox processing
 type WorkerConfig struct {
@@ -123,8 +128,30 @@ func GetWorkerConfigByID(ctx context.Context, id int) (*WorkerConfig, error) {
 	return &config, nil
 }
 
-// CreateWorkerConfig creates a new worker configuration
-func CreateWorkerConfig(ctx context.Context, config *WorkerConfig) error {
+// CreateWorkerConfig creates a new worker configuration. maxConfigs limits the
+// configs of its owner, and 0 is no limit.
+func CreateWorkerConfig(ctx context.Context, config *WorkerConfig, maxConfigs int) error {
+	tx, err := database.AppDB.BeginTx(ctx, nil)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = tx.Rollback() }()
+
+	if maxConfigs > 0 {
+		// Requests of one user wait here for each other, so they cannot pass the
+		// limit together.
+		if _, err := tx.ExecContext(ctx, `SELECT pg_advisory_xact_lock($1)`, config.UserID); err != nil {
+			return err
+		}
+		var count int
+		if err := tx.QueryRowContext(ctx, `SELECT COUNT(*) FROM outbox_worker_config WHERE user_id = $1`, config.UserID).Scan(&count); err != nil {
+			return err
+		}
+		if count >= maxConfigs {
+			return ErrWorkerConfigLimitReached
+		}
+	}
+
 	query := `
 		INSERT INTO outbox_worker_config 
 		(user_id, worker_name, circle, application, message_type, interval_seconds, interval_max_seconds, enabled, allow_media, webhook_url, webhook_secret)
@@ -132,7 +159,7 @@ func CreateWorkerConfig(ctx context.Context, config *WorkerConfig) error {
 		RETURNING id
 	`
 
-	err := database.AppDB.QueryRowContext(
+	err = tx.QueryRowContext(
 		ctx,
 		query,
 		config.UserID,
@@ -147,8 +174,10 @@ func CreateWorkerConfig(ctx context.Context, config *WorkerConfig) error {
 		config.WebhookURL,
 		config.WebhookSecret,
 	).Scan(&config.ID)
-
-	return err
+	if err != nil {
+		return err
+	}
+	return tx.Commit()
 }
 
 // UpdateWorkerConfig updates an existing worker configuration

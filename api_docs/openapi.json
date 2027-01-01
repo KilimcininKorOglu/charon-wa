@@ -5329,7 +5329,8 @@
               }
             },
             "headers": {}
-          }
+          },
+          "429": { "$ref": "#/components/responses/Error" }
         },
         "security": [
           {
