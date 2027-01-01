@@ -105,11 +105,6 @@ func HandleIncomingMessage(instanceID, sender, messageText string, chatJID types
 		return nil
 	}
 
-	// A dry run changes nothing on WhatsApp.
-	if room.SendRealMessage {
-		markIncomingRead(instanceID, messageID, senderID, chatJID)
-	}
-
 	// Save incoming human message to conversation history
 	var userID int64
 	if room.CreatedBy.Valid {
@@ -122,11 +117,19 @@ func HandleIncomingMessage(instanceID, sender, messageText string, chatJID types
 	// Trigger WebSocket event for real-time UI update (Human message)
 	publishHumanVsBotEvent(room, sender, instanceID, messageText, "SUCCESS", "", "HUMAN")
 
-	if inReplyCooldown(room.ID.String(), sender) {
-		return nil
-	}
+	answers := !inReplyCooldown(room.ID.String(), sender)
 
-	go processAutoReply(room, instanceID, sender, replyAddress(sender, chatJID))
+	// whatsmeow passes the next event of the account only after this function returns,
+	// so nothing here may wait.
+	go func() {
+		// A dry run changes nothing on WhatsApp.
+		if room.SendRealMessage {
+			markIncomingRead(instanceID, messageID, senderID, chatJID)
+		}
+		if answers {
+			processAutoReply(room, instanceID, sender, replyAddress(sender, chatJID))
+		}
+	}()
 	return nil
 }
 
