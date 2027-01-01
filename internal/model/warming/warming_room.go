@@ -4,11 +4,26 @@ import (
 	"charon/database"
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/lib/pq"
 )
+
+// ErrNumberInUse reports a whitelisted number that another active HUMAN_VS_BOT
+// room answers already.
+var ErrNumberInUse = errors.New("another active room already uses this number")
+
+// numberConflict turns a violation of the unique index on the number of the
+// active rooms into ErrNumberInUse. It returns every other error unchanged.
+func numberConflict(err error) error {
+	if conflict, ok := errors.AsType[*pq.Error](err); ok && conflict.Constraint == "idx_unique_active_human_room" {
+		return ErrNumberInUse
+	}
+	return err
+}
 
 // WarmingRoom represents warming_rooms table
 type WarmingRoom struct {
@@ -406,7 +421,7 @@ func ensureWhitelistedNumberFree(number string, roomID *uuid.UUID, context strin
 		return err
 	}
 	if isDuplicate {
-		return fmt.Errorf("%swhitelisted number %s is already used in another active HUMAN_VS_BOT room", context, number)
+		return fmt.Errorf("%s%w", context, ErrNumberInUse)
 	}
 	return nil
 }
@@ -456,7 +471,7 @@ func UpdateWarmingRoom(id string, req *UpdateWarmingRoomRequest) error {
 		roomID,
 	)
 	if err != nil {
-		return fmt.Errorf("failed to update warming room: %w", err)
+		return fmt.Errorf("failed to update warming room: %w", numberConflict(err))
 	}
 
 	return requireAffectedRoom(result)
@@ -520,7 +535,7 @@ func UpdateRoomStatus(id string, status string, nextRunAt *time.Time) error {
 
 	result, err := database.AppDB.Exec(query, args...)
 	if err != nil {
-		return fmt.Errorf("failed to update room status: %w", err)
+		return fmt.Errorf("failed to update room status: %w", numberConflict(err))
 	}
 
 	return requireAffectedRoom(result)
@@ -743,7 +758,7 @@ func RestartRoom(id string) error {
 
 	result, err := database.AppDB.Exec(query, id)
 	if err != nil {
-		return fmt.Errorf("failed to restart room: %w", err)
+		return fmt.Errorf("failed to restart room: %w", numberConflict(err))
 	}
 
 	rowsAffected, err := result.RowsAffected()

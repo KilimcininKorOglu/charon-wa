@@ -54,6 +54,9 @@ func AdminCreateUser(c echo.Context) error {
 	}
 
 	user, err := service.RegisterUser(createReq)
+	if errors.Is(err, service.ErrUserNotStored) {
+		return ErrorResponse(c, http.StatusInternalServerError, "Failed to create user", "DB_ERROR", err.Error())
+	}
 	if err != nil {
 		return ErrorResponse(c, http.StatusBadRequest, err.Error(), "USER_CREATION_FAILED", "")
 	}
@@ -137,6 +140,18 @@ func validateUserUpdate(c echo.Context, userID int64, req model.AdminUpdateUserR
 	return nil
 }
 
+// userWriteError answers a failed change of a user: 404 for a missing user or
+// instance, else 500 with the given message.
+func userWriteError(c echo.Context, err error, message string) error {
+	switch {
+	case errors.Is(err, model.ErrUserNotFound):
+		return ErrorResponse(c, http.StatusNotFound, "User not found", "NOT_FOUND", "")
+	case errors.Is(err, model.ErrInstanceNotFound):
+		return ErrorResponse(c, http.StatusNotFound, "Instance not found", "INSTANCE_NOT_FOUND", "")
+	}
+	return ErrorResponse(c, http.StatusInternalServerError, message, "DB_ERROR", err.Error())
+}
+
 // UpdateUser updates user fields (admin only)
 func UpdateUser(c echo.Context) error {
 	userID, err := strconv.ParseInt(c.Param("id"), 10, 64)
@@ -158,7 +173,7 @@ func UpdateUser(c echo.Context) error {
 		return ErrorResponse(c, http.StatusBadRequest, "Cannot demote or deactivate the last admin user", "LAST_ADMIN", "")
 	}
 	if err != nil {
-		return ErrorResponse(c, http.StatusInternalServerError, "Failed to update user", "DB_ERROR", err.Error())
+		return userWriteError(c, err, "Failed to update user")
 	}
 
 	// Revoke sessions when user is deactivated or role changes
@@ -189,7 +204,7 @@ func DeleteUser(c echo.Context) error {
 		if errors.Is(err, model.ErrLastAdmin) {
 			return ErrorResponse(c, http.StatusBadRequest, "Cannot delete the last admin user", "LAST_ADMIN", "")
 		}
-		return ErrorResponse(c, http.StatusInternalServerError, "Failed to delete user", "DB_ERROR", err.Error())
+		return userWriteError(c, err, "Failed to delete user")
 	}
 	if err := service.DestroyAllUserSessions(userID); err != nil {
 		log.Printf("⚠️ Failed to revoke sessions for user %d: %v", userID, err)
@@ -235,7 +250,7 @@ func AssignInstance(c echo.Context) error {
 	}
 
 	if err := model.AssignInstanceToUser(userID, req.InstanceID, permission); err != nil {
-		return ErrorResponse(c, http.StatusInternalServerError, "Failed to assign instance", "DB_ERROR", err.Error())
+		return userWriteError(c, err, "Failed to assign instance")
 	}
 
 	return SuccessResponse(c, http.StatusOK, "Instance assigned to user", map[string]any{

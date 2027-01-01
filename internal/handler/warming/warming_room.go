@@ -45,8 +45,15 @@ func roomValidationRules() []errorRule {
 		{sentinel: warmingService.ErrRoomIntervalInvalid, status: http.StatusBadRequest, code: "INTERVAL_INVALID"},
 		{sentinel: warmingService.ErrRoomSameInstance, status: http.StatusBadRequest, code: "SAME_INSTANCE"},
 		{substring: "script not found", status: http.StatusNotFound, message: "Script not found", code: "SCRIPT_NOT_FOUND"},
+		numberInUseRule,
+		roomNotFoundRule,
 	}
 }
+
+var (
+	roomNotFoundRule = errorRule{sentinel: warmingService.ErrRoomNotFound, status: http.StatusNotFound, message: "Room not found", code: "NOT_FOUND"}
+	numberInUseRule  = errorRule{sentinel: warmingModel.ErrNumberInUse, status: http.StatusConflict, message: "Another active room already uses this number", code: "NUMBER_IN_USE"}
+)
 
 // GetAllWarmingRooms handles GET /warming/rooms
 func GetAllWarmingRooms(c echo.Context) error {
@@ -139,17 +146,7 @@ func UpdateWarmingRoom(c echo.Context) error {
 
 	err := warmingService.UpdateWarmingRoomService(id, &req, userID, isAdmin)
 	if err != nil {
-		if errors.Is(err, warmingService.ErrRoomNameRequired) {
-			return handler.ErrorResponse(c, http.StatusBadRequest, err.Error(), "NAME_REQUIRED", "")
-		}
-		if errors.Is(err, warmingService.ErrRoomIntervalInvalid) {
-			return handler.ErrorResponse(c, http.StatusBadRequest, err.Error(), "INTERVAL_INVALID", "")
-		}
-		if errors.Is(err, warmingService.ErrRoomNotFound) {
-			return handler.ErrorResponse(c, http.StatusNotFound, "Room not found", "NOT_FOUND", "")
-		}
-
-		return handler.ErrorResponse(c, http.StatusInternalServerError, "Failed to update room", "UPDATE_FAILED", err.Error())
+		return mapServiceError(c, err, roomValidationRules(), "Failed to update room", "UPDATE_FAILED")
 	}
 
 	return handler.SuccessResponse(c, http.StatusOK, "Room updated successfully", map[string]any{
@@ -198,17 +195,12 @@ func UpdateRoomStatus(c echo.Context) error {
 
 	err := warmingService.UpdateRoomStatusService(id, req.Status)
 	if err != nil {
-		if errors.Is(err, warmingService.ErrRoomNotFound) {
-			return handler.ErrorResponse(c, http.StatusNotFound, "Room not found", "NOT_FOUND", "")
-		}
-		if strings.Contains(err.Error(), "invalid status") {
-			return handler.ErrorResponse(c, http.StatusBadRequest, err.Error(), "INVALID_STATUS", "")
-		}
-		if strings.Contains(err.Error(), "already in") {
-			return handler.ErrorResponse(c, http.StatusConflict, err.Error(), "ALREADY_IN_STATUS", "")
-		}
-
-		return handler.ErrorResponse(c, http.StatusInternalServerError, "Failed to update room status", "UPDATE_STATUS_FAILED", err.Error())
+		return mapServiceError(c, err, []errorRule{
+			roomNotFoundRule,
+			numberInUseRule,
+			{substring: "invalid status", status: http.StatusBadRequest, code: "INVALID_STATUS"},
+			{substring: "already in", status: http.StatusConflict, code: "ALREADY_IN_STATUS"},
+		}, "Failed to update room status", "UPDATE_STATUS_FAILED")
 	}
 
 	// Clear auto-reply cooldown when room leaves ACTIVE state so a later
@@ -233,10 +225,7 @@ func RestartWarmingRoom(c echo.Context) error {
 
 	err := warmingService.RestartRoomService(id)
 	if err != nil {
-		if errors.Is(err, warmingService.ErrRoomNotFound) {
-			return handler.ErrorResponse(c, http.StatusNotFound, "Room not found", "NOT_FOUND", "")
-		}
-		return handler.ErrorResponse(c, http.StatusInternalServerError, "Failed to restart room", "RESTART_FAILED", err.Error())
+		return mapServiceError(c, err, []errorRule{roomNotFoundRule, numberInUseRule}, "Failed to restart room", "RESTART_FAILED")
 	}
 
 	// Reset auto-reply cooldown so the restarted room starts fresh.

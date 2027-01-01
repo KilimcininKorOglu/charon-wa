@@ -4,6 +4,7 @@ package service
 import (
 	"database/sql"
 	"errors"
+	"fmt"
 
 	"charon/internal/helper"
 	"charon/internal/model"
@@ -47,6 +48,10 @@ func resolveUserRole(requested string) (string, error) {
 	return role, nil
 }
 
+// ErrUserNotStored reports a database failure. The text of every other error of
+// RegisterUser is a reason for the caller.
+var ErrUserNotStored = errors.New("the user was not stored")
+
 // RegisterUser creates a new user account
 func RegisterUser(req model.CreateUserRequest) (*model.User, error) {
 	if err := validateNewUser(req); err != nil {
@@ -76,7 +81,7 @@ func RegisterUser(req model.CreateUserRequest) (*model.User, error) {
 	}
 
 	if err := model.CreateUser(user); err != nil {
-		return nil, err
+		return nil, fmt.Errorf("%w: %w", ErrUserNotStored, err)
 	}
 
 	return user, nil

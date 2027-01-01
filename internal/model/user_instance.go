@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"charon/database"
+
+	"github.com/lib/pq"
 )
 
 // UserInstance represents the relationship between a user and an instance
@@ -22,9 +24,11 @@ type UserInstance struct {
 var (
 	ErrNoPermission           = errors.New("user does not have permission for this instance")
 	ErrInsufficientPermission = errors.New("insufficient permission level")
+	ErrInstanceNotFound       = errors.New("instance not found")
 )
 
-// AssignInstanceToUser creates a user-instance relationship
+// AssignInstanceToUser creates a user-instance relationship. It returns
+// ErrUserNotFound or ErrInstanceNotFound when one of them does not exist.
 func AssignInstanceToUser(userID int64, instanceID string, permission string) error {
 	db := database.AppDB
 
@@ -36,6 +40,12 @@ func AssignInstanceToUser(userID int64, instanceID string, permission string) er
 	`
 
 	_, err := db.Exec(query, userID, instanceID, permission)
+	if missing, ok := errors.AsType[*pq.Error](err); ok && missing.Code.Name() == "foreign_key_violation" {
+		if missing.Constraint == "user_instances_user_id_fkey" {
+			return ErrUserNotFound
+		}
+		return ErrInstanceNotFound
+	}
 	return err
 }
 

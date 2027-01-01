@@ -25,6 +25,7 @@
 
 ### Fixed
 - No instance could be linked, because WhatsApp refused the outdated client version of the whatsmeow library ("Client outdated"). The library is now at the version of 22 December 2026. It adds tables and columns to the WhatsApp database at the first start
+- A warming room with a number that another active room uses, and a missing user or instance in the user management, answered with a server error. These requests now answer 409 and 404 with the reason, and the web UI shows it
 - A wrong current password on the Profile page sent the user to the login page and showed no reason
 - The default text of a new warming template was refused. The form now starts with a valid example and shows the reason of a refusal
 - The Warming page could not add a script line after another line was deleted

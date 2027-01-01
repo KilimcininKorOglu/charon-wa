@@ -15,6 +15,7 @@ import {
   X,
 } from "lucide-react"
 import api from "../../lib/api"
+import { apiFailure } from "../../lib/apiError"
 import type { ApiResponse, PaginatedUsers, User } from "../../lib/types"
 import toast from "react-hot-toast"
 
@@ -106,7 +107,7 @@ export function AdminUsersPage() {
       toast.success("User deleted")
       if (selectedUser?.id === userId) setSelectedUser(null)
       fetchUsers()
-    } catch { toast.error("Failed to delete user") }
+    } catch (err) { toast.error(apiFailure(err, "Failed to delete user").message) }
   }
 
   const handleAssignInstance = async () => {
@@ -118,7 +119,7 @@ export function AdminUsersPage() {
       toast.success("Instance assigned")
       setAssignInstanceId("")
       fetchUserInstances(selectedUser.id)
-    } catch { toast.error("Failed to assign instance") }
+    } catch (err) { toast.error(apiFailure(err, "Failed to assign instance").message) }
   }
 
   const handleRevokeInstance = async (instanceId: string) => {

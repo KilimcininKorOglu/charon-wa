@@ -221,11 +221,8 @@ func ChangePassword(c echo.Context) error {
 		return ErrorResponse(c, http.StatusBadRequest, "Invalid request body", "BAD_REQUEST", err.Error())
 	}
 
-	if req.OldPassword == "" || req.NewPassword == "" {
-		return ErrorResponse(c, http.StatusBadRequest, "Old password and new password are required", "MISSING_FIELDS", "")
-	}
-	if err := helper.ValidateNewPassword(req.NewPassword); err != nil {
-		return ErrorResponse(c, http.StatusBadRequest, err.Error(), "INVALID_PASSWORD", "")
+	if errResp := validatePasswordChange(c, req); errResp != nil {
+		return errResp
 	}
 
 	user, err := model.GetUserByID(userClaims.UserID)
@@ -257,6 +254,18 @@ func ChangePassword(c echo.Context) error {
 	writeUserAuditLog(c, user.ID, user.Username, "user.password_change")
 
 	return SuccessResponse(c, http.StatusOK, "Password changed successfully. Please login again.", nil)
+}
+
+// validatePasswordChange checks the two fields of the request. The returned
+// error is an already-written ErrorResponse.
+func validatePasswordChange(c echo.Context, req model.ChangePasswordRequest) error {
+	if req.OldPassword == "" || req.NewPassword == "" {
+		return ErrorResponse(c, http.StatusBadRequest, "Old password and new password are required", "MISSING_FIELDS", "")
+	}
+	if err := helper.ValidateNewPassword(req.NewPassword); err != nil {
+		return ErrorResponse(c, http.StatusBadRequest, err.Error(), "INVALID_PASSWORD", "")
+	}
+	return nil
 }
 
 // verifyOldPassword confirms the account uses local auth and that the supplied

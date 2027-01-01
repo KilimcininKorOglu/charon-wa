@@ -164,16 +164,16 @@ export function WarmingPage() {
         setWizardStep(1)
         fetchRooms()
       } else { toast.error(res.data.message) }
-    } catch { toast.error("Failed to create room") } finally { setCreatingRoom(false) }
+    } catch (err) { toast.error(apiFailure(err, "Failed to create room").message) } finally { setCreatingRoom(false) }
   }
 
   const updateRoomStatus = async (id: string, status: string) => {
     try { await api.patch(`/api/warming/rooms/${id}/status`, { status }); toast.success(`Room ${status.toLowerCase()}`); fetchRooms() }
-    catch { toast.error("Failed") }
+    catch (err) { toast.error(apiFailure(err, "Failed to change the room status").message) }
   }
   const restartRoom = async (id: string) => {
     try { await api.post(`/api/warming/rooms/${id}/restart`); toast.success("Restarted"); fetchRooms() }
-    catch { toast.error("Failed") }
+    catch (err) { toast.error(apiFailure(err, "Failed to restart the room").message) }
   }
   const deleteRoom = async (id: string) => {
     if (!confirm("Delete room?")) return
@@ -208,7 +208,7 @@ export function WarmingPage() {
     try {
       await api.put(`/api/warming/rooms/${selectedRoom.id}`, editRoom)
       toast.success("Room updated"); fetchRooms()
-    } catch { toast.error("Failed to update") } finally { setSavingRoom(false) }
+    } catch (err) { toast.error(apiFailure(err, "Failed to update the room").message) } finally { setSavingRoom(false) }
   }
 
   // ─── SCRIPT ACTIONS ────────────────────────────────────
