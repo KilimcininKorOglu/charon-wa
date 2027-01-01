@@ -875,6 +875,8 @@ Blast outbox worker configuration (requires session cookie):
 | GET    | `/api/blast-outbox/available-circles`      | List available circles         |
 | GET    | `/api/blast-outbox/available-applications` | List available applications    |
 
+The API never returns `webhook_secret`. An update without the field keeps the stored secret, and an empty text removes it.
+
 ---
 
 ## Outbox REST API

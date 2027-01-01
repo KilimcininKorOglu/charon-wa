@@ -35,6 +35,33 @@ func callWorkerConfig(t *testing.T, handler echo.HandlerFunc, id, body string) m
 	return answer.Data
 }
 
+// The API never returns the secret, so an update that does not mention it must
+// keep it. Without it the callbacks lose their signature.
+func TestWorkerConfigKeepsTheSecretThatAnUpdateOmits(t *testing.T) {
+	db := dbtest.UseSchema(t)
+	dbtest.MustExec(t, `INSERT INTO users (id, username, email, password_hash, role) VALUES (1, 'a', 'a@example.com', 'x', 'admin')`)
+	dbtest.MustExec(t, `INSERT INTO outbox_worker_config (id, user_id, worker_name, circle, application, webhook_secret) VALUES (1, 1, 'w', 'c', '*', 'first')`)
+
+	for _, step := range []struct{ field, want string }{
+		{"", "first"},
+		{`,"webhook_secret":"second"`, "second"},
+		{"", "second"},
+		{`,"webhook_secret":""`, ""},
+	} {
+		answer := callWorkerConfig(t, UpdateWorkerConfig, "1", `{"worker_name":"w","circle":"c","application":"*"`+step.field+`}`)
+		if _, leaked := answer["webhook_secret"]; leaked {
+			t.Error("the answer holds the secret")
+		}
+		var stored string
+		if err := db.QueryRow(`SELECT COALESCE(webhook_secret, '') FROM outbox_worker_config`).Scan(&stored); err != nil {
+			t.Fatal(err)
+		}
+		if stored != step.want {
+			t.Errorf("after an update with %q: secret = %q, want %q", step.field, stored, step.want)
+		}
+	}
+}
+
 // A client that reads a config and sends it back must not change it, so the
 // answer uses the same field types as the request.
 func TestWorkerConfigWebhookURLIsText(t *testing.T) {

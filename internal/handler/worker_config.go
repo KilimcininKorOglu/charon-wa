@@ -21,9 +21,13 @@ type WorkerConfigRequest struct {
 	IntervalMaxSeconds int    `json:"interval_max_seconds"`
 	Enabled            *bool  `json:"enabled"`
 	WebhookURL         string `json:"webhook_url"`
-	WebhookSecret      string `json:"webhook_secret"`
 	AllowMedia         *bool  `json:"allow_media"`
-	UserID             int    `json:"user_id"` // Used for admin override
+
+	// WebhookSecret is never returned, so a client cannot send the stored one
+	// back. An update that omits it keeps it, and an empty text removes it.
+	WebhookSecret *string `json:"webhook_secret"`
+
+	UserID int `json:"user_id"` // Used for admin override
 }
 
 // getClaims is a helper to get user claims from context
@@ -140,7 +144,8 @@ func applyWorkerConfigDefaults(req *WorkerConfigRequest) {
 }
 
 // applyWorkerConfigRequest copies a validated request onto a config, leaving
-// the config's existing Enabled and AllowMedia values when the request omits them.
+// the config's existing Enabled, AllowMedia and WebhookSecret values when the
+// request omits them.
 func applyWorkerConfigRequest(config *model.WorkerConfig, req *WorkerConfigRequest) {
 	config.WorkerName = req.WorkerName
 	config.Circle = req.Circle
@@ -149,8 +154,10 @@ func applyWorkerConfigRequest(config *model.WorkerConfig, req *WorkerConfigReque
 	config.IntervalSeconds = req.IntervalMinSeconds
 	config.IntervalMaxSeconds = req.IntervalMaxSeconds
 	config.WebhookURL = req.WebhookURL
-	config.WebhookSecret = req.WebhookSecret
 
+	if req.WebhookSecret != nil {
+		config.WebhookSecret = *req.WebhookSecret
+	}
 	if req.Enabled != nil {
 		config.Enabled = *req.Enabled
 	}

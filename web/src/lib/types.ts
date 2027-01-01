@@ -109,8 +109,7 @@ export interface WorkerConfig {
   interval_max_seconds: number
   enabled: boolean
   allow_media: boolean
-  webhook_url?: string
-  webhook_secret?: string
+  webhook_url: string
   created_at: string
   updated_at: string
 }

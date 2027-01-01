@@ -17,6 +17,7 @@
 
 ### Fixed
 - The Blast page could not save any edit of a worker config and could not create one for all applications
+- An edit of a worker config deleted its webhook secret, so later callbacks had no signature. An update without `webhook_secret` now keeps the secret, and an empty text removes it
 - The worker container of `docker-compose.yml` was always reported as unhealthy, because the health check used a command that the image does not contain
 - The instance list hid the instances of a user behind 100 newer instances of other users, and showed an admin at most 100. Paging now applies to the instances that the caller can see, `total` counts all of them, and the web UI reads every page
 - The outbox worker marked messages as failed for good when the API was briefly unavailable or no WhatsApp account was connected. Such messages now wait in the queue without a time limit and are sent when the connection returns. The worker also selects connected accounts only, reads more than 100 accounts, and sends the callback for every failed message

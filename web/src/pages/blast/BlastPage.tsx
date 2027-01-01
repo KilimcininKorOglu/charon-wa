@@ -120,7 +120,7 @@ export function BlastPage() {
       enabled: config.enabled,
       allow_media: config.allow_media,
       webhook_url: config.webhook_url || "",
-      webhook_secret: config.webhook_secret || "",
+      webhook_secret: "",
     })
   }
 
@@ -128,7 +128,9 @@ export function BlastPage() {
     if (!selectedConfig) return
     setSavingEdit(true)
     try {
-      await api.put(`/api/blast-outbox/configs/${selectedConfig.id}`, editForm)
+      // The API keeps the stored secret when the request omits it.
+      const { webhook_secret, ...fields } = editForm
+      await api.put(`/api/blast-outbox/configs/${selectedConfig.id}`, webhook_secret ? editForm : fields)
       toast.success("Config updated")
       fetchConfigs()
     } catch (err) { toast.error(apiFailure(err, "Failed to update").message) } finally { setSavingEdit(false) }
@@ -286,7 +288,7 @@ export function BlastPage() {
                 Allow Media
               </label>
               <Input label="Webhook URL" value={editForm.webhook_url} onChange={(e) => setEditForm({ ...editForm, webhook_url: e.target.value })} placeholder="https://..." />
-              <Input label="Webhook Secret" value={editForm.webhook_secret} onChange={(e) => setEditForm({ ...editForm, webhook_secret: e.target.value })} placeholder="Auto-generated if empty" />
+              <Input label="Webhook Secret" value={editForm.webhook_secret} onChange={(e) => setEditForm({ ...editForm, webhook_secret: e.target.value })} placeholder="Leave empty to keep the current one" />
               <Button onClick={handleSaveEdit} loading={savingEdit}>
                 <Save size={12} className="mr-1" /> Save Changes
               </Button>
