@@ -945,7 +945,8 @@ func runServer(e *echo.Echo, hub *ws.Hub) {
 	cancelWarming()
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
-	if err := e.Shutdown(ctx); err != nil {
+	// e.Shutdown would stop only Echo's own servers, which do not run.
+	if err := srv.Shutdown(ctx); err != nil {
 		log.Printf("Graceful shutdown failed: %v", err)
 	} else {
 		log.Println("API server shutdown complete.")
