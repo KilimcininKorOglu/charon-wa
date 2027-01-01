@@ -14,7 +14,7 @@ import { ApiKeyList } from "./ApiKeyList"
 import toast from "react-hot-toast"
 
 export function ProfilePage() {
-  const { user, setUser } = useAuthStore()
+  const { user, setUser, endSession } = useAuthStore()
   const [fullName, setFullName] = useState("")
   const [phoneRegion, setPhoneRegion] = useState("")
   const [saving, setSaving] = useState(false)
@@ -113,13 +113,9 @@ export function ProfilePage() {
         old_password: oldPassword,
         new_password: newPassword,
       })
-      if (res.data.success) {
-        toast.success("Password changed")
-        setOldPassword("")
-        setNewPassword("")
-      } else {
-        toast.error(res.data.message)
-      }
+      // The change also ended this session, so every further request would fail.
+      toast.success(res.data.message)
+      endSession()
     } catch (err) {
       toast.error(apiFailure(err, "Failed to change password").message)
     } finally {
