@@ -55,6 +55,12 @@ func newLimitedServer(t *testing.T) *echo.Echo {
 	t.Helper()
 	t.Setenv("CORS_ALLOW_ORIGINS", "https://example.com")
 	t.Setenv("RATE_LIMIT_BURST", "1000")
+	return newServerWithLimits(t)
+}
+
+// newServerWithLimits builds the server from the settings of the test.
+func newServerWithLimits(t *testing.T) *echo.Echo {
+	t.Helper()
 	e := echo.New()
 	e.HTTPErrorHandler = httpErrorHandler
 	setupMiddleware(e)

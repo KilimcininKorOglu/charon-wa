@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- A `429` answer told clients to wait 3 minutes, although the server accepts the next request after a fraction of a second. `Retry-After`, `retry_after` and `X-RateLimit-Reset` now give the real time: 1 second, and 12 seconds for a login. `RATE_LIMIT_PER_SECOND` and `RATE_LIMIT_BURST` use their default when they are not above 0
 - `api_docs/openapi.json` described wrong bodies for the reorder of script lines and for `POST /api/by-number/:phoneNumber/media-url`, and it said that `priority` changes the order of outbox messages
 - A message that arrived during a webhook change could keep the old URL and secret in use for up to 5 minutes
 - The worker of `docker-compose.yml` could send its API key and messages to another application on the same server that also has a service `api`. It now reaches the API through a network of its own under the name `charon-internal-api`. If you set `OUTBOX_API_BASEURL` in your own Compose file, check that its host name is unique

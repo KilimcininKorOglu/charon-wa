@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"html"
 	"log"
+	"math"
 	"net/http"
 	"net/url"
 	"os"
@@ -357,11 +358,14 @@ func logPanic(c echo.Context, err error, stack []byte) error {
 	return err
 }
 
-// rateLimitDenyHandler returns 429 with Retry-After plus X-RateLimit-* headers.
-func rateLimitDenyHandler(limit int, windowSeconds int) func(echo.Context, string, error) error {
+// rateLimitDenyHandler returns 429 with Retry-After plus X-RateLimit-* headers. A
+// refused client can send its next request when the limiter added one at the given
+// rate per second.
+func rateLimitDenyHandler(limit int, perSecond rate.Limit) func(echo.Context, string, error) error {
+	wait := int(math.Ceil(1 / float64(perSecond)))
 	return func(c echo.Context, _ string, _ error) error {
-		reset := time.Now().Add(time.Duration(windowSeconds) * time.Second).Unix()
-		c.Response().Header().Set("Retry-After", strconv.Itoa(windowSeconds))
+		reset := time.Now().Add(time.Duration(wait) * time.Second).Unix()
+		c.Response().Header().Set("Retry-After", strconv.Itoa(wait))
 		c.Response().Header().Set("X-RateLimit-Limit", strconv.Itoa(limit))
 		c.Response().Header().Set("X-RateLimit-Remaining", "0")
 		c.Response().Header().Set("X-RateLimit-Reset", strconv.FormatInt(reset, 10))
@@ -370,7 +374,7 @@ func rateLimitDenyHandler(limit int, windowSeconds int) func(echo.Context, strin
 			"message": "Rate limit exceeded. Please slow down.",
 			"error": map[string]any{
 				"code":        "RATE_LIMITED",
-				"retry_after": windowSeconds,
+				"retry_after": wait,
 			},
 		})
 	}
@@ -565,36 +569,37 @@ func rateLimitClient(c echo.Context) (string, error) {
 
 // setupRateLimiter installs the global rate limiter.
 func setupRateLimiter(e *echo.Echo) {
-	rateLimit := helper.GetEnvAsInt("RATE_LIMIT_PER_SECOND", 10)
-	rateBurst := helper.GetEnvAsInt("RATE_LIMIT_BURST", 10)
+	rateLimit := rate.Limit(helper.GetEnvAsPositiveInt("RATE_LIMIT_PER_SECOND", 10))
+	rateBurst := helper.GetEnvAsPositiveInt("RATE_LIMIT_BURST", 10)
 	rateWindow := helper.GetEnvAsInt("RATE_LIMIT_WINDOW_MINUTES", 3)
 
 	e.Use(middleware.RateLimiterWithConfig(middleware.RateLimiterConfig{
 		Store: middleware.NewRateLimiterMemoryStoreWithConfig(
 			middleware.RateLimiterMemoryStoreConfig{
-				Rate:      rate.Limit(rateLimit),
+				Rate:      rateLimit,
 				Burst:     rateBurst,
 				ExpiresIn: time.Duration(rateWindow) * time.Minute,
 			},
 		),
 		IdentifierExtractor: rateLimitClient,
-		DenyHandler:         rateLimitDenyHandler(rateBurst, rateWindow*60),
+		DenyHandler:         rateLimitDenyHandler(rateBurst, rateLimit),
 	}))
 }
 
 // newAuthLimiter returns a stricter limiter for one authentication endpoint: 5
 // requests per minute per IP.
 func newAuthLimiter() echo.MiddlewareFunc {
+	const perSecond = rate.Limit(5.0 / 60.0)
 	return middleware.RateLimiterWithConfig(middleware.RateLimiterConfig{
 		Store: middleware.NewRateLimiterMemoryStoreWithConfig(
 			middleware.RateLimiterMemoryStoreConfig{
-				Rate:      rate.Limit(5.0 / 60.0),
+				Rate:      perSecond,
 				Burst:     5,
 				ExpiresIn: 5 * time.Minute,
 			},
 		),
 		IdentifierExtractor: rateLimitClient,
-		DenyHandler:         rateLimitDenyHandler(5, 60),
+		DenyHandler:         rateLimitDenyHandler(5, perSecond),
 	})
 }
 
