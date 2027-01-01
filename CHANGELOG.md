@@ -15,6 +15,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- The worker container of `docker-compose.yml` was always reported as unhealthy, because the health check used a command that the image does not contain
 - The instance list hid the instances of a user behind 100 newer instances of other users, and showed an admin at most 100. Paging now applies to the instances that the caller can see, `total` counts all of them, and the web UI reads every page
 - The outbox worker marked messages as failed for good when the API was briefly unavailable or no WhatsApp account was connected. Such messages now wait in the queue without a time limit and are sent when the connection returns. The worker also selects connected accounts only, reads more than 100 accounts, and sends the callback for every failed message
 - Incoming messages on `/api/listen/:instanceId` arrived inside a second envelope, so the Messages page showed empty bubbles; the fields are now directly in `data`, as the README documents

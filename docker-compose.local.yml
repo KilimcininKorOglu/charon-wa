@@ -102,7 +102,8 @@ services:
       api:
         condition: service_healthy
     healthcheck:
-      test: ["CMD-SHELL", "pgrep -f worker_linux || exit 1"]
+      # pgrep -f would match the shell of this check itself.
+      test: ["CMD-SHELL", "grep -qs '^worker_linux' /proc/[0-9]*/comm"]
       interval: 10s
       timeout: 3s
       retries: 5
