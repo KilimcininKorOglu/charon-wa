@@ -389,7 +389,7 @@ Every response carries a `Cache-Control` header. The class is chosen by request 
 | `/uploads/*`                                         | `private, no-cache`                   | none, revalidates on `Last-Modified`            |
 | `/`, `/health`, `/ws`, `/login`, `/logout`, `/api/*` | `no-store`                            | none (`/` has a weak one when it serves the UI) |
 
-A request that is not `GET` or `HEAD` always gets `no-store`.
+A request that is not `GET` or `HEAD` always gets `no-store`. So does every answer with an error status (400 and above), for any path.
 
 ETags are **weak** (`W/"mtime-size"`). The gzip middleware re-encodes the body after the handler runs, so a strong ETag across the gzip and identity variants would violate RFC 7232. `Vary: Accept-Encoding` is set by the gzip middleware.
 

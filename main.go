@@ -408,10 +408,17 @@ func cacheControlForPath(path string) string {
 }
 
 // cacheHeaders sets Cache-Control on every response. Only GET and HEAD are
-// cacheable; anything else is no-store. middleware.Gzip() already adds
+// cacheable; anything else is no-store. So is every error answer, because a
+// stored 404 or 429 would outlive its cause. middleware.Gzip() already adds
 // Vary: Accept-Encoding, so this does not repeat it.
 func cacheHeaders(next echo.HandlerFunc) echo.HandlerFunc {
 	return func(c echo.Context) error {
+		// The status is known only when the answer is written.
+		c.Response().Before(func() {
+			if c.Response().Status >= http.StatusBadRequest {
+				c.Response().Header().Set("Cache-Control", cacheNoStore)
+			}
+		})
 		req := c.Request()
 		if req.Method != http.MethodGet && req.Method != http.MethodHead {
 			c.Response().Header().Set("Cache-Control", cacheNoStore)

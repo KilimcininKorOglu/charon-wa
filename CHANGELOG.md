@@ -27,6 +27,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- A browser could store an error answer for a file of the web UI for up to one year, for example when the request limit was reached, and then showed an empty page until its cache was cleared. Error answers are no longer stored
 - No instance could be linked, because WhatsApp refused the outdated client version of the whatsmeow library ("Client outdated"). The library is now at the version of 22 December 2026. It adds tables and columns to the WhatsApp database at the first start
 - The OpenAPI file missed the routes of the user management, the file manager, the WebSockets and the logout, listed four routes that do not exist, and declared no path parameters. A test now compares it with the routes of the server
 - `GET /api/warming/logs` ignored the `page` parameter that the README documents, so older logs could not be read
