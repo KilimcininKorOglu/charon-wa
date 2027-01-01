@@ -37,6 +37,8 @@ func CreateAPIKey(c echo.Context) error {
 		return ErrorResponse(c, http.StatusInternalServerError, "Failed to create API key", "INTERNAL_ERROR", err.Error())
 	}
 
+	writeAudit(c, auditEvent{"api_key.create", "api_key", strconv.Itoa(key.ID), map[string]any{"name": key.Name, "key_prefix": key.KeyPrefix}})
+
 	return SuccessResponse(c, http.StatusCreated, "API key created. Save this key — it won't be shown again.", map[string]any{
 		"id":          key.ID,
 		"key":         rawKey,
@@ -82,6 +84,7 @@ func DeleteAPIKey(c echo.Context) error {
 		return ErrorResponse(c, http.StatusNotFound, "API key not found", "NOT_FOUND", "")
 	}
 	service.CloseSockets(func(client *ws.Client) bool { return client.APIKeyID == id })
+	writeAudit(c, auditEvent{"api_key.delete", "api_key", strconv.Itoa(id), nil})
 
 	return SuccessResponse(c, http.StatusOK, "API key deleted", nil)
 }

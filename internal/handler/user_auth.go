@@ -51,6 +51,7 @@ func authenticateLogin(c echo.Context, req LoginRequest) (*model.User, error) {
 	userID, lookupErr := model.GetUserIDByUsername(req.Username)
 	if lookupErr == nil {
 		if locked, _ := model.IsAccountLocked(userID); locked {
+			writeFailedLogin(c, req.Username, "account locked")
 			return nil, ErrorResponse(c, http.StatusUnauthorized, "Invalid username or password", "INVALID_CREDENTIALS", "account locked")
 		}
 	}
@@ -63,6 +64,7 @@ func authenticateLogin(c echo.Context, req LoginRequest) (*model.User, error) {
 		return user, nil
 	}
 
+	writeFailedLogin(c, req.Username, err.Error())
 	if errors.Is(err, model.ErrInvalidCredentials) {
 		if lookupErr == nil {
 			if incErr := model.IncrementFailedLogin(userID); incErr != nil {

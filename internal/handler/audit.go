@@ -1,0 +1,51 @@
+package handler
+
+import (
+	"database/sql"
+	"log"
+
+	"charon/internal/helper"
+	"charon/internal/model"
+
+	"github.com/labstack/echo/v4"
+)
+
+// auditEvent names what happened to which object. Details never hold a secret.
+type auditEvent struct {
+	action, resourceType, resourceID string
+	details                          map[string]any
+}
+
+// writeAudit records an event with the signed-in user, or without a user before a
+// login. The request has already had its effect, so a failure is only logged.
+func writeAudit(c echo.Context, event auditEvent) {
+	var userID sql.NullInt64
+	if claims := getClaims(c); claims != nil {
+		userID = sql.NullInt64{Int64: claims.UserID, Valid: true}
+	}
+	err := model.LogAction(&model.AuditLog{
+		UserID:       userID,
+		Action:       event.action,
+		ResourceType: sql.NullString{String: event.resourceType, Valid: true},
+		ResourceID:   auditText(event.resourceID, 255),
+		Details:      event.details,
+		IPAddress:    auditText(c.RealIP(), 45),
+		UserAgent:    auditText(c.Request().UserAgent(), 255),
+	})
+	if err != nil {
+		log.Printf("Failed to write the %s audit log: %v", event.action, err)
+	}
+}
+
+// auditText fits client text into its column. A value that the database refuses
+// would leave no record, and an attacker could use that to stay unseen.
+func auditText(value string, limit int) sql.NullString {
+	text := []rune(helper.SanitizeLogValue(value))
+	return sql.NullString{String: string(text[:min(len(text), limit)]), Valid: true}
+}
+
+// writeFailedLogin records a refused login. The client gets the same answer for
+// every reason, so only the audit log tells them apart.
+func writeFailedLogin(c echo.Context, username, reason string) {
+	writeAudit(c, auditEvent{"user.login_failed", "user", username, map[string]any{"reason": reason}})
+}

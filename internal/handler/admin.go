@@ -61,6 +61,8 @@ func AdminCreateUser(c echo.Context) error {
 		return ErrorResponse(c, http.StatusBadRequest, err.Error(), "USER_CREATION_FAILED", "")
 	}
 
+	writeAudit(c, auditEvent{"user.create", "user", user.Username, map[string]any{"user_id": user.ID, "role": user.Role}})
+
 	return SuccessResponse(c, http.StatusCreated, "User created successfully", user.ToResponse())
 }
 
@@ -184,6 +186,8 @@ func UpdateUser(c echo.Context) error {
 		service.PauseRoomsWithoutAccess()
 	}
 
+	writeAudit(c, auditEvent{"user.admin_update", "user", user.Username, map[string]any{"user_id": userID, "changes": req}})
+
 	return SuccessResponse(c, http.StatusOK, "User updated", user.ToResponse())
 }
 
@@ -200,6 +204,12 @@ func DeleteUser(c echo.Context) error {
 		return ErrorResponse(c, http.StatusBadRequest, "Cannot delete your own account", "SELF_DELETE", "")
 	}
 
+	// The audit log names the user, who is gone after the deletion.
+	user, err := model.GetUserByID(userID)
+	if err != nil {
+		return userWriteError(c, err, "Failed to delete user")
+	}
+
 	// Atomic delete with last-admin protection (prevents TOCTOU race)
 	if err := model.AdminDeleteUserAtomic(userID); err != nil {
 		if errors.Is(err, model.ErrLastAdmin) {
@@ -211,6 +221,8 @@ func DeleteUser(c echo.Context) error {
 		log.Printf("⚠️ Failed to revoke sessions for user %d: %v", userID, err)
 	}
 	service.PauseRoomsWithoutAccess()
+
+	writeAudit(c, auditEvent{"user.delete", "user", user.Username, map[string]any{"user_id": userID, "role": user.Role}})
 
 	return SuccessResponse(c, http.StatusOK, "User deleted", nil)
 }
@@ -255,6 +267,8 @@ func AssignInstance(c echo.Context) error {
 		return userWriteError(c, err, "Failed to assign instance")
 	}
 
+	writeAudit(c, auditEvent{"instance.assign", "instance", req.InstanceID, map[string]any{"user_id": userID, "permission": permission}})
+
 	return SuccessResponse(c, http.StatusOK, "Instance assigned to user", map[string]any{
 		"userId":     userID,
 		"instanceId": req.InstanceID,
@@ -282,6 +296,8 @@ func RevokeInstance(c echo.Context) error {
 		return int64(client.UserID) == userID && client.InstanceID == instanceID && !client.IsAdmin
 	})
 	service.PauseRoomsWithoutAccess()
+
+	writeAudit(c, auditEvent{"instance.revoke", "instance", instanceID, map[string]any{"user_id": userID}})
 
 	return SuccessResponse(c, http.StatusOK, "Instance access revoked", nil)
 }
