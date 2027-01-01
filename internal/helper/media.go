@@ -237,6 +237,19 @@ func newDownloadRequest(ctx context.Context, url string) (*http.Request, error) 
 // ErrFileTooLarge reports a remote file above the limit of its media type.
 var ErrFileTooLarge = errors.New("file too large")
 
+// MediaURLError reports a URL that gives no file. Reason is a sentence for the client
+// without internal details.
+type MediaURLError struct {
+	Reason string
+	Err    error
+}
+
+func (e *MediaURLError) Error() string {
+	return fmt.Sprintf("%s: %v", e.Reason, e.Err)
+}
+
+func (e *MediaURLError) Unwrap() error { return e.Err }
+
 // readDownloadBody streams the response body with a hard size ceiling. It never
 // buffers more than limit+1 bytes of an untrusted response. The length in the
 // header says nothing about a compressed answer.
@@ -247,14 +260,17 @@ func readDownloadBody(resp *http.Response, limit int64, reservation *MediaReserv
 
 	buf := &bytes.Buffer{}
 	n, err := io.Copy(buf, io.LimitReader(reservingReader{resp.Body, reservation}, limit+1))
+	if errors.Is(err, ErrMediaBusy) {
+		return nil, err
+	}
 	if err != nil {
-		return nil, fmt.Errorf("failed to read response: %w", err)
+		return nil, &MediaURLError{"The server of the media URL did not send the whole file", err}
 	}
 	if n > limit {
 		return nil, fmt.Errorf("%w: exceeds %d bytes", ErrFileTooLarge, limit)
 	}
 	if n == 0 {
-		return nil, fmt.Errorf("downloaded file is empty")
+		return nil, &MediaURLError{"The file at the media URL is empty", io.ErrUnexpectedEOF}
 	}
 	return buf.Bytes(), nil
 }
@@ -317,11 +333,11 @@ func isKnownExtension(ext string) bool {
 
 // DownloadFile downloads file from URL and returns data and filename. maxSize gives
 // the limit for a file name. The file counts toward the reservation, and the download
-// ends with ctx.
+// ends with ctx. The error is a *MediaURLError when another URL can succeed.
 func DownloadFile(ctx context.Context, url string, maxSize func(filename string) int, reservation *MediaReservation) ([]byte, string, error) {
 	// Validate URL to prevent SSRF attacks
 	if err := ValidateExternalURL(url); err != nil {
-		return nil, "", fmt.Errorf("URL validation failed: %v", err)
+		return nil, "", &MediaURLError{"The media URL is not allowed. Use a public http or https address", err}
 	}
 
 	req, err := newDownloadRequest(ctx, url)
@@ -331,12 +347,12 @@ func DownloadFile(ctx context.Context, url string, maxSize func(filename string)
 
 	resp, err := mediaDownloadClient.Do(req)
 	if err != nil {
-		return nil, "", fmt.Errorf("failed to download: %v", err)
+		return nil, "", &MediaURLError{"The server of the media URL could not be reached", err}
 	}
 	defer func() { _ = resp.Body.Close() }()
 
 	if resp.StatusCode != 200 {
-		return nil, "", fmt.Errorf("failed to download: status %d (%s)", resp.StatusCode, resp.Status)
+		return nil, "", &MediaURLError{fmt.Sprintf("The server of the media URL answered with the status %d", resp.StatusCode), errors.New(resp.Status)}
 	}
 
 	limit := min(int64(maxSize(declaredFilename(resp, url))), maxDownloadSize)

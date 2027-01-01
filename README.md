@@ -510,7 +510,7 @@ In the `by-number` routes `:phoneNumber` is the number of the sender.
 { "to": "+919000000000", "message": "Hello from Charon!" }
 ```
 
-**File from a URL.** `caption` and `mediaType` are optional. WhatsApp has no caption on audio, so the text of an audio file follows as a second message. `mediaType` is `image`, `video`, `audio` or `document`, and Charon detects it from the file name when it is missing. The URL must be public.
+**File from a URL.** `caption` and `mediaType` are optional. WhatsApp has no caption on audio, so the text of an audio file follows as a second message. `mediaType` is `image`, `video`, `audio` or `document`, and Charon detects it from the file name when it is missing. The URL must be public. When Charon gets no file from it, the answer is 400 with the code `DOWNLOAD_FAILED`, and `message` has the reason.
 
 ```json
 {

@@ -171,6 +171,9 @@ func reserveMedia(c echo.Context) *helper.MediaReservation {
 // downloadError answers a request whose file could not be downloaded. The outbox
 // worker puts a message back into the queue after a 503.
 func downloadError(c echo.Context, err error) error {
+	if unusable, ok := errors.AsType[*helper.MediaURLError](err); ok {
+		return ErrorResponse(c, 400, unusable.Reason, "DOWNLOAD_FAILED", err.Error())
+	}
 	switch {
 	case errors.Is(err, helper.ErrMediaBusy):
 		return ErrorResponse(c, 503, "Too many files are being sent. Try again later", "MEDIA_BUSY", err.Error())
