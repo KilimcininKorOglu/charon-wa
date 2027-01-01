@@ -460,44 +460,52 @@ func LoadAllDevices() error {
 			time.Sleep(time.Duration(delaySeconds) * time.Second)
 		}
 
-		// 2) Create WhatsMeow client and attach event handler with correct instanceID
-		client := whatsmeow.NewClient(device, nil)
-		client.AddEventHandler(eventHandler(instanceID))
-
-		if err := client.Connect(); err != nil {
-			fmt.Printf("Failed to connect device %s: %v\n", jid, err)
-			continue
-		}
-
-		// 3) Save to sessions map with consistent instanceID key
-		sessionsLock.Lock()
-		sessions[instanceID] = &model.Session{
-			ID:          instanceID,
-			JID:         jid,
-			Client:      client,
-			IsConnected: client.IsConnected(),
-		}
-		sessionsLock.Unlock()
-
-		// 4) Update status in DB that this instance successfully reconnected
-		//    (if client.IsConnected() == true)
-		if client.IsConnected() {
-			phoneNumber := helper.ExtractPhoneFromJID(jid) // e.g. "905123456789"
-
-			if err := model.UpdateInstanceOnConnected(
-				instanceID,
-				jid,
-				phoneNumber,
-				"", // platform temporarily empty
-			); err != nil {
-				fmt.Printf("Warning: failed to update instance on reconnect %s: %v\n", instanceID, err)
-			}
-		}
-
-		fmt.Printf("✓ Loaded and connected: %s (instance: %s)\n", jid, instanceID)
+		// 2) Connect with the correct instanceID
+		connectStoredDevice(whatsmeow.NewClient(device, nil), instanceID, jid)
 	}
 
 	return nil
+}
+
+// connectStoredDevice connects a device that was linked before the restart. The
+// session is stored first, so the events of the client find it, and a device
+// that cannot connect yet stays known while whatsmeow keeps trying.
+func connectStoredDevice(client *whatsmeow.Client, instanceID, jid string) {
+	// By default whatsmeow gives up when the very first connection fails.
+	client.InitialAutoReconnect = true
+	client.AddEventHandler(eventHandler(instanceID))
+
+	session := &model.Session{ID: instanceID, JID: jid, Client: client}
+	sessionsLock.Lock()
+	sessions[instanceID] = session
+	sessionsLock.Unlock()
+
+	if err := client.Connect(); err != nil {
+		fmt.Printf("Failed to connect device %s: %v\n", jid, err)
+		handleDisconnectedEvent(instanceID)
+		return
+	}
+	if !client.IsConnected() {
+		// The Disconnected event updates the stored status.
+		fmt.Printf("⚠ Device %s (instance: %s) cannot connect yet, retrying in the background\n", jid, instanceID)
+		return
+	}
+
+	sessionsLock.Lock()
+	session.IsConnected = true
+	sessionsLock.Unlock()
+
+	phoneNumber := helper.ExtractPhoneFromJID(jid) // e.g. "905123456789"
+	if err := model.UpdateInstanceOnConnected(
+		instanceID,
+		jid,
+		phoneNumber,
+		"", // platform temporarily empty
+	); err != nil {
+		fmt.Printf("Warning: failed to update instance on reconnect %s: %v\n", instanceID, err)
+	}
+
+	fmt.Printf("✓ Loaded and connected: %s (instance: %s)\n", jid, instanceID)
 }
 
 func CreateSession(instanceID string) (*model.Session, error) {
