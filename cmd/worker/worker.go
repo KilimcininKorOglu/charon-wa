@@ -489,7 +489,7 @@ func (w *WorkerInstance) postCallback(store webhooks.Store, id int64, body []byt
 		}()
 	}
 	webhookURL := strings.TrimSpace(w.config.WebhookURL.String)
-	w.logf("Sending webhook to: %s", helper.SanitizeLogValue(webhookURL))
+	w.logf("Sending webhook to: %s", helper.LogURL(webhookURL))
 
 	// The URL is operator-supplied and guarded twice: handler.CreateWorkerConfig
 	// and handler.UpdateWorkerConfig run helper.ValidateExternalURL before the row
@@ -498,7 +498,7 @@ func (w *WorkerInstance) postCallback(store webhooks.Store, id int64, body []byt
 	// #nosec G704
 	req, err := http.NewRequest("POST", webhookURL, bytes.NewReader(body))
 	if err != nil {
-		w.logf("Webhook request error: %v", err)
+		w.logf("Webhook request error: %v", helper.HideURL(err))
 		return
 	}
 	req.Header.Set("Content-Type", "application/json")
@@ -520,7 +520,7 @@ func (w *WorkerInstance) postCallback(store webhooks.Store, id int64, body []byt
 	// #nosec G704
 	resp, err := workerWebhookClient.Do(req)
 	if err != nil {
-		w.logf("Webhook send error: %v", err)
+		w.logf("Webhook send error: %v", helper.HideURL(err))
 		return
 	}
 	defer func() { _ = resp.Body.Close() }()
@@ -532,6 +532,6 @@ func (w *WorkerInstance) postCallback(store webhooks.Store, id int64, body []byt
 		}
 		w.logf("Webhook returned error status %d: %s", resp.StatusCode, helper.SanitizeLogValue(string(respBody)))
 	} else {
-		w.logf("Webhook sent successfully to %s", helper.SanitizeLogValue(webhookURL))
+		w.logf("Webhook sent successfully to %s", helper.LogURL(webhookURL))
 	}
 }
