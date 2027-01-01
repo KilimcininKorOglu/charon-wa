@@ -40,14 +40,15 @@ func CreateWarmingScriptService(req *warmingModel.CreateWarmingScriptRequest, us
 	return script, nil
 }
 
-// GetAllWarmingScriptsService retrieves all scripts with filters
-func GetAllWarmingScriptsService(q, category string, userID int64, isAdmin bool) ([]warmingModel.WarmingScript, error) {
-	scripts, err := warmingModel.GetAllWarmingScripts(q, category, userID, isAdmin)
+// GetAllWarmingScriptsService returns one page of the scripts and the number of all
+// matches.
+func GetAllWarmingScriptsService(q, category string, page, limit int, userID int64, isAdmin bool) ([]warmingModel.WarmingScript, int, error) {
+	scripts, total, err := warmingModel.GetAllWarmingScripts(q, category, userID, isAdmin, limit, (page-1)*limit)
 	if err != nil {
-		return nil, fmt.Errorf("service: %w", err)
+		return nil, 0, fmt.Errorf("service: %w", err)
 	}
 
-	return scripts, nil
+	return scripts, total, nil
 }
 
 // GetWarmingScriptByIDService retrieves single script by ID

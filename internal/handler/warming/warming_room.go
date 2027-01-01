@@ -64,19 +64,13 @@ var (
 func GetAllWarmingRooms(c echo.Context) error {
 	status := c.QueryParam("status")
 
-	// Extract user context from session
-	userID, ok := c.Get("user_id").(int64)
-	if !ok {
-		return handler.ErrorResponse(c, http.StatusUnauthorized, "Unauthorized", "UNAUTHORIZED", "")
+	cl, errResp := requireCaller(c)
+	if errResp != nil {
+		return errResp
 	}
 
-	role, ok := c.Get("role").(string)
-	if !ok {
-		role = "user"
-	}
-	isAdmin := role == "admin"
-
-	rooms, err := warmingService.GetAllWarmingRoomsService(status, userID, isAdmin)
+	page, limit := pageOf(c, maxListPage)
+	rooms, total, err := warmingService.GetAllWarmingRoomsService(status, page, limit, cl.UserID, cl.IsAdmin)
 	if err != nil {
 		if strings.Contains(err.Error(), "invalid status") {
 			return handler.ErrorResponse(c, http.StatusBadRequest, err.Error(), "INVALID_STATUS", "")
@@ -84,13 +78,14 @@ func GetAllWarmingRooms(c echo.Context) error {
 		return handler.ErrorResponse(c, http.StatusInternalServerError, "Failed to get rooms", "GET_FAILED", err.Error())
 	}
 
-	var responses []warmingModel.WarmingRoomResponse
+	// A nil slice is null in the answer.
+	responses := make([]warmingModel.WarmingRoomResponse, 0, len(rooms))
 	for _, room := range rooms {
 		responses = append(responses, warmingModel.ToWarmingRoomResponse(room))
 	}
 
 	return handler.SuccessResponse(c, http.StatusOK, "Rooms retrieved successfully", map[string]any{
-		"total": len(responses),
+		"total": total,
 		"rooms": responses,
 	})
 }

@@ -79,46 +79,33 @@ func CreateWarmingScript(req *CreateWarmingScriptRequest, userID int64) (*Warmin
 	return script, nil
 }
 
-// GetAllWarmingScripts retrieves all scripts with optional filters
-func GetAllWarmingScripts(q, category string, userID int64, isAdmin bool) ([]WarmingScript, error) {
-	query := `
+// GetAllWarmingScripts returns one page of the scripts that the user can see, with the
+// number of all matches. An admin sees every script, another user also the shared
+// ones. An empty q or category does not filter.
+func GetAllWarmingScripts(q, category string, userID int64, isAdmin bool, limit, offset int) ([]WarmingScript, int, error) {
+	q, category = strings.TrimSpace(q), strings.TrimSpace(category)
+
+	var total int
+	if err := database.AppDB.QueryRow(`
+		SELECT COUNT(*) FROM warming_scripts
+		WHERE ($1 OR created_by = $2 OR created_by IS NULL)
+		  AND ($3::text = '' OR title ILIKE '%' || $3 || '%' OR description ILIKE '%' || $3 || '%')
+		  AND ($4::text = '' OR category = $4)
+	`, isAdmin, userID, q, category).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("failed to count warming scripts: %w", err)
+	}
+
+	// Scripts can share their time, so the ID keeps the pages stable.
+	rows, err := database.AppDB.Query(`
 		SELECT id, title, description, category, created_by, created_at, updated_at
 		FROM warming_scripts
-		WHERE 1=1
-	`
-	args := []any{}
-	argCount := 1
-
-	// RBAC: Filter by ownership for non-admin users
-	if !isAdmin {
-		query += fmt.Sprintf(" AND (created_by = $%d OR created_by IS NULL)", argCount)
-		args = append(args, userID)
-		argCount++
-	}
-
-	// Filter by search query (title or description)
-	if strings.TrimSpace(q) != "" {
-		query += fmt.Sprintf(" AND (title ILIKE $%d OR description ILIKE $%d)", argCount, argCount)
-		args = append(args, "%"+q+"%")
-		argCount++
-	}
-
-	// Filter by category
-	if strings.TrimSpace(category) != "" {
-		query += fmt.Sprintf(" AND category = $%d", argCount)
-		args = append(args, category)
-		argCount++
-	}
-
-	// Cap row count to avoid scanning arbitrarily large tables on ad-hoc list calls.
-	// The appended fragment holds only a $N placeholder. The value travels in args.
-	// #nosec G202
-	query += fmt.Sprintf(" ORDER BY created_at DESC LIMIT $%d", argCount)
-	args = append(args, 500)
-
-	rows, err := database.AppDB.Query(query, args...)
+		WHERE ($1 OR created_by = $2 OR created_by IS NULL)
+		  AND ($3::text = '' OR title ILIKE '%' || $3 || '%' OR description ILIKE '%' || $3 || '%')
+		  AND ($4::text = '' OR category = $4)
+		ORDER BY created_at DESC, id DESC LIMIT $5 OFFSET $6
+	`, isAdmin, userID, q, category, limit, offset)
 	if err != nil {
-		return nil, fmt.Errorf("failed to query warming scripts: %w", err)
+		return nil, 0, fmt.Errorf("failed to query warming scripts: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
 
@@ -135,12 +122,12 @@ func GetAllWarmingScripts(q, category string, userID int64, isAdmin bool) ([]War
 			&script.UpdatedAt,
 		)
 		if err != nil {
-			return nil, fmt.Errorf("failed to scan warming script: %w", err)
+			return nil, 0, fmt.Errorf("failed to scan warming script: %w", err)
 		}
 		scripts = append(scripts, script)
 	}
 
-	return scripts, rows.Err()
+	return scripts, total, rows.Err()
 }
 
 // ErrScriptNotFound means that no script has the ID.

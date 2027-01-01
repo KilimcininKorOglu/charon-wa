@@ -50,31 +50,25 @@ func GetAllWarmingScripts(c echo.Context) error {
 	q := c.QueryParam("q")
 	category := c.QueryParam("category")
 
-	// Extract user context from session
-	userID, ok := c.Get("user_id").(int64)
-	if !ok {
-		return handler.ErrorResponse(c, http.StatusUnauthorized, "Unauthorized", "UNAUTHORIZED", "")
+	cl, errResp := requireCaller(c)
+	if errResp != nil {
+		return errResp
 	}
 
-	role, ok := c.Get("role").(string)
-	if !ok {
-		role = "user" // Default to user if role not found
-	}
-	isAdmin := role == "admin"
-
-	scripts, err := warmingService.GetAllWarmingScriptsService(q, category, userID, isAdmin)
+	page, limit := pageOf(c, maxListPage)
+	scripts, total, err := warmingService.GetAllWarmingScriptsService(q, category, page, limit, cl.UserID, cl.IsAdmin)
 	if err != nil {
 		return handler.ErrorResponse(c, http.StatusInternalServerError, "Failed to get warming scripts", "GET_FAILED", err.Error())
 	}
 
-	// Convert to response format
-	var responses []warmingModel.WarmingScriptResponse
+	// A nil slice is null in the answer.
+	responses := make([]warmingModel.WarmingScriptResponse, 0, len(scripts))
 	for _, script := range scripts {
 		responses = append(responses, warmingModel.ToWarmingScriptResponse(script))
 	}
 
 	return handler.SuccessResponse(c, http.StatusOK, "Warming scripts retrieved successfully", map[string]any{
-		"total":   len(responses),
+		"total":   total,
 		"scripts": responses,
 	})
 }

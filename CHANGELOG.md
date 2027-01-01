@@ -49,6 +49,7 @@
 - A cancelled QR code login no longer shows an error. An expired one sends `QR_TIMEOUT`, a cancelled one only `QR_CANCELLED`
 - A QR code login that WhatsApp refuses now ends at once with an explanation. Before, the page waited for 3 minutes or showed an internal code. `INSTANCE_ERROR` has the code in `code`
 - The recovery runbook no longer brings deleted API keys back to life
+- The web UI lists every warming room, script and template. Before, the lists ended after 500 entries. The API lists now accept `page` and `limit`, and `total` counts all matches
 - The answer to a new or changed worker config has the real creation and change times
 - `verified` in the answer of a send is `false` when `SKIP_WHATSAPP_REGISTRATION_CHECK` turned the check off. Before, it was always `true`
 - A media URL that gives no file answers 400 with the reason, such as the status of the other server. Before, it was a 500 without a reason

@@ -2,7 +2,8 @@ import { useCallback, useState } from "react"
 import toast from "react-hot-toast"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
-import type { ApiResponse, WarmingTemplate } from "../../lib/types"
+import { fetchAllPages } from "../../lib/pages"
+import type { WarmingTemplate } from "../../lib/types"
 import { defaultTemplate } from "./forms"
 
 /** Holds the templates, the form for a new template and the edit form. */
@@ -19,8 +20,7 @@ export function useTemplates() {
   const fetchTemplates = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await api.get<ApiResponse<{ templates: WarmingTemplate[]; total: number }>>("/api/warming/templates")
-      if (res.data.success && res.data.data) setTemplates(res.data.data.templates || [])
+      setTemplates(await fetchAllPages<WarmingTemplate>("/api/warming/templates", "templates"))
       setError("")
     } catch (err) { setError(apiFailure(err, "Failed to load the templates").message) } finally { setLoading(false) }
   }, [])

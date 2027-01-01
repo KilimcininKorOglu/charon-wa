@@ -17,18 +17,7 @@ import (
 func GetAllWarmingLogs(c echo.Context) error {
 	roomID := c.QueryParam("roomId")
 	status := c.QueryParam("status")
-	limitStr := c.QueryParam("limit")
-
-	// Anything unparsable or outside 1..500 falls back to the default.
-	limit, err := strconv.Atoi(limitStr)
-	if err != nil || limit < 1 || limit > 500 {
-		limit = 100
-	}
-	// The upper bound keeps the row offset inside the range of the database.
-	page, err := strconv.Atoi(c.QueryParam("page"))
-	if err != nil || page < 1 || page > 1_000_000 {
-		page = 1
-	}
+	page, limit := pageOf(c, 100)
 
 	cl, errResp := requireCaller(c)
 	if errResp != nil {

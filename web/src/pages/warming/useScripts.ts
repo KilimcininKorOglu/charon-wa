@@ -2,7 +2,8 @@ import { useCallback, useState } from "react"
 import toast from "react-hot-toast"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
-import type { ApiResponse, WarmingScript } from "../../lib/types"
+import { fetchAllPages } from "../../lib/pages"
+import type { WarmingScript } from "../../lib/types"
 import { useScriptLines } from "./useScriptLines"
 
 /** Holds the scripts, the form for a new script and the edit form. */
@@ -20,8 +21,7 @@ export function useScripts() {
   const fetchScripts = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await api.get<ApiResponse<{ scripts: WarmingScript[]; total: number }>>("/api/warming/scripts?q=&category=")
-      if (res.data.success && res.data.data) setScripts(res.data.data.scripts || [])
+      setScripts(await fetchAllPages<WarmingScript>("/api/warming/scripts", "scripts"))
       setError("")
     } catch (err) { setError(apiFailure(err, "Failed to load the scripts").message) } finally { setLoading(false) }
   }, [])

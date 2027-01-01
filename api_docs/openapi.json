@@ -2088,8 +2088,8 @@
           {
             "name": "q",
             "in": "query",
-            "description": "",
-            "required": true,
+            "description": "Part of the title or the description",
+            "required": false,
             "example": "motor",
             "schema": {
               "type": "string"
@@ -2099,12 +2099,14 @@
             "name": "category",
             "in": "query",
             "description": "",
-            "required": true,
+            "required": false,
             "example": "business",
             "schema": {
               "type": "string"
             }
-          }
+          },
+          { "$ref": "#/components/parameters/WarmingPage" },
+          { "$ref": "#/components/parameters/WarmingLimit" }
         ],
         "responses": {
           "200": {
@@ -3052,18 +3054,10 @@
             "schema": {
               "type": "string"
             }
-          }
+          },
+          { "$ref": "#/components/parameters/WarmingPage" },
+          { "$ref": "#/components/parameters/WarmingLimit" }
         ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object",
-                "properties": {}
-              }
-            }
-          }
-        },
         "responses": {
           "200": {
             "description": "",
@@ -3520,7 +3514,9 @@
             "schema": {
               "type": "string"
             }
-          }
+          },
+          { "$ref": "#/components/parameters/WarmingPage" },
+          { "$ref": "#/components/parameters/WarmingLimit" }
         ],
         "responses": {
           "200": {
@@ -3537,8 +3533,7 @@
                           "type": "array",
                           "items": {
                             "type": "object"
-                          },
-                          "nullable": true
+                          }
                         },
                         "total": {
                           "type": "integer"
@@ -3564,7 +3559,7 @@
                 },
                 "example": {
                   "data": {
-                    "rooms": null,
+                    "rooms": [],
                     "total": 0
                   },
                   "message": "Rooms retrieved successfully",
@@ -7227,6 +7222,8 @@
       "LineID": { "name": "lineId", "in": "path", "required": true, "schema": { "type": "integer" } },
       "TemplateID": { "name": "templateId", "in": "path", "required": true, "schema": { "type": "integer" } },
       "LogID": { "name": "logId", "in": "path", "required": true, "schema": { "type": "integer" } },
+      "WarmingPage": { "name": "page", "in": "query", "description": "From 1. `total` in the answer counts every match.", "schema": { "type": "integer", "minimum": 1, "default": 1 } },
+      "WarmingLimit": { "name": "limit", "in": "query", "schema": { "type": "integer", "minimum": 1, "maximum": 500, "default": 500 } },
       "JID": { "name": "jid", "in": "path", "required": true, "description": "WhatsApp address, such as 905123456789@s.whatsapp.net", "schema": { "type": "string" } }
     },
     "responses": {

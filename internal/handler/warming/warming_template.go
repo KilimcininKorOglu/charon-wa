@@ -38,30 +38,25 @@ func CreateWarmingTemplate(c echo.Context) error {
 func GetAllWarmingTemplates(c echo.Context) error {
 	category := c.QueryParam("category")
 
-	// Extract user context from session
-	userID, ok := c.Get("user_id").(int64)
-	if !ok {
-		return handler.ErrorResponse(c, http.StatusUnauthorized, "Unauthorized", "UNAUTHORIZED", "")
+	cl, errResp := requireCaller(c)
+	if errResp != nil {
+		return errResp
 	}
 
-	role, ok := c.Get("role").(string)
-	if !ok {
-		role = "user"
-	}
-	isAdmin := role == "admin"
-
-	templates, err := warmingService.GetAllWarmingTemplatesService(category, userID, isAdmin)
+	page, limit := pageOf(c, maxListPage)
+	templates, total, err := warmingService.GetAllWarmingTemplatesService(category, page, limit, cl.UserID, cl.IsAdmin)
 	if err != nil {
 		return handler.ErrorResponse(c, http.StatusInternalServerError, "Failed to get templates", "GET_FAILED", err.Error())
 	}
 
-	var responses []warmingModel.WarmingTemplateResponse
+	// A nil slice is null in the answer.
+	responses := make([]warmingModel.WarmingTemplateResponse, 0, len(templates))
 	for _, template := range templates {
 		responses = append(responses, warmingModel.ToWarmingTemplateResponse(template))
 	}
 
 	return handler.SuccessResponse(c, http.StatusOK, "Templates retrieved successfully", map[string]any{
-		"total":     len(responses),
+		"total":     total,
 		"templates": responses,
 	})
 }

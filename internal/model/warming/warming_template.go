@@ -76,44 +76,29 @@ func CreateWarmingTemplate(req *CreateWarmingTemplateRequest, userID int64) (*Wa
 	return template, nil
 }
 
-// GetAllWarmingTemplates retrieves all templates with optional category filter
-func GetAllWarmingTemplates(category string, userID int64, isAdmin bool) ([]WarmingTemplate, error) {
-	var query string
-	var args []any
-
-	if category != "" {
-		query = `
-			SELECT id, category, name, structure, created_by, created_at, updated_at
-			FROM warming_templates
-			WHERE category = $1
-		`
-		args = append(args, category)
-
-		// RBAC: Filter by ownership for non-admin users
-		if !isAdmin {
-			query += " AND (created_by = $2 OR created_by IS NULL)"
-			args = append(args, userID)
-		}
-
-		query += " ORDER BY category, name LIMIT 500"
-	} else {
-		query = `
-			SELECT id, category, name, structure, created_by, created_at, updated_at
-			FROM warming_templates
-		`
-
-		// RBAC: Filter by ownership for non-admin users
-		if !isAdmin {
-			query += " WHERE (created_by = $1 OR created_by IS NULL)"
-			args = append(args, userID)
-		}
-
-		query += " ORDER BY category, name LIMIT 500"
+// GetAllWarmingTemplates returns one page of the templates that the user can see, with
+// the number of all matches. An admin sees every template, another user also the
+// shared ones. An empty category does not filter.
+func GetAllWarmingTemplates(category string, userID int64, isAdmin bool, limit, offset int) ([]WarmingTemplate, int, error) {
+	var total int
+	if err := database.AppDB.QueryRow(`
+		SELECT COUNT(*) FROM warming_templates
+		WHERE ($1 OR created_by = $2 OR created_by IS NULL)
+		  AND ($3::text = '' OR category = $3)
+	`, isAdmin, userID, category).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("failed to count warming templates: %w", err)
 	}
 
-	rows, err := database.AppDB.Query(query, args...)
+	// Users can give their templates the same name, so the ID keeps the pages stable.
+	rows, err := database.AppDB.Query(`
+		SELECT id, category, name, structure, created_by, created_at, updated_at
+		FROM warming_templates
+		WHERE ($1 OR created_by = $2 OR created_by IS NULL)
+		  AND ($3::text = '' OR category = $3)
+		ORDER BY category, name, id LIMIT $4 OFFSET $5
+	`, isAdmin, userID, category, limit, offset)
 	if err != nil {
-		return nil, fmt.Errorf("failed to query warming templates: %w", err)
+		return nil, 0, fmt.Errorf("failed to query warming templates: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
 
@@ -130,12 +115,12 @@ func GetAllWarmingTemplates(category string, userID int64, isAdmin bool) ([]Warm
 			&template.UpdatedAt,
 		)
 		if err != nil {
-			return nil, fmt.Errorf("failed to scan warming template: %w", err)
+			return nil, 0, fmt.Errorf("failed to scan warming template: %w", err)
 		}
 		templates = append(templates, template)
 	}
 
-	return templates, rows.Err()
+	return templates, total, rows.Err()
 }
 
 // GetWarmingTemplateByID retrieves single template by ID

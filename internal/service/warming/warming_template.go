@@ -95,14 +95,15 @@ func CreateWarmingTemplateService(req *warmingModel.CreateWarmingTemplateRequest
 	return template, nil
 }
 
-// GetAllWarmingTemplatesService retrieves all templates with optional filter
-func GetAllWarmingTemplatesService(category string, userID int64, isAdmin bool) ([]warmingModel.WarmingTemplate, error) {
-	templates, err := warmingModel.GetAllWarmingTemplates(category, userID, isAdmin)
+// GetAllWarmingTemplatesService returns one page of the templates and the number of
+// all matches.
+func GetAllWarmingTemplatesService(category string, page, limit int, userID int64, isAdmin bool) ([]warmingModel.WarmingTemplate, int, error) {
+	templates, total, err := warmingModel.GetAllWarmingTemplates(category, userID, isAdmin, limit, (page-1)*limit)
 	if err != nil {
-		return nil, fmt.Errorf("service: %w", err)
+		return nil, 0, fmt.Errorf("service: %w", err)
 	}
 
-	return templates, nil
+	return templates, total, nil
 }
 
 // GetWarmingTemplateByIDService retrieves single template by ID

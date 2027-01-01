@@ -238,48 +238,32 @@ func CreateWarmingRoom(req *CreateWarmingRoomRequest, userID int64) (*WarmingRoo
 	return room, nil
 }
 
-// GetAllWarmingRooms retrieves all rooms with optional status filter
-func GetAllWarmingRooms(status string, userID int64, isAdmin bool) ([]WarmingRoom, error) {
-	var query string
-	var args []any
-	argIndex := 1
-
-	if status != "" {
-		query = `
-			SELECT id, name, sender_instance_id, receiver_instance_id, script_id,
-			       current_sequence, status, interval_min_seconds, interval_max_seconds, send_real_message,
-			       room_type, whitelisted_number, reply_delay_min, reply_delay_max,
-			       ai_enabled, ai_provider, ai_model, ai_system_prompt, ai_temperature, ai_max_tokens, fallback_to_script,
-			       created_by, next_run_at, last_run_at, created_at, updated_at
-			FROM warming_rooms
-			WHERE status = $1
-		`
-		args = append(args, status)
-		argIndex++
-	} else {
-		query = `
-			SELECT id, name, sender_instance_id, receiver_instance_id, script_id,
-			       current_sequence, status, interval_min_seconds, interval_max_seconds, send_real_message,
-			       room_type, whitelisted_number, reply_delay_min, reply_delay_max,
-			       ai_enabled, ai_provider, ai_model, ai_system_prompt, ai_temperature, ai_max_tokens, fallback_to_script,
-			       created_by, next_run_at, last_run_at, created_at, updated_at
-			FROM warming_rooms
-			WHERE 1=1
-		`
+// GetAllWarmingRooms returns one page of the rooms that the user can see, with the
+// number of all matches. An empty status does not filter. A room without an owner
+// belonged to a deleted user. Only admins see it, because a room has no shared kind,
+// as a script or a template has.
+func GetAllWarmingRooms(status string, userID int64, isAdmin bool, limit, offset int) ([]WarmingRoom, int, error) {
+	var total int
+	if err := database.AppDB.QueryRow(`
+		SELECT COUNT(*) FROM warming_rooms
+		WHERE ($1 OR created_by = $2) AND ($3::text = '' OR status = $3)
+	`, isAdmin, userID, status).Scan(&total); err != nil {
+		return nil, 0, fmt.Errorf("failed to count warming rooms: %w", err)
 	}
 
-	// A room without an owner belonged to a deleted user. Only admins see it,
-	// because a room has no shared kind, as a script or a template has.
-	if !isAdmin {
-		query += fmt.Sprintf(" AND created_by = $%d", argIndex)
-		args = append(args, userID)
-	}
-
-	query += " ORDER BY created_at DESC LIMIT 500"
-
-	rows, err := database.AppDB.Query(query, args...)
+	// Rooms can share their time, so the ID keeps the pages stable.
+	rows, err := database.AppDB.Query(`
+		SELECT id, name, sender_instance_id, receiver_instance_id, script_id,
+		       current_sequence, status, interval_min_seconds, interval_max_seconds, send_real_message,
+		       room_type, whitelisted_number, reply_delay_min, reply_delay_max,
+		       ai_enabled, ai_provider, ai_model, ai_system_prompt, ai_temperature, ai_max_tokens, fallback_to_script,
+		       created_by, next_run_at, last_run_at, created_at, updated_at
+		FROM warming_rooms
+		WHERE ($1 OR created_by = $2) AND ($3::text = '' OR status = $3)
+		ORDER BY created_at DESC, id LIMIT $4 OFFSET $5
+	`, isAdmin, userID, status, limit, offset)
 	if err != nil {
-		return nil, fmt.Errorf("failed to query warming rooms: %w", err)
+		return nil, 0, fmt.Errorf("failed to query warming rooms: %w", err)
 	}
 	defer func() { _ = rows.Close() }()
 
@@ -315,12 +299,12 @@ func GetAllWarmingRooms(status string, userID int64, isAdmin bool) ([]WarmingRoo
 			&room.UpdatedAt,
 		)
 		if err != nil {
-			return nil, fmt.Errorf("failed to scan warming room: %w", err)
+			return nil, 0, fmt.Errorf("failed to scan warming room: %w", err)
 		}
 		rooms = append(rooms, room)
 	}
 
-	return rooms, rows.Err()
+	return rooms, total, rows.Err()
 }
 
 // GetWarmingRoomByID retrieves single room by ID

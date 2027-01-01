@@ -447,7 +447,7 @@ These lists accept `page` (from 1) and `limit`, and return the number of all mat
 | `GET /api/admin/users`          | 20              | 100             | uses the default 20  |
 | `GET /api/warming/logs`         | 100             | 500             | uses the default 100 |
 
-The lists of warming rooms, scripts and templates return all entries that you can see.
+The lists of warming rooms, scripts and templates have 500 entries on a page, unless `limit` asks for fewer.
 
 ## Profile and API Keys
 

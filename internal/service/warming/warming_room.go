@@ -322,8 +322,9 @@ func CreateWarmingRoomService(req *warmingModel.CreateWarmingRoomRequest, userID
 	return room, nil
 }
 
-// GetAllWarmingRoomsService retrieves all rooms with optional filter
-func GetAllWarmingRoomsService(status string, userID int64, isAdmin bool) ([]warmingModel.WarmingRoom, error) {
+// GetAllWarmingRoomsService returns one page of the rooms and the number of all
+// matches.
+func GetAllWarmingRoomsService(status string, page, limit int, userID int64, isAdmin bool) ([]warmingModel.WarmingRoom, int, error) {
 	// Validate status if provided
 	if status != "" {
 		validStatuses := map[string]bool{
@@ -333,16 +334,16 @@ func GetAllWarmingRoomsService(status string, userID int64, isAdmin bool) ([]war
 			"FINISHED": true,
 		}
 		if !validStatuses[status] {
-			return nil, fmt.Errorf("invalid status: must be STOPPED, ACTIVE, PAUSED, or FINISHED")
+			return nil, 0, fmt.Errorf("invalid status: must be STOPPED, ACTIVE, PAUSED, or FINISHED")
 		}
 	}
 
-	rooms, err := warmingModel.GetAllWarmingRooms(status, userID, isAdmin)
+	rooms, total, err := warmingModel.GetAllWarmingRooms(status, userID, isAdmin, limit, (page-1)*limit)
 	if err != nil {
-		return nil, fmt.Errorf("service: %w", err)
+		return nil, 0, fmt.Errorf("service: %w", err)
 	}
 
-	return rooms, nil
+	return rooms, total, nil
 }
 
 // GetWarmingRoomByIDService retrieves single room by ID

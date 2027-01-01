@@ -2,6 +2,7 @@ import { useCallback, useState } from "react"
 import toast from "react-hot-toast"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
+import { fetchAllPages } from "../../lib/pages"
 import type { ApiResponse, CreateWarmingRoomRequest, WarmingRoom } from "../../lib/types"
 import { defaultRoom, roomToForm } from "./forms"
 
@@ -21,8 +22,7 @@ export function useRooms() {
   const fetchRooms = useCallback(async () => {
     setLoading(true)
     try {
-      const res = await api.get<ApiResponse<{ rooms: WarmingRoom[]; total: number }>>("/api/warming/rooms")
-      if (res.data.success && res.data.data) setRooms(res.data.data.rooms || [])
+      setRooms(await fetchAllPages<WarmingRoom>("/api/warming/rooms", "rooms"))
       setError("")
     } catch (err) { setError(apiFailure(err, "Failed to load the rooms").message) } finally { setLoading(false) }
   }, [])
