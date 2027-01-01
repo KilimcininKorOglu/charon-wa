@@ -157,7 +157,7 @@ export function ChatPane({ sender, senderReady, recipient, messages, openChat, o
       const res = await api.post<ApiResponse>(textEndpoint(sender, isGroup), { [recipientField(isGroup)]: address, message })
       if (res.data.success) {
         onSent(message)
-        setMessage("")
+        setMessage((current) => (current === message ? "" : current)) // a text typed meanwhile stays
       } else { toast.error(res.data.message) }
     } catch (err) { toast.error(apiFailure(err, "Failed to send message").message) } finally { setSending(false) }
   }

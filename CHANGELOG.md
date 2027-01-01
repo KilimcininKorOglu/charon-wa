@@ -42,6 +42,7 @@
 
 ### Fixed
 - A media download no longer sends the password and the token of its address to the host behind a redirect
+- A text that you type while a message is sent stays in the field of the Messages page
 - A failed avatar upload keeps the old avatar. Before, it was deleted
 - Semi-transparent parts of an uploaded avatar or logo keep their color. Before, they became darker. Upload such a logo again to correct it
 - An uploaded MOV video arrives as a video. AVI, MKV, PNG, BMP and ICO files carry their real type
