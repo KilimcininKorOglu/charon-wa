@@ -4862,7 +4862,7 @@
                 },
                 "example": {
                   "data": {
-                    "avatar_url": "/uploads/avatars/user_7_1768799523_c7881bc0483c13a8.webp",
+                    "avatar_url": "/uploads/avatars/7/avatar.webp?v=0123456789abcdef",
                     "compressed_size": 7124,
                     "format": "webp",
                     "original_size": 10245

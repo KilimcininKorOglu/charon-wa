@@ -2,6 +2,7 @@
 package helper
 
 import (
+	"crypto/sha256"
 	"fmt"
 	"io"
 	"mime/multipart"
@@ -201,6 +202,13 @@ func GetUserAvatarPath(userID int64) string {
 // GetUserAvatarURL returns the URL for user's avatar
 func GetUserAvatarURL(userID int64) string {
 	return fmt.Sprintf("/uploads/avatars/%d/avatar.webp", userID)
+}
+
+// VersionedURL adds a version of the file content to the URL of a file that
+// uploads overwrite. A page loads an image again only when its URL changes.
+func VersionedURL(url string, content []byte) string {
+	sum := sha256.Sum256(content)
+	return fmt.Sprintf("%s?v=%x", url, sum[:8])
 }
 
 // SaveFile saves uploaded file to disk

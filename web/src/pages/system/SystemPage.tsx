@@ -28,6 +28,79 @@ interface PhoneConfig {
   defaultRegion?: string
 }
 
+const textFields = [
+  "company_name",
+  "company_short_name",
+  "company_address",
+  "company_phone",
+  "company_email",
+  "company_website",
+  "company_description",
+] as const
+
+const brandImages = [
+  { inputId: "ico-upload", formKey: "ico", urlKey: "ico_url", label: "Favicon", size: "w-10 h-10" },
+  { inputId: "logo-upload", formKey: "logo", urlKey: "logo_url", label: "Logo", size: "h-10" },
+  { inputId: "second-logo-upload", formKey: "second_logo", urlKey: "second_logo_url", label: "Secondary Logo", size: "h-10" },
+] as const
+
+const fileInput = (id: string) => document.getElementById(id) as HTMLInputElement | null
+
+function identityForm(identity: SystemIdentity): FormData {
+  const formData = new FormData()
+  for (const field of textFields) {
+    const value = identity[field]
+    if (value) formData.append(field, value)
+  }
+  for (const { inputId, formKey } of brandImages) {
+    const file = fileInput(inputId)?.files?.[0]
+    if (file) formData.append(formKey, file)
+  }
+  return formData
+}
+
+function BrandImages({ identity }: { identity: SystemIdentity }) {
+  return (
+    <div className="grid grid-cols-3 gap-4">
+      {brandImages.map(({ inputId, urlKey, label, size }) => (
+        <div key={inputId}>
+          <label htmlFor={inputId} className="text-xs text-cyber-green-dim uppercase tracking-wider block mb-2">{label}</label>
+          {identity[urlKey] && (
+            <img src={identity[urlKey]} alt={label} className={`${size} mb-2 border border-border rounded bg-bg-hover`} />
+          )}
+          <input id={inputId} type="file" accept="image/*" className="text-xs text-cyber-green-muted file:bg-bg-hover file:border file:border-border file:text-cyber-green file:px-2 file:py-1 file:text-xs file:font-mono file:mr-2 file:cursor-pointer" />
+        </div>
+      ))}
+    </div>
+  )
+}
+
+interface CompanyFieldsProps {
+  identity: SystemIdentity
+  onChange: (field: keyof SystemIdentity, value: string) => void
+}
+
+function CompanyFields({ identity, onChange }: CompanyFieldsProps) {
+  const field = (label: string, key: (typeof textFields)[number]) => (
+    <Input label={label} value={identity[key] || ""} onChange={(e) => onChange(key, e.target.value)} />
+  )
+  return (
+    <div className="space-y-3">
+      <div className="grid grid-cols-2 gap-3">
+        {field("Company Name", "company_name")}
+        {field("Short Name", "company_short_name")}
+      </div>
+      {field("Address", "company_address")}
+      <div className="grid grid-cols-2 gap-3">
+        {field("Phone", "company_phone")}
+        {field("Email", "company_email")}
+      </div>
+      {field("Website", "company_website")}
+      {field("Description", "company_description")}
+    </div>
+  )
+}
+
 export function SystemPage() {
   const [identity, setIdentity] = useState<SystemIdentity>({})
   const [loading, setLoading] = useState(true)
@@ -87,28 +160,23 @@ export function SystemPage() {
     e.preventDefault()
     setSaving(true)
 
-    const formData = new FormData()
-    if (identity.company_name) formData.append("company_name", identity.company_name)
-    if (identity.company_short_name) formData.append("company_short_name", identity.company_short_name)
-    if (identity.company_address) formData.append("company_address", identity.company_address)
-    if (identity.company_phone) formData.append("company_phone", identity.company_phone)
-    if (identity.company_email) formData.append("company_email", identity.company_email)
-    if (identity.company_website) formData.append("company_website", identity.company_website)
-    if (identity.company_description) formData.append("company_description", identity.company_description)
-
-    // File inputs
-    const icoInput = document.getElementById("ico-upload") as HTMLInputElement
-    const logoInput = document.getElementById("logo-upload") as HTMLInputElement
-    const secondLogoInput = document.getElementById("second-logo-upload") as HTMLInputElement
-    if (icoInput?.files?.[0]) formData.append("ico", icoInput.files[0])
-    if (logoInput?.files?.[0]) formData.append("logo", logoInput.files[0])
-    if (secondLogoInput?.files?.[0]) formData.append("second_logo", secondLogoInput.files[0])
-
     try {
-      const res = await api.post<ApiResponse>("/api/system/identity", formData, {
+      const res = await api.post<ApiResponse<SystemIdentity>>("/api/system/identity", identityForm(identity), {
         headers: { "Content-Type": "multipart/form-data" },
       })
-      if (res.data.success) {
+      const saved = res.data.data
+      if (res.data.success && saved) {
+        // Take over only the images, so text typed during the upload stays.
+        setIdentity((prev) => ({
+          ...prev,
+          ico_url: saved.ico_url,
+          logo_url: saved.logo_url,
+          second_logo_url: saved.second_logo_url,
+        }))
+        for (const { inputId } of brandImages) {
+          const input = fileInput(inputId)
+          if (input) input.value = ""
+        }
         toast.success("System identity updated")
       } else {
         toast.error(res.data.message)
@@ -148,19 +216,7 @@ export function SystemPage() {
               Company Identity
             </h3>
           </div>
-          <div className="space-y-3">
-            <div className="grid grid-cols-2 gap-3">
-              <Input label="Company Name" value={identity.company_name || ""} onChange={(e) => update("company_name", e.target.value)} />
-              <Input label="Short Name" value={identity.company_short_name || ""} onChange={(e) => update("company_short_name", e.target.value)} />
-            </div>
-            <Input label="Address" value={identity.company_address || ""} onChange={(e) => update("company_address", e.target.value)} />
-            <div className="grid grid-cols-2 gap-3">
-              <Input label="Phone" value={identity.company_phone || ""} onChange={(e) => update("company_phone", e.target.value)} />
-              <Input label="Email" value={identity.company_email || ""} onChange={(e) => update("company_email", e.target.value)} />
-            </div>
-            <Input label="Website" value={identity.company_website || ""} onChange={(e) => update("company_website", e.target.value)} />
-            <Input label="Description" value={identity.company_description || ""} onChange={(e) => update("company_description", e.target.value)} />
-          </div>
+          <CompanyFields identity={identity} onChange={update} />
         </Card>
 
         {/* Branding */}
@@ -171,29 +227,7 @@ export function SystemPage() {
               Branding
             </h3>
           </div>
-          <div className="grid grid-cols-3 gap-4">
-            <div>
-              <label className="text-xs text-cyber-green-dim uppercase tracking-wider block mb-2">Favicon</label>
-              {identity.ico_url && (
-                <img src={identity.ico_url} alt="Favicon" className="w-10 h-10 mb-2 border border-border rounded bg-bg-hover" />
-              )}
-              <input id="ico-upload" type="file" accept="image/*" className="text-xs text-cyber-green-muted file:bg-bg-hover file:border file:border-border file:text-cyber-green file:px-2 file:py-1 file:text-xs file:font-mono file:mr-2 file:cursor-pointer" />
-            </div>
-            <div>
-              <label className="text-xs text-cyber-green-dim uppercase tracking-wider block mb-2">Logo</label>
-              {identity.logo_url && (
-                <img src={identity.logo_url} alt="Logo" className="h-10 mb-2 border border-border rounded bg-bg-hover" />
-              )}
-              <input id="logo-upload" type="file" accept="image/*" className="text-xs text-cyber-green-muted file:bg-bg-hover file:border file:border-border file:text-cyber-green file:px-2 file:py-1 file:text-xs file:font-mono file:mr-2 file:cursor-pointer" />
-            </div>
-            <div>
-              <label className="text-xs text-cyber-green-dim uppercase tracking-wider block mb-2">Secondary Logo</label>
-              {identity.second_logo_url && (
-                <img src={identity.second_logo_url} alt="Secondary Logo" className="h-10 mb-2 border border-border rounded bg-bg-hover" />
-              )}
-              <input id="second-logo-upload" type="file" accept="image/*" className="text-xs text-cyber-green-muted file:bg-bg-hover file:border file:border-border file:text-cyber-green file:px-2 file:py-1 file:text-xs file:font-mono file:mr-2 file:cursor-pointer" />
-            </div>
-          </div>
+          <BrandImages identity={identity} />
         </Card>
 
         <Button type="submit" loading={saving} size="lg">

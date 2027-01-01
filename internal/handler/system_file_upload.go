@@ -64,7 +64,8 @@ func systemImageURL(identity *model.SystemIdentity, key string) *string {
 
 // removeReplacedSystemImage deletes the image a new upload replaces. The path
 // is resolved and confined to the uploads tree before anything is removed.
-func removeReplacedSystemImage(key, oldPath string) {
+func removeReplacedSystemImage(key, oldURL string) {
+	oldPath, _, _ := strings.Cut(oldURL, "?") // the version is not part of the file name
 	if oldPath == "" {
 		return
 	}
@@ -133,9 +134,9 @@ func processSystemImage(c echo.Context, identity *model.SystemIdentity, key stri
 	filePath := filepath.Join(SystemDir, filename)
 
 	target := systemImageURL(identity, key)
-	oldPath := *target
-	*target = fmt.Sprintf("/uploads/system/%s", filename)
-	removeReplacedSystemImage(key, oldPath)
+	oldURL := *target
+	*target = helper.VersionedURL("/uploads/system/"+filename, compressedData)
+	removeReplacedSystemImage(key, oldURL)
 
 	if err := os.WriteFile(filePath, compressedData, 0600); err != nil {
 		return ErrorResponse(c, http.StatusInternalServerError,

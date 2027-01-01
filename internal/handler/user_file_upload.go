@@ -125,7 +125,7 @@ func UploadAvatar(c echo.Context) error {
 		return errResp
 	}
 
-	avatarURL := helper.GetUserAvatarURL(userClaims.UserID)
+	avatarURL := helper.VersionedURL(helper.GetUserAvatarURL(userClaims.UserID), compressedData)
 	if errResp := persistAvatarURL(c, userClaims.UserID, avatarURL, filePath); errResp != nil {
 		return errResp
 	}
