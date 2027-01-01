@@ -13,6 +13,7 @@ import (
 	"image/png"
 	"io"
 	"mime/multipart"
+	"net/http"
 	"strings"
 
 	"github.com/disintegration/imaging"
@@ -269,6 +270,12 @@ func (s declaredSize) validate() error {
 func convertToWebPWithSizeLimit(img image.Image) ([]byte, error) {
 	qualities := []int{85, 75, 60, 50, 40}
 
+	// libwebp wants colors that are not multiplied with the alpha value, but webp-go
+	// passes on the multiplied ones of an image.RGBA, which are darker. It copies the
+	// bytes of an image.RGBA as they are, so this one holds the colors for libwebp.
+	straight := imaging.Clone(img)
+	img = &image.RGBA{Pix: straight.Pix, Stride: straight.Stride, Rect: straight.Rect}
+
 	for _, quality := range qualities {
 		var buf bytes.Buffer
 
@@ -289,11 +296,41 @@ func convertToWebPWithSizeLimit(img image.Image) ([]byte, error) {
 	return nil, fmt.Errorf("unable to compress image to %dKB", TargetFileSizeKB)
 }
 
+// isWebP reads the signature of the file.
+func isWebP(file multipart.File) (bool, error) {
+	signature := make([]byte, 16)
+	n, err := file.ReadAt(signature, 0)
+	if err != nil && !errors.Is(err, io.EOF) {
+		return false, err
+	}
+	return http.DetectContentType(signature[:n]) == "image/webp", nil
+}
+
+// decodeWebP corrects the type of the image: webp-go returns an image.RGBA whose colors
+// are not multiplied with the alpha value.
+func decodeWebP(file multipart.File) (image.Image, error) {
+	img, err := webp.Decode(file)
+	if err != nil {
+		return nil, err
+	}
+	if decoded, ok := img.(*image.RGBA); ok {
+		return &image.NRGBA{Pix: decoded.Pix, Stride: decoded.Stride, Rect: decoded.Rect}, nil
+	}
+	return img, nil
+}
+
 // decodeImage decodes image from multipart file
 func decodeImage(file multipart.File, fileHeader *multipart.FileHeader) (image.Image, error) {
 	// Reset file pointer
 	if _, err := file.Seek(0, 0); err != nil {
 		return nil, err
+	}
+	webpFile, err := isWebP(file)
+	if err != nil {
+		return nil, err
+	}
+	if webpFile {
+		return decodeWebP(file)
 	}
 
 	// Try to decode based on content type
@@ -306,8 +343,6 @@ func decodeImage(file multipart.File, fileHeader *multipart.FileHeader) (image.I
 		return imaging.Decode(file, imaging.AutoOrientation(true))
 	case "image/png":
 		return png.Decode(file)
-	case "image/webp":
-		return webp.Decode(file)
 	case "image/x-icon", "image/vnd.microsoft.icon":
 		// Fallback for ICO if direct decode fails, standard image.Decode will handle it
 		// now that the driver is registered

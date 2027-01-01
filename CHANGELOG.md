@@ -41,6 +41,7 @@
 
 ### Fixed
 - A media download no longer sends the password and the token of its address to the host behind a redirect
+- Semi-transparent parts of an uploaded avatar or logo keep their color. Before, they became darker. Upload such a logo again to correct it
 - An uploaded MOV video arrives as a video. AVI, MKV, PNG, BMP and ICO files carry their real type
 - The Instances page shows at once that an account lost its connection
 - The `by-number` routes use the own instance of the caller. Before, a user got 403 when another user had linked the same phone later
