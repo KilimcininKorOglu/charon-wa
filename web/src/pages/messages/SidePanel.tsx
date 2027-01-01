@@ -14,7 +14,7 @@ import {
   X,
 } from "lucide-react"
 import { formatPhoneDisplay, storedPhoneToInput } from "../../lib/phone"
-import type { Contact, Group, Instance } from "../../lib/types"
+import type { Contact, Instance } from "../../lib/types"
 import { chatKey, type LeftTab, type Recipient, type Sender, type SendMode } from "./chat"
 import type { Directory } from "./useDirectory"
 import { useNumberCheck, type NumberCheck } from "./useNumberCheck"
@@ -118,11 +118,11 @@ function ContactsTab({ directory, ...list }: ListProps & { directory: Directory 
   )
 }
 
-function GroupsTab({ groups, activeAddress, unread, onSelect }: ListProps & { groups: Group[] }) {
+function GroupsTab({ directory, activeAddress, unread, onSelect }: ListProps & { directory: Directory }) {
   return (
     <div className="flex-1 overflow-y-auto">
-      {groups.length === 0 ? <p className="text-cyber-green-muted text-xs p-2">No groups found</p> :
-        groups.map((g) => (
+      {directory.groups.length === 0 ? <p className="text-cyber-green-muted text-xs p-2">{directory.groupsLoading ? "Loading..." : "No groups found"}</p> :
+        directory.groups.map((g) => (
           <button key={g.jid} onClick={() => onSelect(g.jid, g.name, true)} className={rowClass(activeAddress === g.jid)}>
             <UsersIcon size={12} className="text-cyber-green-muted shrink-0" />
             <div className="min-w-0">
@@ -224,7 +224,7 @@ function InstanceTabs({ sender, recipient, onSelect, tab, onTab, directory, unre
         <button onClick={() => onTab("check")} className={tabClass(tab === "check")}><CheckCircle size={10} className="inline mr-0.5" /> Check</button>
       </div>
       {tab === "contacts" && <ContactsTab directory={directory} {...list} />}
-      {tab === "groups" && <GroupsTab groups={directory.groups} {...list} />}
+      {tab === "groups" && <GroupsTab directory={directory} {...list} />}
       {tab === "check" && <CheckTab numberCheck={numberCheck} onSelect={onSelect} />}
     </>
   )
@@ -238,7 +238,7 @@ function PhoneTabs({ sender, recipient, onRecipient, onSelect, tab, onTab, direc
         <button onClick={() => onTab("groups")} className={tabClass(tab === "groups")}><UsersIcon size={10} className="inline mr-0.5" /> Groups</button>
         <button onClick={() => onTab("manual")} className={tabClass(tab === "manual")}><UserIcon size={10} className="inline mr-0.5" /> Manual</button>
       </div>
-      {tab === "groups" && <GroupsTab groups={directory.groups} activeAddress={recipient.address} unread={unread} onSelect={onSelect} />}
+      {tab === "groups" && <GroupsTab directory={directory} activeAddress={recipient.address} unread={unread} onSelect={onSelect} />}
       {tab === "manual" && <ManualTab recipient={recipient} onChange={onRecipient} />}
     </>
   )

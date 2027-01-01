@@ -1,60 +1,45 @@
-import { useCallback, useEffect, useState } from "react"
+import { useEffect, useState } from "react"
 import api from "../../lib/api"
 import type { ApiResponse, Contact, Group } from "../../lib/types"
 import type { Sender } from "./chat"
 
+/**
+ * Loads one list and loads it again when the address changes. An empty address gives an
+ * empty list. An answer for an earlier address is dropped, because it can arrive last.
+ */
+function useList<T>(address: string, read: (data: Record<string, T[] | undefined>) => T[] | undefined) {
+  const [answer, setAnswer] = useState<{ address: string; items: T[] }>({ address: "", items: [] })
+
+  useEffect(() => {
+    if (!address) return
+    let current = true
+    const store = (items: T[]) => { if (current) setAnswer({ address, items }) }
+    api.get<ApiResponse<Record<string, T[] | undefined>>>(address).then((res) => store(read(res.data.data ?? {}) ?? []), () => store([]))
+    return () => { current = false }
+  }, [address, read])
+
+  const loading = answer.address !== address
+  return { items: loading ? [] : answer.items, loading: loading && address !== "" }
+}
+
+const readContacts = (data: Record<string, Contact[] | undefined>) => data.contacts
+const readGroups = (data: Record<string, Group[] | undefined>) => data.groups
+
+function groupsAddress({ mode, instanceId, phone }: Sender) {
+  if (instanceId) return `/api/groups/${instanceId}`
+  return mode === "phone" && phone ? `/api/groups/by-number/${phone}` : ""
+}
+
 /** Loads the contacts and groups of the account that sends. */
-export function useDirectory({ mode, instanceId, phone }: Sender) {
-  const [contacts, setContacts] = useState<Contact[]>([])
-  const [groups, setGroups] = useState<Group[]>([])
+export function useDirectory(sender: Sender) {
   const [contactSearch, setContactSearch] = useState("")
-  const [contactsLoading, setContactsLoading] = useState(false)
+  const contacts = useList(sender.instanceId && `/api/contacts/${sender.instanceId}?limit=50&search=${encodeURIComponent(contactSearch)}`, readContacts)
+  const groups = useList(groupsAddress(sender), readGroups)
 
-  const fetchContacts = useCallback(async () => {
-    if (!instanceId) return
-    setContactsLoading(true)
-    try {
-      const res = await api.get<ApiResponse<{ contacts: Contact[]; total: number }>>(`/api/contacts/${instanceId}?limit=50&search=${encodeURIComponent(contactSearch)}`)
-      if (res.data.success && res.data.data) {
-        setContacts(res.data.data.contacts || [])
-      }
-    } catch { setContacts([]) } finally { setContactsLoading(false) }
-  }, [instanceId, contactSearch])
-
-  const fetchGroups = useCallback(async () => {
-    if (!instanceId) return
-    try {
-      const res = await api.get<ApiResponse<{ groups: Group[]; total: number }>>(`/api/groups/${instanceId}`)
-      if (res.data.success && res.data.data) {
-        setGroups(res.data.data.groups || [])
-      }
-    } catch { setGroups([]) }
-  }, [instanceId])
-
-  const fetchGroupsByPhone = useCallback(async () => {
-    if (!phone) return
-    try {
-      const res = await api.get<ApiResponse<{ groups: Group[]; total: number }>>(`/api/groups/by-number/${phone}`)
-      if (res.data.success && res.data.data) {
-        setGroups(res.data.data.groups || [])
-      }
-    } catch { setGroups([]) }
-  }, [phone])
-
-  useEffect(() => {
-    if (instanceId) {
-      fetchContacts()
-      fetchGroups()
-    }
-  }, [instanceId, fetchContacts, fetchGroups])
-
-  useEffect(() => {
-    if (mode === "phone" && phone) {
-      fetchGroupsByPhone()
-    }
-  }, [mode, phone, fetchGroupsByPhone])
-
-  return { contacts, groups, contactSearch, setContactSearch, contactsLoading, clearGroups: () => setGroups([]) }
+  return {
+    contacts: contacts.items, contactsLoading: contacts.loading, contactSearch, setContactSearch,
+    groups: groups.items, groupsLoading: groups.loading,
+  }
 }
 
 export type Directory = ReturnType<typeof useDirectory>

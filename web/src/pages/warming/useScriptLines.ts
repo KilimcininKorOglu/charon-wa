@@ -1,4 +1,4 @@
-import { useCallback, useState } from "react"
+import { useCallback, useRef, useState } from "react"
 import toast from "react-hot-toast"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
@@ -16,17 +16,30 @@ export function useScriptLines(scripts: WarmingScript[]) {
   const [editContent, setEditContent] = useState("")
   const [genCount, setGenCount] = useState(5)
 
+  const openScript = useRef<number | null>(null) // expandedScript, also readable after an await
+
   const fetchLines = useCallback(async (scriptId: number) => {
+    // A change or an answer of one script can arrive after the user opened another one.
+    if (openScript.current !== scriptId) return
     setLoading(true)
+    let found: WarmingScriptLine[] = []
+    let failure = ""
     try {
       const res = await api.get<ApiResponse<{ lines: WarmingScriptLine[]; total: number }>>(`/api/warming/scripts/${scriptId}/lines`)
-      if (res.data.success && res.data.data) setLines(res.data.data.lines || [])
-    } catch (err) { setLines([]); toast.error(apiFailure(err, "Failed to load the lines").message) } finally { setLoading(false) }
+      found = res.data.data?.lines || []
+    } catch (err) { failure = apiFailure(err, "Failed to load the lines").message }
+    if (openScript.current !== scriptId) return
+    setLines(found)
+    setLoading(false)
+    if (failure) toast.error(failure)
   }, [])
 
-  const toggleScript = (id: number) => {
-    if (expandedScript === id) { setExpandedScript(null) } else { setExpandedScript(id); fetchLines(id) }
+  const openLines = (id: number | null) => {
+    openScript.current = id
+    setExpandedScript(id)
+    if (id !== null) fetchLines(id)
   }
+  const toggleScript = (id: number) => openLines(expandedScript === id ? null : id)
 
   const addLine = async () => {
     // The order of the new line is known only after the lines arrived.
@@ -71,7 +84,7 @@ export function useScriptLines(scripts: WarmingScript[]) {
   }
 
   return {
-    expandedScript, toggleScript, closeLines: () => setExpandedScript(null),
+    expandedScript, toggleScript, closeLines: () => openLines(null),
     lines, loading,
     newLine, setNewLine, addLine, deleteLine, reorderLine,
     editingLine, startEdit, cancelEdit: () => setEditingLine(null), editContent, setEditContent, saveLine,

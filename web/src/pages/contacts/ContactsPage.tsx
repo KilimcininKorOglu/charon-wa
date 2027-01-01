@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from "react"
+import { useEffect, useState } from "react"
 import { Card } from "../../components/ui/Card"
 import { Button } from "../../components/ui/Button"
 import { Badge } from "../../components/ui/Badge"
@@ -133,18 +133,18 @@ function ContactDetail({ contact, mutualGroups, onClose }: { contact: Contact; m
   )
 }
 
+interface ContactPage { contacts: Contact[]; total: number }
+
 export function ContactsPage() {
   const [instances, setInstances] = useState<Instance[]>([])
   const [selectedInstance, setSelectedInstance] = useState("")
-  const [contacts, setContacts] = useState<Contact[]>([])
-  const [total, setTotal] = useState(0)
+  const [answer, setAnswer] = useState<ContactPage & { address: string }>({ address: "", contacts: [], total: 0 })
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState("")
-  const [loading, setLoading] = useState(false)
 
   // Detail panel
   const [selectedContact, setSelectedContact] = useState<Contact | null>(null)
-  const [mutualGroups, setMutualGroups] = useState<string[]>([])
+  const [mutualGroups, setMutualGroups] = useState<{ address: string; names: string[] }>({ address: "", names: [] })
 
   useEffect(() => {
     const fetch = async () => {
@@ -155,32 +155,26 @@ export function ContactsPage() {
     fetch()
   }, [])
 
-  const fetchContacts = useCallback(async () => {
-    if (!selectedInstance) return
-    setLoading(true)
-    try {
-      const res = await api.get<ApiResponse<{ contacts: Contact[]; total: number }>>(`/api/contacts/${selectedInstance}?page=${page}&limit=${limit}&search=${encodeURIComponent(search)}`)
-      if (res.data.success && res.data.data) {
-        setContacts(res.data.data.contacts || [])
-        setTotal(res.data.data.total || 0)
-      }
-    } catch { setContacts([]); setTotal(0) } finally { setLoading(false) }
-  }, [selectedInstance, page, search])
-
-  useEffect(() => { fetchContacts() }, [fetchContacts])
-
-  const handleSelectContact = async (contact: Contact) => {
-    setSelectedContact(contact)
-    setMutualGroups([])
-    if (contact.jid && selectedInstance) {
-      try {
-        const res = await api.get<ApiResponse<{ mutualGroups: string[]; total: number }>>(`/api/contacts/${selectedInstance}/${encodeURIComponent(contact.jid)}/mutual-groups`)
-        if (res.data.success && res.data.data) {
-          setMutualGroups(res.data.data.mutualGroups || [])
-        }
-      } catch { /* ignore */ }
+  // An answer for an earlier instance, page or search is dropped, because it can arrive last.
+  const address = selectedInstance && `/api/contacts/${selectedInstance}?page=${page}&limit=${limit}&search=${encodeURIComponent(search)}`
+  useEffect(() => {
+    if (!address) return
+    let current = true
+    const store = (found?: ContactPage) => {
+      if (current) setAnswer({ address, contacts: found?.contacts || [], total: found?.total || 0 })
     }
-  }
+    api.get<ApiResponse<ContactPage>>(address).then((res) => store(res.data.data), () => store())
+    return () => { current = false }
+  }, [address])
+
+  const mutualGroupsOf = selectedContact && `/api/contacts/${selectedInstance}/${encodeURIComponent(selectedContact.jid)}/mutual-groups`
+  useEffect(() => {
+    if (!mutualGroupsOf) return
+    let current = true
+    api.get<ApiResponse<{ mutualGroups: string[]; total: number }>>(mutualGroupsOf)
+      .then((res) => { if (current) setMutualGroups({ address: mutualGroupsOf, names: res.data.data?.mutualGroups || [] }) }, () => { /* no section is shown */ })
+    return () => { current = false }
+  }, [mutualGroupsOf])
 
   const handleExport = async (format: "xlsx" | "csv") => {
     if (!selectedInstance) return
@@ -237,12 +231,12 @@ export function ContactsPage() {
 
         <NumberCheck instanceId={selectedInstance} />
 
-        <ContactList instanceId={selectedInstance} loading={loading} contacts={contacts} total={total} page={page}
-          selected={selectedContact} onPage={setPage} onSelect={handleSelectContact} />
+        <ContactList instanceId={selectedInstance} loading={answer.address !== address} contacts={answer.contacts} total={answer.total} page={page}
+          selected={selectedContact} onPage={setPage} onSelect={setSelectedContact} />
       </div>
 
       {/* Right: Detail panel */}
-      {selectedContact && <ContactDetail contact={selectedContact} mutualGroups={mutualGroups} onClose={() => setSelectedContact(null)} />}
+      {selectedContact && <ContactDetail contact={selectedContact} mutualGroups={mutualGroups.address === mutualGroupsOf ? mutualGroups.names : []} onClose={() => setSelectedContact(null)} />}
     </div>
   )
 }

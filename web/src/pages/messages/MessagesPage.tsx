@@ -37,7 +37,6 @@ export function MessagesPage() {
     setSendMode(mode)
     setRecipient(noRecipient)
     clearChats()
-    directory.clearGroups()
     if (mode === "phone") {
       setSelectedInstance("")
       setLeftTab("groups")
