@@ -226,7 +226,9 @@ func newDownloadRequest(ctx context.Context, url string) (*http.Request, error) 
 	req.Header.Set("Accept", "application/pdf,image/*,video/*,audio/*,*/*")
 	req.Header.Set("Accept-Language", "en-US,en;q=0.9")
 	req.Header.Set("Connection", "keep-alive")
-	req.Header.Set("Referer", url)
+	// Only the origin: the client repeats the header to the host behind a redirect, and
+	// the rest of the URL can hold a password or a token.
+	req.Header.Set("Referer", req.URL.Scheme+"://"+req.URL.Host+"/")
 	// Do not set Accept-Encoding: the client decompresses an answer only when it
 	// asked for the compression itself.
 	return req, nil
