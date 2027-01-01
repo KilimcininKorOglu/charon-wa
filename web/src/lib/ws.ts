@@ -2,15 +2,18 @@ import type { WsEvent } from "./types"
 
 type WsHandler = (event: WsEvent) => void
 
-class WebSocketClient {
+/** A WebSocket that connects again after a lost connection, until disconnect() is called. */
+export class WebSocketClient {
   private ws: WebSocket | null = null
   private handlers: Map<string, WsHandler[]> = new Map()
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null
   private url: string
+  private onConnected?: (connected: boolean) => void
 
-  constructor(path: string) {
+  constructor(path: string, onConnected?: (connected: boolean) => void) {
     const proto = window.location.protocol === "https:" ? "wss:" : "ws:"
     this.url = `${proto}//${window.location.host}${path}`
+    this.onConnected = onConnected
   }
 
   connect() {
@@ -22,6 +25,7 @@ class WebSocketClient {
 
     socket.onopen = () => {
       this.reconnectAttempts = 0
+      if (this.ws === socket) this.onConnected?.(true)
     }
 
     socket.onmessage = (event) => {
@@ -40,7 +44,9 @@ class WebSocketClient {
 
     socket.onclose = () => {
       // disconnect() drops the socket first, so only a lost connection matches.
-      if (this.ws === socket) this.scheduleReconnect()
+      if (this.ws !== socket) return
+      this.onConnected?.(false)
+      this.scheduleReconnect()
     }
 
     socket.onerror = () => {
