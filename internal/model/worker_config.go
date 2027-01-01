@@ -170,7 +170,7 @@ func CreateWorkerConfig(ctx context.Context, config *WorkerConfig, maxConfigs in
 		INSERT INTO outbox_worker_config 
 		(user_id, worker_name, circle, application, message_type, interval_seconds, interval_max_seconds, enabled, allow_media, webhook_url, webhook_secret)
 		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NULLIF($10, ''), NULLIF($11, ''))
-		RETURNING id
+		RETURNING id, created_at, updated_at
 	`
 
 	err = tx.QueryRowContext(
@@ -187,14 +187,17 @@ func CreateWorkerConfig(ctx context.Context, config *WorkerConfig, maxConfigs in
 		config.AllowMedia,
 		config.WebhookURL,
 		config.WebhookSecret,
-	).Scan(&config.ID)
+	).Scan(&config.ID, &config.CreatedAt, &config.UpdatedAt)
 	if err != nil {
 		return asNameConflict(err)
 	}
 	return tx.Commit()
 }
 
-// UpdateWorkerConfig updates an existing worker configuration
+// ErrWorkerConfigNotFound is returned when the config was deleted in the meantime.
+var ErrWorkerConfigNotFound = errors.New("worker config not found")
+
+// UpdateWorkerConfig updates an existing worker configuration and its UpdatedAt
 func UpdateWorkerConfig(ctx context.Context, config *WorkerConfig) error {
 	query := `
 		UPDATE outbox_worker_config
@@ -202,9 +205,10 @@ func UpdateWorkerConfig(ctx context.Context, config *WorkerConfig) error {
 		    interval_seconds = $5, interval_max_seconds = $6, enabled = $7, allow_media = $8,
 		    webhook_url = NULLIF($9, ''), webhook_secret = NULLIF($10, ''), updated_at = NOW()
 		WHERE id = $11
+		RETURNING updated_at
 	`
 
-	_, err := database.AppDB.ExecContext(
+	err := database.AppDB.QueryRowContext(
 		ctx,
 		query,
 		config.WorkerName,
@@ -218,8 +222,10 @@ func UpdateWorkerConfig(ctx context.Context, config *WorkerConfig) error {
 		config.WebhookURL,
 		config.WebhookSecret,
 		config.ID,
-	)
-
+	).Scan(&config.UpdatedAt)
+	if errors.Is(err, sql.ErrNoRows) {
+		return ErrWorkerConfigNotFound
+	}
 	return asNameConflict(err)
 }
 

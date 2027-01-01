@@ -228,6 +228,8 @@ func workerConfigError(c echo.Context, err error, message string) error {
 	switch {
 	case errors.Is(err, model.ErrWorkerConfigLimitReached):
 		return ErrorResponse(c, http.StatusTooManyRequests, fmt.Sprintf("You can have at most %d worker configs", maxWorkerConfigs), "WORKER_CONFIG_LIMIT", "")
+	case errors.Is(err, model.ErrWorkerConfigNotFound):
+		return ErrorResponse(c, http.StatusNotFound, "Worker config not found", "NOT_FOUND", "")
 	case errors.Is(err, model.ErrWorkerNameTaken):
 		return ErrorResponse(c, http.StatusConflict, "Another worker config has this name", "WORKER_NAME_TAKEN", "")
 	default:
