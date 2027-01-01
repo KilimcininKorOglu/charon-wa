@@ -45,6 +45,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- The worker container is healthy while the worker runs, and the health check follows `PORT`. Before, the worker was always `unhealthy`
 - One user with many fast workers no longer delays the messages of the others. The worker sends at most 10 messages per second for each user
 - `.env.example` allows the addresses at which the web UI opens. Before, a new installation showed no QR code and no live status
 - The Instances page removes an expired QR code and loads the list again after a lost connection. Before, the QR button stayed blocked

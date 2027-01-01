@@ -20,6 +20,9 @@ services:
     restart: unless-stopped
     # The API waits up to 30 seconds for running requests before it ends.
     stop_grace_period: 40s
+    environment:
+      # The health check and the worker use this port of the container.
+      PORT: "2121"
     expose:
       - "2121"
     volumes:

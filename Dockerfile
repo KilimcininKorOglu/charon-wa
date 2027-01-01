@@ -74,7 +74,9 @@ USER charon
 
 EXPOSE 2121
 
+# The worker runs from the same image and opens no port, so its process is the check.
+# The image has no pgrep.
 HEALTHCHECK --interval=10s --timeout=3s --retries=3 \
-    CMD curl -sf http://localhost:2121/health || exit 1
+    CMD grep -qsx worker /proc/[0-9]*/comm || curl -sf "http://127.0.0.1:${PORT:-2121}/health" || exit 1
 
 CMD ["./charon"]
