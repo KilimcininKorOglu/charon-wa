@@ -5,7 +5,7 @@ import { Badge } from "../../components/ui/Badge"
 import { Input } from "../../components/ui/Input"
 import type { CreateWarmingRoomRequest, Instance, WarmingRoom, WarmingScript } from "../../lib/types"
 import { RoomWizard } from "./RoomWizard"
-import { CheckField, FieldLabel, ListNotice, ScriptSelect, SidePanel } from "./shared"
+import { CheckField, FieldLabel, ListNotice, ScriptSelect, SidePanel, TemperatureField } from "./shared"
 import type { Rooms } from "./useRooms"
 
 const statusVariant = (s: string) => {
@@ -71,7 +71,7 @@ function EditAiFields({ form, onChange }: EditFieldsProps) {
           className="w-full bg-bg-input border border-border text-cyber-green px-2 py-1.5 text-xs font-mono focus:outline-none focus:border-cyber-green/50 h-16 resize-y" />
       </div>
       <div className="grid grid-cols-2 gap-2">
-        <Input label="Temp" type="number" value={form.aiTemperature ?? 0.7} onChange={(e) => onChange({ aiTemperature: parseFloat(e.target.value) || 0.7 })} />
+        <TemperatureField label="Temp" value={form.aiTemperature ?? 0.7} onChange={(aiTemperature) => onChange({ aiTemperature })} />
         <Input label="Tokens" type="number" value={form.aiMaxTokens ?? 150} onChange={(e) => onChange({ aiMaxTokens: parseInt(e.target.value) || 150 })} />
       </div>
       <CheckField checked={form.fallbackToScript ?? true} onChange={(checked) => onChange({ fallbackToScript: checked })}>
@@ -122,7 +122,7 @@ export function RoomsTab({ rooms, instances, scripts, onShowLogs }: RoomListProp
         {rooms.showWizard && <RoomWizard rooms={rooms} instances={instances} scripts={scripts} />}
         <RoomList rooms={rooms} onShowLogs={onShowLogs} />
       </div>
-      {rooms.selectedRoom && <RoomEditor rooms={rooms} scripts={scripts} />}
+      {rooms.selectedRoom && <RoomEditor key={rooms.selectedRoom.id} rooms={rooms} scripts={scripts} />}
     </div>
   )
 }

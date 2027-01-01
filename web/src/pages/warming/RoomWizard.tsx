@@ -7,7 +7,7 @@ import { PhoneInput } from "../../components/ui/PhoneInput"
 import { formatPhoneDisplay } from "../../lib/phone"
 import type { CreateWarmingRoomRequest, Instance, WarmingScript } from "../../lib/types"
 import { selectClass } from "./forms"
-import { CheckField, FieldLabel, ScriptSelect } from "./shared"
+import { CheckField, FieldLabel, ScriptSelect, TemperatureField } from "./shared"
 import type { Rooms } from "./useRooms"
 
 interface FieldsProps {
@@ -65,7 +65,7 @@ function AiFields({ form, onChange }: FieldsProps) {
           className="w-full bg-bg-input border border-border text-cyber-green px-3 py-2 text-xs font-mono focus:outline-none focus:border-cyber-green/50 h-20 resize-y" placeholder="You are a friendly assistant..." />
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <Input label="Temperature" type="number" value={form.aiTemperature || 0.7} onChange={(e) => onChange({ aiTemperature: parseFloat(e.target.value) || 0.7 })} />
+        <TemperatureField label="Temperature" value={form.aiTemperature ?? 0.7} onChange={(aiTemperature) => onChange({ aiTemperature })} />
         <Input label="Max Tokens" type="number" value={form.aiMaxTokens || 150} onChange={(e) => onChange({ aiMaxTokens: parseInt(e.target.value) || 150 })} />
       </div>
       <CheckField checked={form.fallbackToScript || false} onChange={(checked) => onChange({ fallbackToScript: checked })}>

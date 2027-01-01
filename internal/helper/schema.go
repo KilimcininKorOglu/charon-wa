@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"log"
 
+	"charon/config"
 	"charon/database"
 )
 
@@ -429,6 +430,19 @@ func InitCustomSchema() {
 		COMMENT ON TABLE system_settings IS 'Global system settings and configurations';
 	`
 	tryExec(db, systemSettingsSchema, "Could not create system_settings table", "System settings table created successfully")
+
+	// Once: until now a stored 0 meant "use the default", because a room that was
+	// created without a temperature got 0. Now 0 means 0.
+	if _, err := db.Exec(`
+		WITH claimed AS (
+			INSERT INTO system_settings (key, value) VALUES ('ai_temperature_zero_v1', 'true')
+			ON CONFLICT (key) DO NOTHING RETURNING id
+		)
+		UPDATE warming_rooms SET ai_temperature = $1
+		WHERE ai_temperature = 0 AND EXISTS (SELECT 1 FROM claimed)
+	`, config.AIDefaultTemperature); err != nil {
+		log.Printf("⚠️ Warning: Could not set the temperature of old warming rooms: %v", err)
+	}
 
 	log.Println("✅ User management schema created successfully")
 

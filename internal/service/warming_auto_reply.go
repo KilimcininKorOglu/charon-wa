@@ -268,18 +268,13 @@ func getAIReply(room *warmingModel.WarmingRoom) (string, error) {
 		systemPrompt = "You are a helpful customer service assistant. Be friendly, concise, and professional."
 	}
 
-	temperature := room.AITemperature
-	if temperature == 0 {
-		temperature = config.AIDefaultTemperature
-	}
-
 	maxTokens := room.AIMaxTokens
 	if maxTokens == 0 {
 		maxTokens = config.AIDefaultMaxTokens
 	}
 
 	// Generate AI reply
-	reply, err := ai.GenerateReply(room.AIModel, systemPrompt, history, temperature, maxTokens)
+	reply, err := ai.GenerateReply(room.AIModel, systemPrompt, history, room.AITemperature, maxTokens)
 	if err != nil {
 		return "", fmt.Errorf("AI generation failed: %w", err)
 	}

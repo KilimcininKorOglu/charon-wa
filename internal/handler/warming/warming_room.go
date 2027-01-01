@@ -5,6 +5,7 @@ import (
 	"net/http"
 	"strings"
 
+	"charon/config"
 	"charon/internal/handler"
 	warmingModel "charon/internal/model/warming"
 	"charon/internal/service"
@@ -15,7 +16,8 @@ import (
 
 // CreateWarmingRoom handles POST /warming/rooms
 func CreateWarmingRoom(c echo.Context) error {
-	var req warmingModel.CreateWarmingRoomRequest
+	// 0 is a valid temperature, so only a missing one gets the default.
+	req := warmingModel.CreateWarmingRoomRequest{AITemperature: config.AIDefaultTemperature}
 	if err := c.Bind(&req); err != nil {
 		return handler.ErrorResponse(c, http.StatusBadRequest, "Invalid request body", "BAD_REQUEST", err.Error())
 	}

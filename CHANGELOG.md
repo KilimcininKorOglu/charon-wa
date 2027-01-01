@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- An AI temperature of 0 in a warming room was replaced by the default. 0 now holds, and only a missing value means `AI_DEFAULT_TEMPERATURE`. Rooms that already store 0 get the default once at the update, so their answers do not change. The field of the web UI also keeps a decimal as you type it
 - The outbox worker sent a message a second time when the database did not answer while it stored the result. It now repeats the write until the database answers and sends nothing else meanwhile
 - Each message in an auto-reply room held back all other incoming messages of the account for some seconds, because the read receipt waits before it is sent
 - A line break in the name of a warming room, a worker config or a WhatsApp contact could write a false line into the server log

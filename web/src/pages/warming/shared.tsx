@@ -1,6 +1,7 @@
-import type { ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import { X } from "lucide-react"
 import { Card } from "../../components/ui/Card"
+import { Input } from "../../components/ui/Input"
 import { LoadError } from "../../components/ui/LoadError"
 import type { WarmingScript } from "../../lib/types"
 import { selectClass } from "./forms"
@@ -63,6 +64,20 @@ export function CheckField({ checked, onChange, children }: { checked: boolean; 
       <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="accent-cyber-green" />
       {children}
     </label>
+  )
+}
+
+/** Keeps the typed text, so that an unfinished number such as "0." is not replaced. Mount it again for another room. */
+export function TemperatureField({ label, value, onChange }: { label: string; value: number; onChange: (temperature: number) => void }) {
+  const [text, setText] = useState(String(value))
+  const change = (typed: string) => {
+    setText(typed)
+    const temperature = parseFloat(typed)
+    if (!Number.isNaN(temperature)) onChange(temperature)
+  }
+  return (
+    <Input label={label} type="number" min={0} max={2} step={0.1} value={text}
+      onChange={(e) => change(e.target.value)} onBlur={() => setText(String(value))} />
   )
 }
 

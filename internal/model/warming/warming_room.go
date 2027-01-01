@@ -77,7 +77,7 @@ type WarmingRoomResponse struct {
 	AIProvider       string     `json:"aiProvider,omitempty"`
 	AIModel          string     `json:"aiModel,omitempty"`
 	AISystemPrompt   string     `json:"aiSystemPrompt,omitempty"`
-	AITemperature    float64    `json:"aiTemperature,omitempty"`
+	AITemperature    float64    `json:"aiTemperature"`
 	AIMaxTokens      int        `json:"aiMaxTokens,omitempty"`
 	FallbackToScript bool       `json:"fallbackToScript"`
 	CreatedBy        *int64     `json:"createdBy,omitempty"`
