@@ -180,7 +180,7 @@ export function ContactsPage() {
     if (!selectedInstance) return
     setLoading(true)
     try {
-      const res = await api.get<ApiResponse<{ contacts: Contact[]; total: number }>>(`/api/contacts/${selectedInstance}?page=${page}&limit=${limit}&search=${search}`)
+      const res = await api.get<ApiResponse<{ contacts: Contact[]; total: number }>>(`/api/contacts/${selectedInstance}?page=${page}&limit=${limit}&search=${encodeURIComponent(search)}`)
       if (res.data.success && res.data.data) {
         setContacts(res.data.data.contacts || [])
         setTotal(res.data.data.total || 0)

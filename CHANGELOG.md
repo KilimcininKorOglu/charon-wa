@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- The contact search of the Contacts and Messages pages lost the part of the text after `&` or `#` and changed `+` and `%`
 - An auto-reply room skipped a line of its script when that line could not be sent. The next message now gets the same line
 - An AI temperature of 0 in a warming room was replaced by the default. 0 now holds, and only a missing value means `AI_DEFAULT_TEMPERATURE`. Rooms that already store 0 get the default once at the update, so their answers do not change. The field of the web UI also keeps a decimal as you type it
 - The outbox worker sent a message a second time when the database did not answer while it stored the result. It now repeats the write until the database answers and sends nothing else meanwhile

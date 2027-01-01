@@ -14,7 +14,7 @@ export function useDirectory({ mode, instanceId, phone }: Sender) {
     if (!instanceId) return
     setContactsLoading(true)
     try {
-      const res = await api.get<ApiResponse<{ contacts: Contact[]; total: number }>>(`/api/contacts/${instanceId}?limit=50&search=${contactSearch}`)
+      const res = await api.get<ApiResponse<{ contacts: Contact[]; total: number }>>(`/api/contacts/${instanceId}?limit=50&search=${encodeURIComponent(contactSearch)}`)
       if (res.data.success && res.data.data) {
         setContacts(res.data.data.contacts || [])
       }
