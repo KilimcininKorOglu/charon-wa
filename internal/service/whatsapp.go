@@ -124,6 +124,13 @@ func markSessionConnected(instanceID string) *model.Session {
 	return session
 }
 
+// stillConnected reports whether the session is in use and has its connection.
+func stillConnected(instanceID string, session *model.Session) bool {
+	sessionsLock.RLock()
+	defer sessionsLock.RUnlock()
+	return sessions[instanceID] == session && session.IsConnected
+}
+
 // publishInstanceStatus broadcasts an instance status change to WS clients.
 func publishInstanceStatus(instanceID, phoneNumber, status string, isConnected bool, connectedAt, disconnectedAt *time.Time) {
 	if Realtime == nil {
@@ -213,7 +220,9 @@ func handleConnectedEvent(instanceID string) {
 		fmt.Println("✓ Presence sent (Available) for instance:", instanceID)
 	}
 
-	if session.Client.Store.ID == nil {
+	// The connection can be lost again during the delay. The handler of that event
+	// already stored the account as disconnected.
+	if session.Client.Store.ID == nil || !stillConnected(instanceID, session) {
 		return
 	}
 
