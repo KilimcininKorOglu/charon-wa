@@ -119,10 +119,10 @@ func GetContactDetail(c echo.Context) error {
 		return errResp
 	}
 
-	// Get contact from store
+	// An unknown contact is no error. It comes back empty.
 	contact, err := session.Client.Store.Contacts.GetContact(context.Background(), jid)
 	if err != nil {
-		return ErrorResponse(c, 404, "Contact not found", "CONTACT_NOT_FOUND", err.Error())
+		return ErrorResponse(c, 500, "Failed to get the contact", "CONTACT_READ_FAILED", err.Error())
 	}
 
 	contactDetail := map[string]any{

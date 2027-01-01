@@ -3,12 +3,16 @@ package model
 import (
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
 	"charon/database"
 )
+
+// ErrOutboxMessageNotFound is returned when the client has no message with the ID.
+var ErrOutboxMessageNotFound = errors.New("message not found")
 
 type OutboxMessage struct {
 	ID              int64      `json:"id_outbox"`
@@ -144,7 +148,7 @@ func GetOutboxMessage(ctx context.Context, id int64, clientID int) (*OutboxMessa
 	)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return nil, fmt.Errorf("message not found")
+			return nil, ErrOutboxMessageNotFound
 		}
 		return nil, err
 	}

@@ -75,6 +75,9 @@ func CreateAPIKey(ctx context.Context, userID int, name string, application stri
 // not active.
 var ErrInvalidAPIKey = errors.New("invalid or disabled api key")
 
+// ErrAPIKeyNotFound is returned when the user has no key with the ID.
+var ErrAPIKeyNotFound = errors.New("api key not found")
+
 // ValidateAPIKey checks a raw key against stored hashes and returns the key with
 // user info. Every error except ErrInvalidAPIKey means that the check failed.
 func ValidateAPIKey(ctx context.Context, rawKey string) (*APIKey, error) {
@@ -148,9 +151,12 @@ func DeleteAPIKey(ctx context.Context, keyID int, userID int) error {
 	if err != nil {
 		return err
 	}
-	rows, _ := res.RowsAffected()
+	rows, err := res.RowsAffected()
+	if err != nil {
+		return err
+	}
 	if rows == 0 {
-		return fmt.Errorf("api key not found")
+		return ErrAPIKeyNotFound
 	}
 	return nil
 }

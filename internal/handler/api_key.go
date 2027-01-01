@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 	"strconv"
 
@@ -80,8 +81,12 @@ func DeleteAPIKey(c echo.Context) error {
 		return ErrorResponse(c, http.StatusBadRequest, "Invalid key ID", "BAD_REQUEST", "")
 	}
 
-	if err := model.DeleteAPIKey(c.Request().Context(), id, int(claims.UserID)); err != nil {
+	err = model.DeleteAPIKey(c.Request().Context(), id, int(claims.UserID))
+	if errors.Is(err, model.ErrAPIKeyNotFound) {
 		return ErrorResponse(c, http.StatusNotFound, "API key not found", "NOT_FOUND", "")
+	}
+	if err != nil {
+		return ErrorResponse(c, http.StatusInternalServerError, "Failed to delete the API key", "INTERNAL_ERROR", err.Error())
 	}
 	service.CloseSockets(func(client *ws.Client) bool { return client.APIKeyID == id })
 	writeAudit(c, auditEvent{"api_key.delete", "api_key", strconv.Itoa(id), nil})

@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"fmt"
 	"net/http"
 	"strconv"
@@ -164,8 +165,11 @@ func GetOutboxStatus(c echo.Context) error {
 	}
 
 	msg, err := model.GetOutboxMessage(c.Request().Context(), id, clientID)
-	if err != nil {
+	if errors.Is(err, model.ErrOutboxMessageNotFound) {
 		return ErrorResponse(c, http.StatusNotFound, "Message not found", "NOT_FOUND", "")
+	}
+	if err != nil {
+		return ErrorResponse(c, http.StatusInternalServerError, "Failed to get the message", "INTERNAL_ERROR", err.Error())
 	}
 
 	return SuccessResponse(c, http.StatusOK, "Message status retrieved", msg)
