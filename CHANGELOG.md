@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- A restart or a new script of a warming room was lost when the room was sending a message at that moment
 - A WebSocket that opened at the moment of a logout, a revoked API key or a revoked instance access stayed open and kept receiving messages. It is now closed
 - A login with the old password that ran during a password change kept its session after the change. It is now refused, and so is a login during a deactivation
 - The `db-init` service of `docker-compose.yml` failed when `DB_INIT_URL` held a `&` or another character of the shell

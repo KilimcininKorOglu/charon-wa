@@ -214,10 +214,11 @@ func processAutoReply(room *warmingModel.WarmingRoom, instanceID, sender string,
 		return
 	}
 
-	if room = roomStillAnswers(room.ID, instanceID, sender); room == nil {
+	current := roomStillAnswers(room.ID, instanceID, sender)
+	if current == nil {
 		return
 	}
-	if err := sendReply(instanceID, address, reply, room); err != nil {
+	if err := sendReply(instanceID, address, reply, current); err != nil {
 		log.Printf("[HUMAN_VS_BOT] Error sending reply: %v", err)
 		return
 	}
@@ -225,7 +226,7 @@ func processAutoReply(room *warmingModel.WarmingRoom, instanceID, sender string,
 	if reply.lineID == 0 {
 		return
 	}
-	if err := warmingModel.UpdateRoomProgress(room.ID, reply.sequence, time.Now().Add(time.Minute)); err != nil {
+	if err := warmingModel.UpdateRoomProgress(room, reply.sequence, time.Now().Add(time.Minute)); err != nil {
 		log.Printf("[HUMAN_VS_BOT] Error updating room progress: %v", err)
 	}
 }

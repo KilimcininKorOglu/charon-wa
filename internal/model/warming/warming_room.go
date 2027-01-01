@@ -726,15 +726,17 @@ func GetActiveRoomsForWorker(limit int) ([]WarmingRoom, error) {
 	return rooms, rows.Err()
 }
 
-// UpdateRoomProgress updates room current sequence and next run time
-func UpdateRoomProgress(roomID uuid.UUID, sequence int, nextRunAt time.Time) error {
+// UpdateRoomProgress updates room current sequence and next run time. room is the copy
+// that chose the line. When the room was restarted or got another script during the
+// send, its stored position stays.
+func UpdateRoomProgress(room *WarmingRoom, sequence int, nextRunAt time.Time) error {
 	query := `
 		UPDATE warming_rooms
 		SET current_sequence = $1, next_run_at = $2, last_run_at = NOW(), updated_at = NOW()
-		WHERE id = $3
+		WHERE id = $3 AND current_sequence = $4 AND script_id = $5
 	`
 
-	_, err := database.AppDB.Exec(query, sequence, nextRunAt, roomID)
+	_, err := database.AppDB.Exec(query, sequence, nextRunAt, room.ID, room.CurrentSequence, room.ScriptID)
 	return err
 }
 

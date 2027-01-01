@@ -166,7 +166,7 @@ func advanceRoom(room warmingModel.WarmingRoom, line warmingModel.WarmingScriptL
 	if success {
 		sequence = line.SequenceOrder
 	}
-	if err := warmingModel.UpdateRoomProgress(room.ID, sequence, nextRunAt); err != nil {
+	if err := warmingModel.UpdateRoomProgress(&room, sequence, nextRunAt); err != nil {
 		return fmt.Errorf("failed to update room: %w", err)
 	}
 
