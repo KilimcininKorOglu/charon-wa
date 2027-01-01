@@ -224,6 +224,9 @@ func ChangePassword(c echo.Context) error {
 	if req.OldPassword == "" || req.NewPassword == "" {
 		return ErrorResponse(c, http.StatusBadRequest, "Old password and new password are required", "MISSING_FIELDS", "")
 	}
+	if err := helper.ValidateNewPassword(req.NewPassword); err != nil {
+		return ErrorResponse(c, http.StatusBadRequest, err.Error(), "INVALID_PASSWORD", "")
+	}
 
 	user, err := model.GetUserByID(userClaims.UserID)
 	if err != nil {

@@ -117,8 +117,8 @@ export function ProfilePage() {
       } else {
         toast.error(res.data.message)
       }
-    } catch {
-      toast.error("Failed to change password")
+    } catch (err) {
+      toast.error(apiFailure(err, "Failed to change password").message)
     } finally {
       setChangingPassword(false)
     }

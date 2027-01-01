@@ -22,6 +22,9 @@ func validateNewUser(req model.CreateUserRequest) error {
 	if req.Username == "" || req.Email == "" || req.Password == "" {
 		return errors.New("username, email, and password are required")
 	}
+	if err := helper.ValidateNewPassword(req.Password); err != nil {
+		return err
+	}
 
 	if existingUser, _ := model.GetUserByUsername(req.Username); existingUser != nil {
 		return errors.New("username already exists")
