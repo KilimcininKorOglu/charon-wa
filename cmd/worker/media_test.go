@@ -46,10 +46,16 @@ func deliverFile(t *testing.T, config WorkerConfig, client *CharonClient) (int, 
 	if _, err := ConfigDB.Exec(`
 		INSERT INTO users VALUES (7, 'user', true);
 		INSERT INTO instances VALUES ('of-7', 'sales');
-		INSERT INTO user_instances VALUES (7, 'of-7');
-		INSERT INTO outbox (destination, messages, application, client_id, file)
-		VALUES ('+919000000000', 'invoice text', 'crm', 7, 'https://example.com/invoice.pdf')`); err != nil {
+		INSERT INTO user_instances VALUES (7, 'of-7');`); err != nil {
 		t.Fatalf("seed: %v", err)
+	}
+	destination := "+919000000000"
+	if config.MessageType == "group" {
+		destination = "120363000000000000@g.us"
+	}
+	if _, err := OutboxDB.Exec(`INSERT INTO outbox (destination, messages, application, client_id, file)
+		VALUES ($1, 'invoice text', 'crm', 7, 'https://example.com/invoice.pdf')`, destination); err != nil {
+		t.Fatalf("seed message: %v", err)
 	}
 	config.UserID, config.Circle, config.Application = 7, "sales", "*"
 	NewWorkerInstance(config, client).runCycle()

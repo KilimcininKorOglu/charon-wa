@@ -322,7 +322,7 @@ func (w *WorkerInstance) runCycle() {
 		return
 	}
 
-	msg, err := ClaimPendingOutbox(w.ctx, w.applicationFilter(), w.config.UserID)
+	msg, err := ClaimPendingOutbox(w.ctx, w.applicationFilter(), w.config.UserID, w.config.MessageType == "group")
 	if err != nil {
 		if err != sql.ErrNoRows {
 			w.logf("Error claiming outbox: %v", err)

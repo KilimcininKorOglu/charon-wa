@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- A worker for persons and a worker for groups of the same application no longer take and fail each other's messages. A message waits in the queue until a configuration of its type runs
 - A wrong current password in a password change now counts toward the lock of the account. Before, a person with a stolen session could try passwords without a limit
 - The time of a failed login no longer shows whether the username exists or the account is locked or disabled
 - The web UI showed the login page although the server had refused the logout, so a reload signed the user in again. It now says that the user is still signed in, and failed logins no longer use up the limit of the logout

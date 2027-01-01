@@ -636,7 +636,7 @@ Each configuration runs as one worker. The worker process reads the configuratio
 
 How a worker sends:
 
-1. It takes the oldest pending message that its owner queued for one of its applications.
+1. It takes the oldest pending message that its owner queued for one of its applications. A `direct` configuration takes only messages for a person, and a `group` configuration only messages for a group. A message waits in the queue until a matching configuration runs.
 2. It selects the next connected account of the circle that has `used` turned on and that is assigned to the owner. This holds for an admin too: an account that an admin creates is assigned to them, and the Users page assigns other accounts.
 3. It sends the message through the API and stores the result.
 4. When the API does not answer or no account is connected, the message returns to the queue and waits without a time limit.

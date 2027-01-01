@@ -109,13 +109,24 @@ func FetchOwnerInstanceIDs(ctx context.Context, userID int) (map[string]bool, er
 	return owned, rows.Err()
 }
 
+// groupDestination matches the ID of a group, with or without its suffix. An ID
+// has more digits than a phone number can have (15), or, in an old group, the
+// number of its creator and a time in seconds.
+const groupDestination = `(destination LIKE '%@g.us' OR destination ~ '^([0-9]{16,}|[0-9]{8,15}-[0-9]{10})$')`
+
 // ClaimPendingOutbox atomically claims one pending message scoped to the worker's owner.
+// A worker for groups claims only messages for a group, and a worker for persons
+// only the others.
 // clientID=0 means "admin worker" and matches any client_id (including legacy NULL rows);
 // any other value enforces tenant isolation via client_id = $N.
-func ClaimPendingOutbox(ctx context.Context, applications []string, clientID int) (*OutboxMessage, error) {
+func ClaimPendingOutbox(ctx context.Context, applications []string, clientID int, group bool) (*OutboxMessage, error) {
 	var args []any
 	appFilter := ""
 	tenantFilter := ""
+	typeFilter := " AND NOT " + groupDestination
+	if group {
+		typeFilter = " AND " + groupDestination
+	}
 
 	if clientID > 0 {
 		args = append(args, clientID)
@@ -139,16 +150,16 @@ func ClaimPendingOutbox(ctx context.Context, applications []string, clientID int
 		WHERE id_outbox = (
 			SELECT id_outbox
 			FROM outbox
-			WHERE status = 0%s%s
+			WHERE status = 0%s%s%s
 			ORDER BY insertDateTime ASC
 			LIMIT 1
 			FOR UPDATE SKIP LOCKED
 		)
 		RETURNING id_outbox, destination, messages, status, COALESCE(application, ''), table_id, file, insertDateTime
-	`, tenantFilter, appFilter)
+	`, tenantFilter, appFilter, typeFilter)
 
-	// The two interpolated fragments hold only $N placeholders this function
-	// generates. Every caller-supplied value travels in args, never in the SQL text.
+	// The interpolated fragments hold only constant SQL and $N placeholders this
+	// function generates. Every caller-supplied value travels in args, never in the SQL text.
 	// #nosec G701
 	row := OutboxDB.QueryRowContext(ctx, query, args...)
 	var msg OutboxMessage
