@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"charon/database"
+	"charon/internal/webhooks"
 )
 
 // captureLog returns what is logged until the test ends.
@@ -41,7 +42,7 @@ func TestRefusedWebhookIsLogged(t *testing.T) {
 	for status, refused := range map[int]bool{401: true, 404: true, 304: true, 200: false, 204: false} {
 		url := serveWebhook(t, status)
 		logged := captureLog(t)
-		deliverWebhook(url, []byte("{}"), "", "", "inst-1")
+		deliverWebhook(&WebhookConfig{URL: url}, webhooks.Delivery{Source: "inst-1", Body: []byte("{}")})
 
 		line := logged.String()
 		if !refused && line != "" {

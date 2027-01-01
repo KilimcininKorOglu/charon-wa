@@ -534,6 +534,20 @@ func InitCustomSchema() {
 		);
 	`, "Could not create login_failures table", "User management schema created successfully")
 
+	// Webhook deliveries without a result. Package webhooks reads and deletes them.
+	tryExec(db, `
+		CREATE TABLE IF NOT EXISTS webhook_deliveries (
+			id BIGSERIAL PRIMARY KEY,
+			kind VARCHAR(20) NOT NULL,
+			source VARCHAR(255) NOT NULL,
+			body TEXT NOT NULL,
+			attempts INTEGER NOT NULL DEFAULT 0,
+			held_until TIMESTAMP WITH TIME ZONE NOT NULL,
+			created_at TIMESTAMP WITH TIME ZONE NOT NULL DEFAULT NOW()
+		);
+		CREATE INDEX IF NOT EXISTS idx_webhook_deliveries_due ON webhook_deliveries(kind, held_until);
+	`, "Could not create webhook_deliveries table", "Webhook deliveries table ensured")
+
 	// Per-user phone region preference. It only preselects the country in the
 	// web phone field; the parser uses the deployment-wide value.
 	tryExec(db, `

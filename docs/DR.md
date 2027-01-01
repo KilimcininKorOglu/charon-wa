@@ -201,6 +201,11 @@ When you cannot find out whether a message was sent, set it to 2. A missing
 message can be queued again, but a message that arrived twice cannot be taken
 back.
 
+`webhook_deliveries` in `APP_DATABASE_URL` holds the webhook messages that were
+not delivered yet when the dump was made. Charon sends them after the start. Each
+has an ID that the receiver can check, so sending one again does no harm. To
+drop them, run `DELETE FROM webhook_deliveries;` before you start the API.
+
 ## Rolling Back the Phone Number Backfill
 
 The one-time phone normalisation (`phone_backfill_v1`) records the old and new

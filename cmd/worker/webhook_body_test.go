@@ -42,7 +42,7 @@ func TestWebhookErrorPageIsNotReadWhole(t *testing.T) {
 	worker := NewWorkerInstance(WorkerConfig{
 		WebhookURL: sql.NullString{String: "https://example.com/hook", Valid: true},
 	}, nil)
-	worker.sendWebhook(&OutboxMessage{ID: 1}, 2, "failed", "", "reason")
+	worker.postCallback(callbacks(), 0, []byte("{}"))
 
 	if body.read == 0 || body.read > 64<<10 {
 		t.Errorf("read %d bytes of the answer, want some and at most 64 KiB", body.read)

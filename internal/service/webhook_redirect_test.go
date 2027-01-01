@@ -7,6 +7,8 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+
+	"charon/internal/webhooks"
 )
 
 // A receiver behind a redirect must get the whole message or count as not reached. A
@@ -32,7 +34,7 @@ func TestRedirectNeverLosesAWebhookSilently(t *testing.T) {
 		client.Transport = nil
 		webhookHTTPClient = &client
 		logged := captureLog(t)
-		deliverWebhook(server.URL+"/old", []byte("message"), "", "", "inst-1")
+		deliverWebhook(&WebhookConfig{URL: server.URL + "/old"}, webhooks.Delivery{Source: "inst-1", Body: []byte("message")})
 		webhookHTTPClient = previous
 
 		want := ""

@@ -790,11 +790,15 @@ def is_valid(headers, body: bytes, secret: str) -> bool:
     return hmac.compare_digest(expected, headers["X-Charon-Signature"])
 ```
 
-All attempts for a message have the same timestamp and signature.
+All attempts for a message have the same timestamp and signature. Only an attempt after a restart of Charon has new ones.
+
+### Restarts
+
+Charon stores each message for a webhook in the database until it is delivered or given up. When Charon stops before that, it continues within about 90 seconds after the next start, with the current URL and secret. It can then send a message a second time.
 
 ### Outbox callback
 
-The worker reports each sent or failed message to the `webhook_url` of its configuration. It uses the same signature and waits 10 seconds for the answer. It sends each callback once, so read `GET /api/outbox/status/:id` when a callback is missing.
+The worker reports each sent or failed message to the `webhook_url` of its configuration. It uses the same signature and waits 10 seconds for the answer. It does not repeat a callback that failed, so read `GET /api/outbox/status/:id` when a callback is missing. A callback that a [restart](#restarts) interrupted is sent again; use `data.id_outbox` to ignore a second one.
 
 ```json
 {

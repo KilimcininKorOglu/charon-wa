@@ -755,8 +755,9 @@ func main() {
 
 	stored := bootstrapRuntime()
 
-	// Runs after the bootstrap, which creates the sessions table.
+	// Both run after the bootstrap, which creates their tables.
 	service.StartSessionCleanup()
+	service.StartWebhookResume()
 
 	hub := startHub()
 

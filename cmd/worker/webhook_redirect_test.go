@@ -32,7 +32,7 @@ func TestRedirectedCallbackIsNotReportedAsSent(t *testing.T) {
 
 	NewWorkerInstance(WorkerConfig{
 		WebhookURL: sql.NullString{String: server.URL + "/old", Valid: true},
-	}, nil).sendWebhook(&OutboxMessage{ID: 1}, 1, "success", "", "")
+	}, nil).postCallback(callbacks(), 0, []byte("{}"))
 
 	if methods != "" {
 		t.Errorf("the target of the redirect got a %s without the callback", methods)

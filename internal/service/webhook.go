@@ -4,16 +4,21 @@ import (
 	"bytes"
 	"crypto/hmac"
 	"crypto/sha256"
+	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"log"
 	"net/http"
 	"strconv"
 	"sync"
 	"time"
 
+	"charon/config"
+	"charon/database"
 	"charon/internal/helper"
 	"charon/internal/model"
+	"charon/internal/webhooks"
 )
 
 // Webhook config struct with TTL
@@ -154,10 +159,78 @@ func SendIncomingMessageWebhook(instanceID string, data map[string]any) {
 		return
 	}
 
-	timestampHeader, signatureHeader := signWebhookBody(config.Secret, body)
+	// Without its row the delivery still runs, but the end of the process loses it.
+	id, err := incomingDeliveries().Add(instanceID, body)
+	if err != nil {
+		log.Printf("webhook: message of instance %s could not be stored, a restart would lose it: %v", instanceID, err)
+	}
 
 	log.Printf("webhook: delivery started for instance %s", instanceID)
-	go deliverWebhook(config.URL, body, timestampHeader, signatureHeader, instanceID)
+	go deliverWebhook(config, webhooks.Delivery{ID: id, Source: instanceID, Body: body})
+}
+
+func incomingDeliveries() webhooks.Store {
+	return webhooks.Store{DB: database.AppDB, Kind: webhooks.KindIncoming}
+}
+
+// webhookResumeInterval is how often the API looks for deliveries of an ended process.
+const webhookResumeInterval = 30 * time.Second
+
+// StartWebhookResume continues the deliveries that an ended process left behind, now
+// and for as long as the API runs.
+func StartWebhookResume() {
+	go func() {
+		for {
+			resumeWebhooks()
+			time.Sleep(webhookResumeInterval)
+		}
+	}()
+}
+
+func resumeWebhooks() {
+	deliveries, err := incomingDeliveries().Abandoned()
+	if err != nil {
+		log.Printf("webhook: interrupted deliveries could not be read: %v", err)
+		return
+	}
+	for _, d := range deliveries {
+		resumeWebhook(d)
+	}
+}
+
+// resumeWebhook continues a delivery with the current settings of its instance. It
+// drops a delivery that has no receiver any more.
+func resumeWebhook(d webhooks.Delivery) {
+	receiver, err := GetWebhookConfig(d.Source)
+	switch {
+	case err != nil && !errors.Is(err, sql.ErrNoRows):
+		log.Printf("webhook: interrupted delivery of instance %s waits, its webhook config could not be read: %v", d.Source, err)
+	case err != nil, receiver.URL == "", !config.EnableWebhook:
+		forgetDelivery(d.ID)
+	default:
+		log.Printf("webhook: interrupted delivery continued for instance %s", d.Source)
+		go deliverWebhook(receiver, d)
+	}
+}
+
+// forgetDelivery removes a delivery that has its result.
+func forgetDelivery(id int64) {
+	if id == 0 {
+		return
+	}
+	if err := incomingDeliveries().Remove(id); err != nil {
+		log.Printf("webhook: delivery %d could not be removed, so it is sent again: %v", id, err)
+	}
+}
+
+// countFailedAttempt stores a failed attempt, so that a new process does not start over.
+func countFailedAttempt(id int64) {
+	if id == 0 {
+		return
+	}
+	if err := incomingDeliveries().Failed(id); err != nil {
+		log.Printf("webhook: attempt of delivery %d could not be stored: %v", id, err)
+	}
 }
 
 // signWebhookBody returns the HMAC-SHA256 of "timestamp.body" with its
@@ -210,16 +283,19 @@ func postWebhookOnce(url string, body []byte, timestampHeader, signatureHeader, 
 }
 
 // deliverWebhook posts the payload, retrying a server-side failure on the
-// configured backoff schedule.
-func deliverWebhook(url string, body []byte, timestampHeader, signatureHeader, instanceID string) {
+// configured backoff schedule. A continued delivery has only its remaining attempts.
+func deliverWebhook(receiver *WebhookConfig, d webhooks.Delivery) {
+	defer forgetDelivery(d.ID)
+	timestampHeader, signatureHeader := signWebhookBody(receiver.Secret, d.Body)
 	attempts := len(webhookRetryBackoffs) + 1
-	for i := range attempts {
-		if postWebhookOnce(url, body, timestampHeader, signatureHeader, instanceID, i+1) {
+	for i := d.Attempts; i < attempts; i++ {
+		if postWebhookOnce(receiver.URL, d.Body, timestampHeader, signatureHeader, d.Source, i+1) {
 			return
 		}
 		if i < len(webhookRetryBackoffs) {
+			countFailedAttempt(d.ID)
 			time.Sleep(webhookRetryBackoffs[i])
 		}
 	}
-	log.Printf("webhook: giving up after %d attempts for instance %s", attempts, instanceID)
+	log.Printf("webhook: giving up after %d attempts for instance %s", attempts, d.Source)
 }

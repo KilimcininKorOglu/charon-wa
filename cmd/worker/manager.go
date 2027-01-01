@@ -43,6 +43,7 @@ func (m *WorkerManager) Start() {
 	// Initial load
 	refreshPhoneRegion(m.ctx)
 	m.reloadConfigs()
+	resumeCallbacks(m.ctx)
 
 	// Periodic reload every 30 seconds
 	ticker := time.NewTicker(30 * time.Second)
@@ -53,6 +54,7 @@ func (m *WorkerManager) Start() {
 			case <-ticker.C:
 				refreshPhoneRegion(m.ctx)
 				m.reloadConfigs()
+				resumeCallbacks(m.ctx)
 			case <-reaper.C:
 				if n, err := ReapStaleClaims(m.ctx, 10*time.Minute); err != nil {
 					log.Printf("Reaper error: %v", err)

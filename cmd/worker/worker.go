@@ -22,6 +22,7 @@ import (
 	"time"
 
 	"charon/internal/helper"
+	"charon/internal/webhooks"
 )
 
 // workerWebhookClient is shared across all webhook deliveries from the worker
@@ -174,7 +175,7 @@ func (w *WorkerInstance) storeOutcome(id int64, write func(context.Context) erro
 // markFailed marks a message failed for good and fires the webhook.
 func (w *WorkerInstance) markFailed(msg *OutboxMessage, errMsg string) {
 	w.storeOutcome(msg.ID, func(ctx context.Context) error { return UpdateOutboxFailed(ctx, msg.ID, errMsg) })
-	go w.sendWebhook(msg, 2, "failed", "", errMsg)
+	w.sendWebhook(msg, 2, "failed", "", errMsg)
 }
 
 // failOutbox marks a message failed, logs the reason, and records a worker event.
@@ -338,7 +339,7 @@ func (w *WorkerInstance) recordSuccess(msg *OutboxMessage, instance InstanceInfo
 
 	w.storeOutcome(msg.ID, func(ctx context.Context) error { return UpdateOutboxSuccess(ctx, msg.ID, instance.PhoneNumber) })
 
-	go w.sendWebhook(msg, 1, "success", instance.PhoneNumber, "")
+	w.sendWebhook(msg, 1, "success", instance.PhoneNumber, "")
 
 	// Optional: delay after success to prevent mass-ban
 	// Send pacing jitter, not a secret.
@@ -466,6 +467,30 @@ func (w *WorkerInstance) sendWebhook(msg *OutboxMessage, status int, statusText 
 		return
 	}
 
+	// Without its row the callback is still sent, but the end of the worker loses it.
+	store := callbacks()
+	id, err := store.Add(strconv.Itoa(w.config.ID), body)
+	if err != nil {
+		w.logf("Callback of ID %d could not be stored, a restart would lose it: %v", msg.ID, err)
+	}
+	go w.postCallback(store, id, body)
+}
+
+func callbacks() webhooks.Store {
+	return webhooks.Store{DB: ConfigDB, Kind: webhooks.KindCallback}
+}
+
+// postCallback sends a callback once. Any answer of the receiver and any error is its
+// result, so only the end of the worker leaves it for another worker.
+func (w *WorkerInstance) postCallback(store webhooks.Store, id int64, body []byte) {
+	if id != 0 {
+		defer func() {
+			if err := store.Remove(id); err != nil {
+				w.logf("Callback %d could not be removed, so it is sent again: %v", id, err)
+			}
+		}()
+	}
+	webhookURL := strings.TrimSpace(w.config.WebhookURL.String)
 	w.logf("Sending webhook to: %s", helper.SanitizeLogValue(webhookURL))
 
 	// The URL is operator-supplied and guarded twice: handler.CreateWorkerConfig
