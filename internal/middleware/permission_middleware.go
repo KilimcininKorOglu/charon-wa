@@ -1,6 +1,8 @@
 package middleware
 
 import (
+	"errors"
+	"log"
 	"net/http"
 
 	"charon/internal/model"
@@ -9,130 +11,108 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
+// errNoTarget reports a request that names no instance.
+var errNoTarget = errors.New("the request names no instance")
+
+// accessCheck decides whether a user may use the instance that a request names.
+type accessCheck struct {
+	// verify returns nil, errNoTarget, model.ErrNoPermission,
+	// model.ErrNoActiveInstance, or the error of a failed query.
+	verify          func(c echo.Context, userID int64) error
+	missing, denied string // the messages for errNoTarget and for a refusal
+}
+
 // RequireInstanceAccess ensures the user has permission to access the requested instance.
 // For routes with :instanceId parameter.
 // Logic: Admin has full access. Standard User must be linked to the instance in user_instances.
 func RequireInstanceAccess() echo.MiddlewareFunc {
-	return func(next echo.HandlerFunc) echo.HandlerFunc {
-		return func(c echo.Context) error {
-			// Get claims from context (set by session/API key middleware)
-			userClaims, ok := c.Get("user_claims").(*service.Claims)
-			if !ok || userClaims == nil {
-				return c.JSON(http.StatusUnauthorized, map[string]any{
-					"success": false,
-					"message": "Authentication required",
-				})
-			}
-
-			// Admin has full access
-			if userClaims.Role == "admin" {
-				return next(c)
-			}
-
-			// Viewer role is read-only; block all instance write operations
-			if userClaims.Role == "viewer" {
-				return c.JSON(http.StatusForbidden, map[string]any{
-					"success": false,
-					"message": "Viewers do not have access to instance operations",
-				})
-			}
-
-			// Get instanceId from path params
-			instanceID := c.Param("instanceId")
-			if instanceID == "" {
-				instanceID = c.QueryParam("instanceId")
-			}
-
-			if instanceID == "" {
-				return c.JSON(http.StatusBadRequest, map[string]any{
-					"success": false,
-					"message": "Instance ID is required",
-				})
-			}
-
-			// Check if user has ANY permission to this instance in DB
-			_, err := model.CheckUserInstancePermission(userClaims.UserID, instanceID)
-			if err != nil {
-				if err == model.ErrNoPermission {
-					return c.JSON(http.StatusForbidden, map[string]any{
-						"success": false,
-						"message": "You do not have access to this instance",
-					})
-				}
-				return c.JSON(http.StatusInternalServerError, map[string]any{
-					"success": false,
-					"message": "Failed to verify instance access",
-				})
-			}
-
-			return next(c)
-		}
-	}
+	return requireAccess(accessCheck{
+		verify:  verifyInstance,
+		missing: "Instance ID is required",
+		denied:  "You do not have access to this instance",
+	})
 }
 
 // RequirePhoneNumberAccess ensures the user has permission to access instance by phone number.
 // For routes with :phoneNumber parameter.
 // Logic: Admin has full access. Standard User must be linked to the instance in user_instances.
+// An unknown number and a missing permission get the same answer, so callers cannot
+// find out which phone numbers exist on the platform.
 func RequirePhoneNumberAccess() echo.MiddlewareFunc {
+	return requireAccess(accessCheck{
+		verify:  verifyPhoneNumber,
+		missing: "Phone number is required",
+		denied:  "You do not have access to this phone number",
+	})
+}
+
+func requireAccess(check accessCheck) echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
-			// Get claims from context (set by session/API key middleware)
-			userClaims, ok := c.Get("user_claims").(*service.Claims)
-			if !ok || userClaims == nil {
-				return c.JSON(http.StatusUnauthorized, map[string]any{
-					"success": false,
-					"message": "Authentication required",
-				})
+			// Set by the session or API key middleware.
+			claims, ok := c.Get("user_claims").(*service.Claims)
+			if !ok || claims == nil {
+				return refuse(c, http.StatusUnauthorized, "Authentication required")
 			}
 
-			// Admin has full access
-			if userClaims.Role == "admin" {
+			switch claims.Role {
+			case "admin":
 				return next(c)
+			case "viewer":
+				return refuse(c, http.StatusForbidden, "Viewers do not have access to instance operations")
 			}
 
-			// Viewer role is read-only; block all phone-number-scoped operations
-			if userClaims.Role == "viewer" {
-				return c.JSON(http.StatusForbidden, map[string]any{
-					"success": false,
-					"message": "Viewers do not have access to instance operations",
-				})
+			if err := check.verify(c, claims.UserID); err != nil {
+				return check.answer(c, err)
 			}
-
-			// Get phoneNumber from path params
-			phoneNumber := c.Param("phoneNumber")
-			if phoneNumber == "" {
-				return c.JSON(http.StatusBadRequest, map[string]any{
-					"success": false,
-					"message": "Phone number is required",
-				})
-			}
-
-			// Get instance by phone number. Non-existence and permission-denied
-			// both return a uniform 403 so callers cannot enumerate which phone
-			// numbers exist on the platform.
-			inst, err := model.GetActiveInstanceByPhoneNumber(phoneNumber)
-			if err != nil {
-				return c.JSON(http.StatusForbidden, map[string]any{
-					"success": false,
-					"message": "You do not have access to this phone number",
-				})
-			}
-
-			// Check if user has permission to this instance
-			_, err = model.CheckUserInstancePermission(userClaims.UserID, inst.InstanceID)
-			if err != nil {
-				// Treat permission errors and verification errors identically from
-				// the caller's perspective — log internally, expose uniform 403.
-				return c.JSON(http.StatusForbidden, map[string]any{
-					"success": false,
-					"message": "You do not have access to this phone number",
-				})
-			}
-
-			// Store resolved instance ID for handlers to reuse (avoid duplicate DB queries)
-			c.Set("resolved_instance_id", inst.InstanceID)
-
 			return next(c)
 		}
 	}
+}
+
+// answer refuses a request. A failed query says nothing about the permission, so it
+// is a server error and its reason goes to the log.
+func (check accessCheck) answer(c echo.Context, err error) error {
+	switch {
+	case errors.Is(err, errNoTarget):
+		return refuse(c, http.StatusBadRequest, check.missing)
+	case errors.Is(err, model.ErrNoPermission), errors.Is(err, model.ErrNoActiveInstance):
+		return refuse(c, http.StatusForbidden, check.denied)
+	default:
+		log.Printf("Access check failed: request_id=%s: %v", c.Response().Header().Get(echo.HeaderXRequestID), err)
+		return refuse(c, http.StatusInternalServerError, "Failed to verify instance access")
+	}
+}
+
+func refuse(c echo.Context, status int, message string) error {
+	return c.JSON(status, map[string]any{"success": false, "message": message})
+}
+
+func verifyInstance(c echo.Context, userID int64) error {
+	instanceID := c.Param("instanceId")
+	if instanceID == "" {
+		instanceID = c.QueryParam("instanceId")
+	}
+	if instanceID == "" {
+		return errNoTarget
+	}
+	_, err := model.CheckUserInstancePermission(userID, instanceID)
+	return err
+}
+
+func verifyPhoneNumber(c echo.Context, userID int64) error {
+	phoneNumber := c.Param("phoneNumber")
+	if phoneNumber == "" {
+		return errNoTarget
+	}
+	inst, err := model.GetActiveInstanceByPhoneNumber(phoneNumber)
+	if err != nil {
+		return err
+	}
+	if _, err := model.CheckUserInstancePermission(userID, inst.InstanceID); err != nil {
+		return err
+	}
+	// The handlers reuse it instead of a second query.
+	c.Set("resolved_instance_id", inst.InstanceID)
+	return nil
 }

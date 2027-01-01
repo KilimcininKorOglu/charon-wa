@@ -180,15 +180,20 @@ func startHub() *ws.Hub {
 
 	service.Realtime = hub
 
-	ws.SetInstanceAccessChecker(func(userID int, instanceID string) bool {
-		hasAccess, err := model.HasInstanceAccess(userID, instanceID)
-		if err != nil {
-			return false
-		}
-		return hasAccess
-	})
+	ws.SetInstanceAccessChecker(mayReceiveEvents)
 
 	return hub
+}
+
+// mayReceiveEvents reports whether the user may see the events of the instance. A
+// failed query withholds the event, and the log is the only place that shows it.
+func mayReceiveEvents(userID int, instanceID string) bool {
+	hasAccess, err := model.HasInstanceAccess(userID, instanceID)
+	if err != nil {
+		log.Printf("ws: event of instance %s not delivered to user %d, the access check failed: %v", instanceID, userID, err)
+		return false
+	}
+	return hasAccess
 }
 
 // parseCORSOrigins reads CORS_ALLOW_ORIGINS and validates every entry. The
