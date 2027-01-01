@@ -22,6 +22,9 @@ import { formatPhoneDisplay } from "../../lib/phone"
 import type { ApiResponse, Instance, DeviceInfo, WsEvent } from "../../lib/types"
 import toast from "react-hot-toast"
 
+/** The events after which the API sends no further QR code. */
+const PAIRING_END_EVENTS = new Set(["QR_SUCCESS", "QR_TIMEOUT", "QR_CANCELLED", "INSTANCE_ERROR"])
+
 export function InstancesPage() {
   const [instances, setInstances] = useState<Instance[]>([])
   const [loading, setLoading] = useState(true)
@@ -57,18 +60,18 @@ export function InstancesPage() {
   useEffect(() => {
     globalWs.connect()
     const handler = (event: WsEvent) => {
-      const data = event.data as Record<string, unknown>
-      if (event.event === "QR_GENERATED" && data.instance_id === scanningId) {
-        setQrData({ instanceId: data.instance_id as string, qr: data.qr_data as string })
-      }
-      if (event.event === "INSTANCE_STATUS_CHANGED" || event.event === "QR_EXPIRED") {
-        fetchInstances()
-        if (event.event === "INSTANCE_STATUS_CHANGED" && data.status === "connected") {
-          setQrData(null)
-          setScanningId(null)
-          toast.success(`Instance ${data.instance_id} connected`)
-        }
-        if (event.event === "QR_EXPIRED") { setQrData(null); setScanningId(null) }
+      const data = event.data as Record<string, string>
+      if (event.event === "INSTANCE_STATUS_CHANGED") fetchInstances()
+      if (!scanningId || data.instance_id !== scanningId) return
+
+      if (event.event === "QR_GENERATED") {
+        setQrData({ instanceId: scanningId, qr: data.qr_data })
+      } else if (PAIRING_END_EVENTS.has(event.event)) {
+        setQrData(null)
+        setScanningId(null)
+        if (event.event === "QR_SUCCESS") toast.success(`Instance ${scanningId} connected`)
+        if (event.event === "QR_TIMEOUT") toast.error("The QR code expired. Create a new one.")
+        if (event.event === "INSTANCE_ERROR") toast.error(`Pairing failed: ${data.error}`)
       }
     }
     globalWs.on("*", handler)
