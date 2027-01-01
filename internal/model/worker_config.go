@@ -236,14 +236,15 @@ func DeleteWorkerConfig(ctx context.Context, id int) error {
 	return err
 }
 
-// ToggleWorkerConfig toggles the enabled status of a worker configuration
-func ToggleWorkerConfig(ctx context.Context, id int) error {
+// ToggleWorkerConfig sets the enabled status of a worker configuration. A nil enabled
+// inverts the stored status.
+func ToggleWorkerConfig(ctx context.Context, id int, enabled *bool) error {
 	query := `
 		UPDATE outbox_worker_config
-		SET enabled = NOT enabled, updated_at = NOW()
+		SET enabled = COALESCE($2::boolean, NOT enabled), updated_at = NOW()
 		WHERE id = $1
 	`
-	_, err := database.AppDB.ExecContext(ctx, query, id)
+	_, err := database.AppDB.ExecContext(ctx, query, id, enabled)
 	return err
 }
 

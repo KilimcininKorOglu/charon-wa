@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- "Disable" on the Blast Outbox page always disables the worker. Before, it started a worker that somebody else had already stopped
 - A name, an email, an avatar address, a circle or the application of an API key that is too long now answers 400 with the field and its limit. Before, it was a 500 without a reason
 - Every error answer now has a text in `message` and a code in `error.code`. Before, an unknown address, a wrong method and a missing role had no code, and `error` was sometimes a plain text
 - A failed database query no longer looks like a missing record, a missing permission or an ended login. It answers 500, so a client can send the request again

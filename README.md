@@ -601,16 +601,16 @@ The answer is `201` with `data.id_outbox`. A batch has the messages in the list 
 
 Each configuration runs as one worker. The worker process reads the configurations every 30 seconds, so a change needs no restart. A user can have at most 50 configurations, and an admin has no limit.
 
-| Method | Endpoint                                   | Description                       |
-|:-------|:-------------------------------------------|:----------------------------------|
-| GET    | `/api/blast-outbox/configs`                | List the configurations           |
-| POST   | `/api/blast-outbox/configs`                | Create a configuration            |
-| GET    | `/api/blast-outbox/configs/:id`            | Get a configuration               |
-| PUT    | `/api/blast-outbox/configs/:id`            | Change a configuration            |
-| DELETE | `/api/blast-outbox/configs/:id`            | Delete a configuration            |
-| POST   | `/api/blast-outbox/configs/:id/toggle`     | Turn a configuration on or off    |
-| GET    | `/api/blast-outbox/available-circles`      | List the circles of your accounts |
-| GET    | `/api/blast-outbox/available-applications` | List the known application names  |
+| Method | Endpoint                                   | Description                                                                                              |
+|:-------|:-------------------------------------------|:---------------------------------------------------------------------------------------------------------|
+| GET    | `/api/blast-outbox/configs`                | List the configurations                                                                                  |
+| POST   | `/api/blast-outbox/configs`                | Create a configuration                                                                                   |
+| GET    | `/api/blast-outbox/configs/:id`            | Get a configuration                                                                                      |
+| PUT    | `/api/blast-outbox/configs/:id`            | Change a configuration                                                                                   |
+| DELETE | `/api/blast-outbox/configs/:id`            | Delete a configuration                                                                                   |
+| POST   | `/api/blast-outbox/configs/:id/toggle`     | Turn a configuration on or off with `{"enabled": true}` or `false`. Without a body the state is inverted |
+| GET    | `/api/blast-outbox/available-circles`      | List the circles of your accounts                                                                        |
+| GET    | `/api/blast-outbox/available-applications` | List the known application names                                                                         |
 
 ```json
 {

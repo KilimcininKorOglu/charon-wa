@@ -310,7 +310,9 @@ func DeleteWorkerConfig(c echo.Context) error {
 	return SuccessResponse(c, http.StatusOK, "Worker config deleted successfully", nil)
 }
 
-// ToggleWorkerConfig toggles the enabled status of a worker configuration
+// ToggleWorkerConfig turns a worker configuration on or off. A client names the wanted
+// state in "enabled", because the one it shows can be old. Without it the state is
+// inverted.
 func ToggleWorkerConfig(c echo.Context) error {
 	claims := getClaims(c)
 	if claims == nil {
@@ -322,7 +324,14 @@ func ToggleWorkerConfig(c echo.Context) error {
 		return errResp
 	}
 
-	if err := model.ToggleWorkerConfig(c.Request().Context(), existingConfig.ID); err != nil {
+	var req struct {
+		Enabled *bool `json:"enabled"`
+	}
+	if err := c.Bind(&req); err != nil {
+		return ErrorResponse(c, http.StatusBadRequest, "Invalid request body", "BAD_REQUEST", err.Error())
+	}
+
+	if err := model.ToggleWorkerConfig(c.Request().Context(), existingConfig.ID, req.Enabled); err != nil {
 		return ErrorResponse(c, http.StatusInternalServerError, "Failed to toggle worker config", "INTERNAL_ERROR", err.Error())
 	}
 

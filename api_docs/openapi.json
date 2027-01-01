@@ -5772,11 +5772,19 @@
       "post": {
         "summary": "On Off Config",
         "deprecated": false,
-        "description": "",
+        "description": "Send the wanted state in `enabled`. Without it the stored state is inverted, which can start a worker that somebody else stopped.",
         "tags": [
           "Worker Blast"
         ],
         "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": { "type": "object", "properties": { "enabled": { "type": "boolean" } } },
+              "example": { "enabled": false }
+            }
+          }
+        },
         "responses": {
           "200": {
             "description": "",

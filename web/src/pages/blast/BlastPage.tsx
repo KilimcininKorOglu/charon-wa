@@ -92,12 +92,12 @@ export function BlastPage() {
     } catch (err) { toast.error(apiFailure(err, "Failed to create config").message) } finally { setCreating(false) }
   }
 
-  const handleToggle = async (configId: number) => {
+  const handleToggle = async ({ id, enabled }: WorkerConfig) => {
     try {
-      await api.post(`/api/blast-outbox/configs/${configId}/toggle`)
-      toast.success("Config toggled")
+      await api.post(`/api/blast-outbox/configs/${id}/toggle`, { enabled: !enabled })
+      toast.success(enabled ? "Config disabled" : "Config enabled")
       fetchConfigs()
-    } catch (err) { toast.error(apiFailure(err, "Failed to toggle").message) }
+    } catch (err) { toast.error(apiFailure(err, enabled ? "Failed to disable" : "Failed to enable").message) }
   }
 
   const handleDelete = async (configId: number) => {
@@ -250,7 +250,7 @@ export function BlastPage() {
                 </p>
               </div>
               <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-                <Button variant="outline" size="sm" onClick={() => handleToggle(config.id)}>
+                <Button variant="outline" size="sm" onClick={() => handleToggle(config)}>
                   {config.enabled ? <><ToggleRight size={13} className="mr-1" /> Disable</> : <><ToggleLeft size={13} className="mr-1" /> Enable</>}
                 </Button>
                 <Button variant="danger" size="sm" onClick={() => handleDelete(config.id)}>
