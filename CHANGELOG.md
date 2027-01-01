@@ -9,6 +9,7 @@
 - Upgrade React Router to 7.18.8, Vite to 8.4.6 and the other npm packages with a published advisory
 
 ### Security
+- A user with the `viewer` role could still queue messages with an API key from before the role change. The enqueue routes now answer 403
 - An open WebSocket kept receiving events after its user signed out, lost the admin role or was deactivated or deleted, after the user lost access to the instance, and after its API key was deleted. These sockets now close at once
 - Since 1.4.0 a refused request answered with an error but still did its work: a wrong old password changed the password, and a user could read, change or delete the warming rooms, scripts and templates of other users, store a webhook URL on a private address or use a foreign circle. A refusal now stops the request
 - Webhook and media URLs could reach the server itself or its local network through the IPv6 address `::` and through NAT64 and 6to4 addresses; these are now blocked

@@ -726,7 +726,7 @@ func registerAPIRoutes(e *echo.Echo, api *echo.Group, hub *ws.Hub) {
 	// cookie (admin UI) or an API key via the shared SessionOrAPIKey middleware
 	// on the `api` group.
 	//----------------------------
-	outboxWrite := e.Group("/api/outbox", customMiddleware.APIKeyAuthMiddleware())
+	outboxWrite := e.Group("/api/outbox", customMiddleware.APIKeyAuthMiddleware(), customMiddleware.RequireRole("admin", "user"))
 	outboxWrite.POST("/enqueue", handler.EnqueueOutbox)
 	outboxWrite.POST("/enqueue-batch", handler.EnqueueOutboxBatch)
 

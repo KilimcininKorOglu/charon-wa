@@ -902,6 +902,8 @@ Content-Type: application/json
 
 The raw key (`hwa_...`) is returned once and cannot be retrieved again. Store it securely.
 
+The enqueue routes need the `admin` or `user` role. A key of a `viewer` gets 403 and can only read.
+
 ### Enqueue a Single Message
 
 ```http
