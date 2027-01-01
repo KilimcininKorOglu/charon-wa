@@ -35,7 +35,9 @@ func InitAppDB(appDbURL string) {
 	log.Println("App DB (custom) connected successfully")
 }
 
-// InitOutboxDB initializes connection to outbox database (can be same or different from AppDB)
+// InitOutboxDB opens the outbox database, which is the app database when no URL
+// is set. A configured database that does not answer stops the start. The app
+// database must not replace it, because the worker never reads that one.
 func InitOutboxDB(outboxURL string) {
 	if outboxURL == "" {
 		log.Println("OUTBOX_DATABASE_URL not set, falling back to AppDB for outbox features")
@@ -45,18 +47,13 @@ func InitOutboxDB(outboxURL string) {
 
 	db, err := sql.Open("postgres", outboxURL)
 	if err != nil {
-		log.Printf("⚠️ Warning: Failed to open Outbox DB: %v", err)
-		OutboxDB = AppDB
-		return
+		log.Fatal("Failed to open Outbox DB:", err)
 	}
-
-	if err := db.Ping(); err != nil {
-		log.Printf("⚠️ Warning: Failed to ping Outbox DB: %v. Falling back to AppDB.", err)
-		OutboxDB = AppDB
-		return
-	}
-
 	applyPoolLimits(db)
 	OutboxDB = db
+
+	if err := db.Ping(); err != nil {
+		log.Fatal("Failed to ping Outbox DB:", err)
+	}
 	log.Println("Outbox DB connected successfully")
 }

@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- When a separate outbox database did not answer at the start of the API, the API stored messages in the app database, from where they were never sent. The API now stops with an error, as it does for the other databases, and Docker starts it again until that database answers
 - The outbox worker and the web UI sent a phone number without its `+`, so the API read it again as a national number. Without a default region every direct message was refused, and some foreign numbers were refused or became the number of another person
 - A stop or a restart of the API cut the running requests at once, so a client could not know whether its message was sent. The API now accepts no new request and waits up to 30 seconds for the running ones. `docker-compose.yml` gives it 40 seconds to stop; with another setup, set a stop timeout above 30 seconds
 - Messages that arrived while a WhatsApp account was offline for more than 2 minutes never reached the webhook and the live messages. They now arrive after the reconnect with their original `timestamp`. The auto-reply still ignores them
