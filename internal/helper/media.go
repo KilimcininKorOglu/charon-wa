@@ -2,9 +2,13 @@ package helper
 
 import (
 	"bytes"
+	"cmp"
 	"fmt"
 	"io"
+	"mime"
 	"net/http"
+	"net/url"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -239,29 +243,58 @@ func readDownloadBody(resp *http.Response) ([]byte, error) {
 	return buf.Bytes(), nil
 }
 
-// filenameFromContentDisposition extracts the filename parameter, or "" when
-// the header carries none.
+// filenameFromContentDisposition extracts the file name, or "" when the header
+// carries none. Some servers send a name with spaces and without quotes, which
+// the parser refuses, so such a name is cut out up to the next parameter.
 func filenameFromContentDisposition(header string) string {
-	_, after, found := strings.Cut(header, "filename=")
-	if !found {
-		return ""
+	_, params, err := mime.ParseMediaType(header)
+	filename := params["filename"]
+	if err != nil {
+		_, after, _ := strings.Cut(header, "filename=")
+		after, _, _ = strings.Cut(after, ";")
+		filename = strings.Trim(after, "\" ")
 	}
-	return strings.Trim(after, "\"")
+	// The name can hold a path of the remote server.
+	return filename[strings.LastIndexAny(filename, `/\`)+1:]
 }
 
-// downloadFilename resolves the saved name from the Content-Disposition header,
-// then the URL path, and finally the Content-Type extension.
-func downloadFilename(resp *http.Response, url string) string {
+// filenameFromURL returns the last part of the path, or "" when there is none.
+func filenameFromURL(rawURL string) string {
+	parsed, err := url.Parse(rawURL)
+	if err != nil {
+		return ""
+	}
+	return strings.Trim(path.Base(parsed.Path), "./")
+}
+
+// downloadFilename resolves the name from the Content-Disposition header, then
+// from the URL. The extension decides the type of the message, so a name without
+// a known one gets the extension of the content.
+func downloadFilename(resp *http.Response, rawURL string, data []byte) string {
 	filename := filenameFromContentDisposition(resp.Header.Get("Content-Disposition"))
-
 	if filename == "" {
-		filename, _, _ = strings.Cut(filepath.Base(url), "?")
+		filename = filenameFromURL(rawURL)
+	}
+	if isKnownExtension(filepath.Ext(filename)) {
+		return filename
 	}
 
-	if filename == "." || filename == "/" || filename == "" {
-		return "document" + getExtensionFromContentType(resp.Header.Get("Content-Type"))
+	ext := contentExtension(resp.Header.Get("Content-Type"), data)
+	if filename == "" {
+		return "document" + cmp.Or(ext, ".bin")
 	}
-	return filename
+	// A JSON or an XLSM file is also text or ZIP, so these two say nothing new
+	// about a file that has an extension of its own.
+	if filepath.Ext(filename) != "" && (ext == ".txt" || ext == ".zip") {
+		return filename
+	}
+	return filename + ext
+}
+
+// isKnownExtension reports whether the extension selects a media or MIME type.
+func isKnownExtension(ext string) bool {
+	_, document := documentMimeTypes[strings.ToLower(ext)]
+	return document || DetectMediaType(ext) != "document"
 }
 
 // DownloadFile downloads file from URL and returns data and filename
@@ -291,31 +324,47 @@ func DownloadFile(url string) ([]byte, string, error) {
 		return nil, "", err
 	}
 
-	return data, downloadFilename(resp, url), nil
+	return data, downloadFilename(resp, url, data), nil
 }
 
-// Helper to get file extension from Content-Type
-func getExtensionFromContentType(contentType string) string {
-	contentType = strings.ToLower(strings.Split(contentType, ";")[0])
+// contentTypeExtensions maps a content type to the extension of its files.
+var contentTypeExtensions = map[string]string{
+	"image/jpeg":               ".jpg",
+	"image/jpg":                ".jpg",
+	"image/png":                ".png",
+	"image/gif":                ".gif",
+	"image/webp":               ".webp",
+	"video/mp4":                ".mp4",
+	"audio/mpeg":               ".mp3",
+	"audio/mp4":                ".m4a",
+	"audio/ogg":                ".ogg",
+	"application/ogg":          ".ogg",
+	"application/pdf":          ".pdf",
+	"application/msword":       ".doc",
+	"application/vnd.ms-excel": ".xls",
+	"application/vnd.openxmlformats-officedocument.wordprocessingml.document":   ".docx",
+	"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet":         ".xlsx",
+	"application/vnd.ms-powerpoint":                                             ".ppt",
+	"application/vnd.openxmlformats-officedocument.presentationml.presentation": ".pptx",
+	"text/plain":      ".txt",
+	"text/csv":        ".csv",
+	"application/zip": ".zip",
+}
 
-	switch contentType {
-	case "application/pdf":
-		return ".pdf"
-	case "image/jpeg", "image/jpg":
-		return ".jpg"
-	case "image/png":
-		return ".png"
-	case "image/gif":
-		return ".gif"
-	case "image/webp":
-		return ".webp"
-	case "video/mp4":
-		return ".mp4"
-	case "audio/mpeg":
+// contentExtension returns the extension for the declared content type, or else
+// for the content itself. It is "" when neither is known.
+func contentExtension(contentType string, data []byte) string {
+	if isMP3Frame(data) {
 		return ".mp3"
-	case "application/zip":
-		return ".zip"
-	default:
-		return ".bin"
 	}
+	if isM4A(data) {
+		return ".m4a"
+	}
+	for _, candidate := range []string{contentType, http.DetectContentType(data)} {
+		mediaType, _, _ := strings.Cut(strings.ToLower(candidate), ";")
+		if ext := contentTypeExtensions[strings.TrimSpace(mediaType)]; ext != "" {
+			return ext
+		}
+	}
+	return ""
 }

@@ -51,6 +51,33 @@ func TestMimeTypeFollowsTheExtension(t *testing.T) {
 	}
 }
 
+// The recipient sees the name, and its extension decides how WhatsApp shows the
+// file. RFC 6266 defines the header, and filename* wins over filename.
+func TestDownloadedFileHasACleanNameAndAKnownType(t *testing.T) {
+	const base, pdf = "https://example.com", "%PDF-1.7"
+	for name, tc := range map[string]struct{ disposition, url, contentType, data, want string }{
+		"both parameters":         {`attachment; filename="report.pdf"; filename*=UTF-8''report.pdf`, "/x", "", pdf, "report.pdf"},
+		"encoded name":            {`attachment; filename="a.pdf"; filename*=UTF-8''%C5%9Fema.pdf`, "/x", "", pdf, "şema.pdf"},
+		"parameter after it":      {`attachment; filename="report.pdf"; size=10`, "/x", "", pdf, "report.pdf"},
+		"spaces without quotes":   {`attachment; filename=my report.pdf; size=10`, "/x", "", pdf, "my report.pdf"},
+		"path in the name":        {`attachment; filename="../../etc/report.pdf"`, "/x", "", pdf, "report.pdf"},
+		"no name in the header":   {`inline`, "/files/report.pdf", "", pdf, "report.pdf"},
+		"slash in the query":      {"", "/files/report.pdf?sig=ab/cd", "", pdf, "report.pdf"},
+		"encoded URL":             {"", "/files/my%20report.pdf", "", pdf, "my report.pdf"},
+		"type from the header":    {"", "/invoices/42/download", "application/pdf; charset=binary", "x", "download.pdf"},
+		"type from the content":   {"", "/invoices/42/download", "application/octet-stream", pdf, "download.pdf"},
+		"image without extension": {"", "/avatar", "", "\x89PNG\x0D\x0A\x1A\x0A", "avatar.png"},
+		"extension of its own":    {"", "/data.json", "", `{"a":1}`, "data.json"},
+		"no path":                 {"", "/", "application/pdf", pdf, "document.pdf"},
+		"nothing known":           {"", "", "", "\x00\x01\x02", "document.bin"},
+	} {
+		resp := &http.Response{Header: http.Header{"Content-Disposition": {tc.disposition}, "Content-Type": {tc.contentType}}}
+		if got := downloadFilename(resp, base+tc.url, []byte(tc.data)); got != tc.want {
+			t.Errorf("%s: name = %q, want %q", name, got, tc.want)
+		}
+	}
+}
+
 // The recipient must get the bytes of the file, also from a server that
 // compresses its answers.
 func TestDownloadReturnsTheUncompressedFile(t *testing.T) {

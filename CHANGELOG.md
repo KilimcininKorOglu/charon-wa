@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- A file sent from a URL could arrive with a wrong name, such as `report.pdf"; size=10`, or as a file of an unknown type. The name now comes from the parsed header or the path of the URL, and a name without a known extension gets the one of the content
 - While the database did not answer, a request with a valid API key got 401 `INVALID_API_KEY` and nothing was logged. It now gets 503 `AUTH_UNAVAILABLE`, and the server log has the reason
 - When the AI of a warming room fails, for example because of a wrong model or a used quota, the warming log now shows a failed entry with the reason. Before, only the server log had it. The AI also no longer reads messages that were never delivered as part of the conversation
 - Invalid values for a warming room or template, such as an account that is offline or a wrong phone number, answered 500 without the reason. They now answer 400 with the reason, or 404 for an account that does not exist
