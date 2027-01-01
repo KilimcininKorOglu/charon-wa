@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"flag"
 	"os"
 	"os/exec"
 	"strings"
@@ -13,14 +14,13 @@ import (
 // in a child process, because println writes past os.Stderr.
 func TestPairingCodeStaysOutOfTheLog(t *testing.T) {
 	const code = "2@synthetic-pairing-code"
-	if os.Getenv("CHARON_TEST_PUBLISH_QR") == "1" {
+	if flag.Arg(0) == "publish-qr" {
 		dbtest.InterruptReads(t, "no query matches this")
 		publishQRCode("instance-a", code)
 		return
 	}
 
-	child := exec.Command(os.Args[0], "-test.run=^TestPairingCodeStaysOutOfTheLog$")
-	child.Env = append(os.Environ(), "CHARON_TEST_PUBLISH_QR=1")
+	child := exec.Command(os.Args[0], "-test.run=^TestPairingCodeStaysOutOfTheLog$", "publish-qr")
 	output, err := child.CombinedOutput()
 	if err != nil {
 		t.Fatalf("child process: %v\n%s", err, output)
