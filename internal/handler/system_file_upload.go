@@ -126,20 +126,25 @@ func storeSystemImage(identity *model.SystemIdentity, key string, data []byte) e
 	return nil
 }
 
-// replaceSystemImages stores the brand images of the form. It checks all of them
-// first, so a refused form replaces none. The error is a written ErrorResponse.
-func replaceSystemImages(c echo.Context, identity *model.SystemIdentity) error {
+// readSystemImages checks all brand images of the form before the first one is stored,
+// so a refused form replaces none. The error is a written ErrorResponse.
+func readSystemImages(c echo.Context) (map[string][]byte, error) {
 	images := map[string][]byte{}
 	for _, key := range systemImageKeys {
 		data, errResp := readSystemImage(c, key)
 		if errResp != nil {
-			return errResp
+			return nil, errResp
 		}
 		if data != nil {
 			images[key] = data
 		}
 	}
+	return images, nil
+}
 
+// storeSystemImages writes the brand images and points the identity at them. The error
+// is a written ErrorResponse.
+func storeSystemImages(c echo.Context, identity *model.SystemIdentity, images map[string][]byte) error {
 	if err := os.MkdirAll(helper.SystemDir, 0750); err != nil {
 		return ErrorResponse(c, http.StatusInternalServerError,
 			"Failed to create system upload directory", "DIRECTORY_ERROR", err.Error())
@@ -161,23 +166,24 @@ func UpdateSystemIdentityFull(c echo.Context) error {
 		return ErrorResponse(c, http.StatusForbidden, "Admin access required", "FORBIDDEN", "")
 	}
 
-	identity, err := model.GetSystemIdentity()
-	if err != nil {
-		return ErrorResponse(c, http.StatusInternalServerError,
-			"Failed to fetch current settings", "DB_ERROR", err.Error())
-	}
-
 	form, err := c.FormParams()
 	if err != nil {
 		return ErrorResponse(c, http.StatusBadRequest, "The form is not complete", "INVALID_FORM", err.Error())
 	}
-	applySystemIdentityText(form, identity)
-
-	if errResp := replaceSystemImages(c, identity); errResp != nil {
+	images, errResp := readSystemImages(c)
+	if errResp != nil {
 		return errResp
 	}
 
-	if err := model.UpdateSystemIdentitySettings(identity); err != nil {
+	// The upload can be slow, so the stored identity is read only now.
+	identity, err := model.ChangeSystemIdentity(func(identity *model.SystemIdentity) error {
+		applySystemIdentityText(form, identity)
+		return storeSystemImages(c, identity, images)
+	})
+	if errors.Is(err, ErrResponseWritten) {
+		return err
+	}
+	if err != nil {
 		return ErrorResponse(c, http.StatusInternalServerError,
 			"Failed to save settings to database", "DB_ERROR", err.Error())
 	}

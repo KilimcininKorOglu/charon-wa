@@ -100,27 +100,43 @@ func GetSystemIdentity() (*SystemIdentity, error) {
 	return &identity, nil
 }
 
-// UpdateSystemIdentitySettings saves the entire identity struct to the database
-func UpdateSystemIdentitySettings(identity *SystemIdentity) error {
-	db := database.AppDB
+// ChangeSystemIdentity applies change to the stored identity and returns the result. The
+// whole identity is one value, so the row stays locked between the read and the write.
+// An error of change stores nothing and is returned as it is.
+func ChangeSystemIdentity(change func(*SystemIdentity) error) (*SystemIdentity, error) {
+	tx, err := database.AppDB.Begin()
+	if err != nil {
+		return nil, fmt.Errorf("failed to begin transaction: %w", err)
+	}
+	defer func() { _ = tx.Rollback() }()
 
-	// Marshal to JSON
+	// Without a row there is nothing to lock.
+	if _, err := tx.Exec(`INSERT INTO system_settings (key, value, updated_at) VALUES ($1, '{}', NOW())
+		ON CONFLICT (key) DO NOTHING`, KeySystemIdentity); err != nil {
+		return nil, fmt.Errorf("failed to create system identity: %w", err)
+	}
+	var value json.RawMessage
+	if err := tx.QueryRow(`SELECT value FROM system_settings WHERE key = $1 FOR UPDATE`, KeySystemIdentity).Scan(&value); err != nil {
+		return nil, fmt.Errorf("failed to get system identity: %w", err)
+	}
+	var identity SystemIdentity
+	if err := json.Unmarshal(value, &identity); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal system identity: %w", err)
+	}
+
+	if err := change(&identity); err != nil {
+		return nil, err
+	}
+
 	newValue, err := json.Marshal(identity)
 	if err != nil {
-		return fmt.Errorf("failed to marshal system settings: %w", err)
+		return nil, fmt.Errorf("failed to marshal system identity: %w", err)
 	}
-
-	// Save to database
-	_, err = db.Exec(`
-		INSERT INTO system_settings (key, value, updated_at)
-		VALUES ($1, $2, NOW())
-		ON CONFLICT (key) DO UPDATE
-		SET value = EXCLUDED.value, updated_at = NOW()
-	`, KeySystemIdentity, newValue)
-
-	if err != nil {
-		return fmt.Errorf("failed to save system settings: %w", err)
+	if _, err := tx.Exec(`UPDATE system_settings SET value = $2, updated_at = NOW() WHERE key = $1`, KeySystemIdentity, newValue); err != nil {
+		return nil, fmt.Errorf("failed to save system identity: %w", err)
 	}
-
-	return nil
+	if err := tx.Commit(); err != nil {
+		return nil, fmt.Errorf("failed to commit system identity: %w", err)
+	}
+	return &identity, nil
 }

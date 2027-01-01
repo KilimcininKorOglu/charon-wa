@@ -76,6 +76,16 @@ func checkNewAddress(t *testing.T, upload func(color.Color) string) {
 	}
 }
 
+// replaceSystemImages checks and stores the brand images of the form, as the identity
+// form does.
+func replaceSystemImages(c echo.Context, identity *model.SystemIdentity) error {
+	images, errResp := readSystemImages(c)
+	if errResp != nil {
+		return errResp
+	}
+	return storeSystemImages(c, identity, images)
+}
+
 func TestNewBrandImageHasANewAddress(t *testing.T) {
 	t.Chdir(t.TempDir())
 	for _, key := range systemImageKeys {
