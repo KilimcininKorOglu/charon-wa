@@ -15,6 +15,7 @@ export default defineConfig({
       // The Messages page opens the WebSocket /api/listen/:instanceId.
       '/api': { target: apiTarget, ws: true },
       '/auth': apiTarget,
+      '/mcp': apiTarget,
       '/uploads': apiTarget,
       '/ws': {
         target: wsTarget,

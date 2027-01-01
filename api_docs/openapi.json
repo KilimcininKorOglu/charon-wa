@@ -4440,6 +4440,123 @@
         "operationId": "getSSOCallback"
       }
     },
+    "/api/system/mcp": {
+      "get": {
+        "summary": "MCP Settings",
+        "deprecated": false,
+        "description": "Returns the switches and the addresses of the two MCP servers. Every role may read them.",
+        "tags": [
+          "System Profile"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MCPSettings"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "getSystemMCP"
+      },
+      "post": {
+        "summary": "Update MCP Settings",
+        "deprecated": false,
+        "description": "Switches the MCP servers on or off. A switch that is not in the body stays as it is. A change holds from the next request on. Admin only, and an API key is refused.",
+        "tags": [
+          "System Profile"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "user_enabled": {
+                    "type": "boolean"
+                  },
+                  "admin_enabled": {
+                    "type": "boolean"
+                  }
+                }
+              },
+              "example": {
+                "user_enabled": true,
+                "admin_enabled": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/MCPSettings"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            },
+            "headers": {}
+          },
+          "403": {
+            "description": "The role is not admin, or the request has an API key"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "operationId": "updateSystemMCP"
+      }
+    },
     "/api/system/sso": {
       "get": {
         "summary": "SSO Settings",
@@ -7558,6 +7675,35 @@
           "last_login_at": { "type": "string", "format": "date-time" },
           "phone_default_region": { "type": "string" }
         }
+      },
+      "MCPSettings": {
+        "type": "object",
+        "properties": {
+          "user_enabled": {
+            "type": "boolean",
+            "description": "The server for WhatsApp accounts, messages and warming is on"
+          },
+          "admin_enabled": {
+            "type": "boolean",
+            "description": "The server for users, files and settings is on"
+          },
+          "user_url": {
+            "type": "string",
+            "description": "Address of the user server",
+            "example": "https://charon.example.com/mcp/user"
+          },
+          "admin_url": {
+            "type": "string",
+            "description": "Address of the admin server",
+            "example": "https://charon.example.com/mcp/admin"
+          }
+        },
+        "required": [
+          "user_enabled",
+          "admin_enabled",
+          "user_url",
+          "admin_url"
+        ]
       },
       "SSOSettings": {
         "type": "object",

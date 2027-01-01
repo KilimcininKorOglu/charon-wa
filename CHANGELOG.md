@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- AI applications such as Claude can use Charon through two MCP servers: `/mcp/user` for WhatsApp accounts, messages and warming, and `/mcp/admin` for users, files and settings. Both are off at first, and an admin switches them on on the System page. They need an API key and give no more rights than the key has
 - Users can sign in with SSO through an OpenID Connect provider such as Google, Microsoft Entra ID, Keycloak, Authentik or Okta. An admin sets it up on the System page and switches it on and off there, without a restart. Optional settings create accounts for chosen email domains and switch the password login off for everyone except admins
 - Charon has its own logo and favicon: a hooded ferryman in a boat, inside a speech bubble. The login page and the menu show it
 - A link to the web UI shows a picture, a title and a description in WhatsApp and other chat apps. The picture is loaded from `BASEURL`, so set it to the public host. `GET /` therefore answers the known link preview programs with the web UI and not with the health check
@@ -10,6 +11,7 @@
 - Search engines no longer list the web UI: every answer carries `X-Robots-Tag: noindex`. There is now a real `robots.txt`, and a missing file such as `/sitemap.xml` answers 404 and not the page of the web UI
 
 ### Changed
+- The default of `RATE_LIMIT_BURST` is 20 and not 10, because one page of the web UI can send 11 requests at once and a part of it then failed to load. If you set this variable yourself, set it to at least 20
 - A release has archives only for Linux (amd64 and arm64). On macOS and Windows build Charon from the source
 - The `db-init` service stops with an error when it cannot create a database. Before, it reported success and the API failed later. The user in `DB_INIT_URL` needs the right to create databases, unless `whatsmeow` and `charon` exist already
 - A worker config with a maximum interval below the minimum is refused with `400`. Before, the worker ignored the maximum and sent at a fixed pace. `0` still means no maximum

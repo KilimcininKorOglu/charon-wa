@@ -29,6 +29,7 @@ import (
 	"charon/internal/handler"
 	warmingHandler "charon/internal/handler/warming"
 	"charon/internal/helper"
+	"charon/internal/mcpserver"
 	customMiddleware "charon/internal/middleware"
 	"charon/internal/model"
 	"charon/internal/service"
@@ -486,7 +487,7 @@ func cacheControlForPath(path string) string {
 		return cacheStaticFile
 	case strings.HasPrefix(path, "/uploads/"):
 		return cachePrivateUpload
-	case noStorePaths[path] || strings.HasPrefix(path, "/api/") || strings.HasPrefix(path, "/auth/"):
+	case noStorePaths[path] || slices.ContainsFunc([]string{"/api/", "/auth/", "/mcp/"}, func(prefix string) bool { return strings.HasPrefix(path, prefix) }):
 		return cacheNoStore
 	}
 	return cacheSPAShell
@@ -548,9 +549,10 @@ func serveCachedFile(c echo.Context, path string) error {
 // serveSPAShell serves the entry page of the web UI. Link previews need the
 // complete address of the picture, which only the running server knows. The
 // ETag comes from the content, so a new address also makes a new page. No page
-// address has a file extension, so a path with one names a missing file.
+// address has a file extension, so a path with one names a missing file. An MCP client
+// looks below /.well-known for a login with OAuth, which Charon does not offer.
 func serveSPAShell(c echo.Context) error {
-	if path.Ext(c.Request().URL.Path) != "" {
+	if address := c.Request().URL.Path; path.Ext(address) != "" || strings.HasPrefix(address, "/.well-known/") {
 		return echo.ErrNotFound
 	}
 	page, err := os.ReadFile(spaShellPath)
@@ -648,7 +650,8 @@ func rateLimitClient(c echo.Context) (string, error) {
 // of all users from one address and limits each user itself, so it is not counted here.
 func setupRateLimiter(e *echo.Echo) {
 	rateLimit := rate.Limit(helper.GetEnvAsPositiveInt("RATE_LIMIT_PER_SECOND", 10))
-	rateBurst := helper.GetEnvAsPositiveInt("RATE_LIMIT_BURST", 10)
+	// One page of the web UI needs up to 11 requests at once.
+	rateBurst := helper.GetEnvAsPositiveInt("RATE_LIMIT_BURST", 20)
 	rateWindow := helper.GetEnvAsInt("RATE_LIMIT_WINDOW_MINUTES", 3)
 
 	e.Use(middleware.RateLimiterWithConfig(middleware.RateLimiterConfig{
@@ -860,6 +863,9 @@ func main() {
 	e.HTTPErrorHandler = httpErrorHandler
 
 	registerAPIRoutes(e, api, hub)
+	if err := registerMCPRoutes(e); err != nil {
+		log.Fatal(err)
+	}
 	runServer(e, hub, stored)
 }
 
@@ -884,6 +890,9 @@ func registerAPIRoutes(e *echo.Echo, api *echo.Group, hub *ws.Hub) {
 	// Only a session may change these, or a leaked key could send every login to another provider.
 	api.GET("/system/sso", handler.GetSSOConfigHandler, customMiddleware.RequireAdmin)
 	api.POST("/system/sso", handler.UpdateSSOConfigHandler, customMiddleware.RequireAdmin, customMiddleware.RequireSession)
+	// A key that an AI application uses must not switch its own server on again.
+	api.GET("/system/mcp", handler.GetMCPConfigHandler)
+	api.POST("/system/mcp", handler.UpdateMCPConfigHandler, customMiddleware.RequireAdmin, customMiddleware.RequireSession)
 	api.GET("/system/phone-config", handler.GetPhoneConfigHandler)                                    // The region the parser uses
 	api.POST("/system/phone-config", handler.UpdatePhoneConfigHandler, customMiddleware.RequireAdmin) // Deployment-wide, admin only
 
@@ -1043,6 +1052,27 @@ func registerAPIRoutes(e *echo.Echo, api *echo.Group, hub *ws.Hub) {
 	// Logs (Execution History - Read Only)
 	warming.GET("/logs", warmingHandler.GetAllWarmingLogs)
 	warming.GET("/logs/:id", warmingHandler.GetWarmingLogByID)
+}
+
+// registerMCPRoutes serves the two MCP servers, whose tools call the routes of e. They take
+// only an API key, never the session cookie, so a web page cannot use them. The library
+// answers GET and DELETE with 405, which tells a client that there is no session.
+func registerMCPRoutes(e *echo.Echo) error {
+	user, err := mcpserver.NewUserHandler(e, resolveVersion())
+	if err != nil {
+		return fmt.Errorf("user MCP server: %w", err)
+	}
+	admin, err := mcpserver.NewAdminHandler(e, resolveVersion())
+	if err != nil {
+		return fmt.Errorf("admin MCP server: %w", err)
+	}
+
+	methods := []string{http.MethodGet, http.MethodPost, http.MethodDelete}
+	e.Match(methods, mcpserver.UserPath, user, customMiddleware.AcceptBearerKey, customMiddleware.APIKeyAuthMiddleware(),
+		handler.RequireMCPServer(func(cfg *model.MCPConfig) bool { return cfg.UserEnabled }))
+	e.Match(methods, mcpserver.AdminPath, admin, customMiddleware.AcceptBearerKey, customMiddleware.APIKeyAuthMiddleware(),
+		customMiddleware.RequireAdmin, handler.RequireMCPServer(func(cfg *model.MCPConfig) bool { return cfg.AdminEnabled }))
+	return nil
 }
 
 // registerHealthRoutes serves the health check and the site address.

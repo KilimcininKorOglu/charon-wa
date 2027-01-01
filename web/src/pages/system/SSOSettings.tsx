@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react"
-import { Copy, LogIn } from "lucide-react"
+import { LogIn } from "lucide-react"
 import toast from "react-hot-toast"
 import { Button } from "../../components/ui/Button"
 import { Card } from "../../components/ui/Card"
 import { CheckField } from "../../components/ui/CheckField"
+import { CopyAddress } from "../../components/ui/CopyAddress"
 import { Input } from "../../components/ui/Input"
 import { LoadError } from "../../components/ui/LoadError"
 import api from "../../lib/api"
@@ -37,27 +38,6 @@ interface FieldsProps {
   onChange: (change: Partial<SSOForm>) => void
 }
 
-function RedirectAddress({ url }: { url: string }) {
-  const copy = async () => {
-    try {
-      // Over plain HTTP the browser has no navigator.clipboard, which also throws here.
-      await navigator.clipboard.writeText(url)
-      toast.success("Copied to clipboard")
-    } catch { toast.error("The browser did not allow copying. Select the address and copy it by hand.") }
-  }
-  return (
-    <div>
-      <p className="text-xs text-cyber-green-dim uppercase tracking-wider mb-1.5">Redirect Address for the Provider</p>
-      <div className="flex items-center gap-2">
-        <code className="text-sm text-cyber-green select-all break-all">{url}</code>
-        <button type="button" onClick={copy} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer shrink-0" title="Copy the redirect address">
-          <Copy size={14} />
-        </button>
-      </div>
-    </div>
-  )
-}
-
 function ProviderFields({ form, onChange }: FieldsProps) {
   return (
     <div className="space-y-3">
@@ -70,7 +50,7 @@ function ProviderFields({ form, onChange }: FieldsProps) {
           placeholder={form.client_secret_set ? "Leave empty to keep the current one" : ""}
           onChange={(e) => onChange({ client_secret: e.target.value })} />
       </div>
-      <RedirectAddress url={form.redirect_url} />
+      <CopyAddress label="Redirect Address for the Provider" url={form.redirect_url} />
     </div>
   )
 }

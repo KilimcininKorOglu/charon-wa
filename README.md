@@ -25,6 +25,7 @@ Charon sends and receives messages in real time, warms up new numbers, and sends
 - [Local Development](#local-development)
 - [Web UI](#web-ui)
 - [Authentication](#authentication)
+- [AI Applications (MCP)](#ai-applications-mcp)
 - [API Overview](#api-overview)
 - [Profile and API Keys](#profile-and-api-keys)
 - [Instances](#instances)
@@ -78,6 +79,7 @@ Charon sends and receives messages in real time, warms up new numbers, and sends
 - Three roles (`admin`, `user`, `viewer`) and access per instance.
 - Server-side sessions for the web UI, and API keys for other applications.
 - Single sign-on (SSO) with an OpenID Connect provider such as Google, Microsoft Entra ID, Keycloak, Authentik or Okta.
+- Two MCP servers, one for users and one for admins, so AI applications such as Claude can use Charon.
 
 ## Tech Stack
 
@@ -216,7 +218,7 @@ The old names `PHONE_COUNTRY_CODE` and `ALLOW_9_DIGIT_PHONE_NUMBER` still work b
 | `MAX_INSTANCES_PER_USER`    | `10`    | Instances that a user who is not an admin can create   |
 | `OUTBOX_MAX_DAILY_PER_USER` | `10000` | Messages that a user can queue per day                 |
 | `RATE_LIMIT_PER_SECOND`     | `10`    | Requests per second from one IP address                |
-| `RATE_LIMIT_BURST`          | `10`    | Requests that may arrive at once                       |
+| `RATE_LIMIT_BURST`          | `20`    | Requests that may arrive at once                       |
 | `RATE_LIMIT_WINDOW_MINUTES` | `3`     | Minutes until an inactive address is forgotten         |
 | `MAX_FILE_SIZE_IMAGE_MB`    | `5`     | Largest image that can be sent                         |
 | `MAX_FILE_SIZE_VIDEO_MB`    | `16`    | Largest video that can be sent                         |
@@ -382,13 +384,13 @@ The binaries are built for arm64. The data of the containers is in `docker-data/
 | Outbox    | See the queued messages and their status                                  |
 | Users     | Manage users, roles and access to instances (admin)                       |
 | Profile   | Change your name, avatar, password and country, and manage your API keys  |
-| System    | Company details, logos, the default phone region and SSO                  |
+| System    | Company details, logos, the default phone region, SSO and the MCP servers |
 
 The API server serves the built web UI from `web/dist`.
 
 ## Authentication
 
-The `/api` routes accept a session cookie or an API key, with two exceptions: the two enqueue routes of the outbox accept only an API key, and the creation and deletion of API keys and a change of the SSO settings need a session. The WebSocket `/ws` accepts only the cookie.
+The `/api` routes accept a session cookie or an API key, with two exceptions: the two enqueue routes of the outbox accept only an API key, and the creation and deletion of API keys and a change of the SSO or MCP settings need a session. The WebSocket `/ws` accepts only the cookie.
 
 ### Sessions
 
@@ -438,9 +440,37 @@ An optional `application` binds the key to one application name of the outbox. I
 
 An admin creates the accounts, or SSO creates them for the email domains that an admin allows. There is no public registration.
 
+## AI Applications (MCP)
+
+Charon has two servers for the Model Context Protocol (MCP). An AI application that supports MCP over HTTP can use them as tools.
+
+| Server | Address      | Who can use it   | Tools                                                                                                            |
+|:-------|:-------------|:-----------------|:-----------------------------------------------------------------------------------------------------------------|
+| User   | `/mcp/user`  | Every API key    | WhatsApp accounts, messages, contacts, groups, webhooks, the outbox, worker configurations, warming, own profile |
+| Admin  | `/mcp/admin` | Keys of an admin | Statistics, users, access to instances, uploaded files, company details, the default phone region                |
+
+Both servers are off at first. An admin switches each one on or off on the System page. A change holds from the next request on.
+
+1. Switch the server on and copy its address. It comes from `BASEURL`.
+2. Create an API key on the Profile page.
+3. Add the server to the AI application with the key in the header `Authorization: Bearer YOUR_API_KEY` or `X-API-Key: YOUR_API_KEY`.
+
+For Claude Code:
+
+```bash
+claude mcp add --transport http charon https://charon.example.com/mcp/user \
+  --header "Authorization: Bearer YOUR_API_KEY"
+```
+
+- **Rights:** A tool can do what the API key can do on the `/api` routes, and nothing more. The tools can send messages and change or delete data. Tools that delete are marked as destructive, but only the AI application decides whether it asks you first.
+- **Login:** There is no login with OAuth. An application that supports only OAuth cannot connect.
+- **Only in the web UI:** API keys, the SSO settings, the two switches, avatars and logos.
+- **Files:** A tool sends a file from a public address. It cannot upload one.
+- **Rate limit:** Each tool call counts as two requests of `RATE_LIMIT_PER_SECOND`.
+
 ## API Overview
 
-[`api_docs/openapi.json`](api_docs/openapi.json) is an OpenAPI 3.0 description of all 73 paths. A test checks that its routes match the server.
+[`api_docs/openapi.json`](api_docs/openapi.json) is an OpenAPI 3.0 description of all 74 paths. A test checks that its routes match the server.
 
 Successful answers have the result in `data`:
 
@@ -841,7 +871,7 @@ A failed message has the status `2`, the text `failed` and the reason in `error_
 
 ## Administration
 
-These routes need the role `admin`, except the two marked with "all roles".
+These routes need the role `admin`, except the three marked with "all roles".
 
 | Method | Endpoint                                     | Description                                                                                     |
 |:-------|:---------------------------------------------|:------------------------------------------------------------------------------------------------|
@@ -862,6 +892,8 @@ These routes need the role `admin`, except the two marked with "all roles".
 | POST   | `/api/system/phone-config`                   | Change it with `default_region`                                                                 |
 | GET    | `/api/system/sso`                            | Get the SSO settings without the client secret                                                  |
 | POST   | `/api/system/sso`                            | Replace the SSO settings. Needs a session, so an API key gets `403`                             |
+| GET    | `/api/system/mcp`                            | Get the switches and addresses of the MCP servers (all roles)                                   |
+| POST   | `/api/system/mcp`                            | Change `user_enabled` or `admin_enabled`. Needs a session, so an API key gets `403`             |
 
 An admin cannot delete, deactivate or demote their own account. At least one active admin always remains. The warming scripts and templates of a deleted user go to the admin who deletes the user. The rooms stay without an owner, and only admins see them.
 
@@ -886,13 +918,13 @@ An admin cannot delete, deactivate or demote their own account. At least one act
 
 ## HTTP Caching and Search Engines
 
-| Path                                                            | `Cache-Control`                       | Validation      |
-|:----------------------------------------------------------------|:--------------------------------------|:----------------|
-| `/assets/*`                                                     | `public, max-age=31536000, immutable` | none            |
-| Favicons, touch icon, `/og-image.png`, `/robots.txt`            | `public, max-age=3600`                | weak ETag       |
-| Pages of the web UI                                             | `public, max-age=300`                 | weak ETag       |
-| `/uploads/*`                                                    | `private, no-cache`                   | `Last-Modified` |
-| `/`, `/health`, `/ws`, `/login`, `/logout`, `/auth/*`, `/api/*` | `no-store`                            | none            |
+| Path                                                                      | `Cache-Control`                       | Validation      |
+|:--------------------------------------------------------------------------|:--------------------------------------|:----------------|
+| `/assets/*`                                                               | `public, max-age=31536000, immutable` | none            |
+| Favicons, touch icon, `/og-image.png`, `/robots.txt`                      | `public, max-age=3600`                | weak ETag       |
+| Pages of the web UI                                                       | `public, max-age=300`                 | weak ETag       |
+| `/uploads/*`                                                              | `private, no-cache`                   | `Last-Modified` |
+| `/`, `/health`, `/ws`, `/login`, `/logout`, `/auth/*`, `/api/*`, `/mcp/*` | `no-store`                            | none            |
 
 Every error answer and every request other than `GET` and `HEAD` has `no-store`.
 

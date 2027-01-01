@@ -5,6 +5,7 @@ import (
 	"errors"
 	"log"
 	"net/http"
+	"strings"
 
 	"charon/internal/model"
 	"charon/internal/service"
@@ -28,6 +29,19 @@ func APIKeyAuthMiddleware() echo.MiddlewareFunc {
 			}
 			return serveWithAPIKey(c, apiKey, next)
 		}
+	}
+}
+
+// AcceptBearerKey lets a client send its API key as "Authorization: Bearer", the only
+// header that many AI applications can set.
+func AcceptBearerKey(next echo.HandlerFunc) echo.HandlerFunc {
+	return func(c echo.Context) error {
+		header := c.Request().Header
+		scheme, key, _ := strings.Cut(header.Get(echo.HeaderAuthorization), " ")
+		if header.Get("X-API-Key") == "" && strings.EqualFold(scheme, "Bearer") {
+			header.Set("X-API-Key", strings.TrimSpace(key))
+		}
+		return next(c)
 	}
 }
 

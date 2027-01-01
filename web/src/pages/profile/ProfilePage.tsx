@@ -11,6 +11,7 @@ import { apiFailure } from "../../lib/apiError"
 import { useSystemRegion } from "../../lib/phone"
 import type { ApiResponse, User, APIKey } from "../../lib/types"
 import { ApiKeyList } from "./ApiKeyList"
+import { MCPAddresses } from "./MCPAddresses"
 import toast from "react-hot-toast"
 
 export function ProfilePage() {
@@ -303,6 +304,7 @@ export function ProfilePage() {
         )}
 
         <ApiKeyList keys={apiKeys} error={keysError} onRetry={fetchApiKeys} onDelete={handleDeleteKey} />
+        <MCPAddresses isAdmin={user.role === "admin"} />
       </Card>
     </div>
   )

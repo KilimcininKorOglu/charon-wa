@@ -45,6 +45,21 @@ func TestRateLimitsCountAnIPv6NetworkAsOneClient(t *testing.T) {
 	}
 }
 
+// The System page sends 11 requests at once. Without room for them a part of it stays empty.
+func TestDefaultRateLimitLetsAPageLoad(t *testing.T) {
+	t.Setenv("RATE_LIMIT_BURST", "")
+	t.Setenv("RATE_LIMIT_PER_SECOND", "1")
+	e := echo.New()
+	e.IPExtractor = echo.ExtractIPDirect()
+	setupRateLimiter(e)
+	e.GET("/", func(c echo.Context) error { return c.NoContent(http.StatusOK) })
+	for request := range 11 {
+		if rec := serveGet(e, "/", nil); rec.Code != http.StatusOK {
+			t.Fatalf("request %d = %d, want 200", request+1, rec.Code)
+		}
+	}
+}
+
 // The global limit must count in the same way as the one of the login.
 func TestGlobalRateLimitCountsAnIPv6Network(t *testing.T) {
 	t.Setenv("RATE_LIMIT_BURST", "1")

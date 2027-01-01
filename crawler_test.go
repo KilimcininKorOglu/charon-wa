@@ -54,12 +54,14 @@ func TestRobotsFileLetsCrawlersReadNoindex(t *testing.T) {
 func TestMissingFileIsNotAnsweredWithThePage(t *testing.T) {
 	e := newCacheTestServer(t, "1000")
 	for path, status := range map[string]int{
-		"/sitemap.xml":      http.StatusNotFound,
-		"/llms.txt":         http.StatusNotFound,
-		"/old/picture.png":  http.StatusNotFound,
-		"/warming/rooms":    http.StatusOK,
-		"/an-unknown-page":  http.StatusOK,
-		"/login?next=a.txt": http.StatusOK,
+		"/sitemap.xml":     http.StatusNotFound,
+		"/llms.txt":        http.StatusNotFound,
+		"/old/picture.png": http.StatusNotFound,
+		// An MCP client reads this one as the description of a login with OAuth.
+		"/.well-known/oauth-protected-resource": http.StatusNotFound,
+		"/warming/rooms":                        http.StatusOK,
+		"/an-unknown-page":                      http.StatusOK,
+		"/login?next=a.txt":                     http.StatusOK,
 	} {
 		if rec := serveGet(e, path, nil); rec.Code != status {
 			t.Errorf("%s: status = %d, want %d", path, rec.Code, status)

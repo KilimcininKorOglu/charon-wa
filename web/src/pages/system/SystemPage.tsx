@@ -9,6 +9,7 @@ import { apiFailure } from "../../lib/apiError"
 import { reloadSystemRegion } from "../../lib/phone"
 import { useAuthStore } from "../../stores/authStore"
 import type { ApiResponse } from "../../lib/types"
+import { MCPSettings } from "./MCPSettings"
 import { SSOSettings } from "./SSOSettings"
 import toast from "react-hot-toast"
 
@@ -270,6 +271,7 @@ export function SystemPage() {
       )}
 
       {isAdmin && <SSOSettings />}
+      {isAdmin && <MCPSettings />}
     </div>
   )
 }
