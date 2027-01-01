@@ -2,6 +2,7 @@ package middleware
 
 import (
 	"crypto/sha256"
+	"strings"
 	"sync"
 
 	"charon/internal/helper"
@@ -16,10 +17,11 @@ var workerKeys sync.Map
 
 // IsOutboxWorker reports a request of the outbox worker. The header alone proves nothing,
 // so its key must have passed the login check as the key of an admin before. The first
-// request after a start is therefore counted like any other.
+// request after a start is therefore counted like any other. Only the login check of /api
+// notices that a key lost its rights, so a request for another path is always counted.
 func IsOutboxWorker(c echo.Context) bool {
 	header := c.Request().Header
-	if header.Get(helper.OutboxWorkerHeader) == "" {
+	if header.Get(helper.OutboxWorkerHeader) == "" || !strings.HasPrefix(c.Request().URL.Path, "/api/") {
 		return false
 	}
 	_, known := workerKeys.Load(sha256.Sum256([]byte(header.Get("X-API-Key"))))

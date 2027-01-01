@@ -94,10 +94,10 @@ func TestOnlyTheOutboxWorkerIsNotLimited(t *testing.T) {
 	e := newServerWithLimits(t)
 	// refused counts the 429 answers of 40 requests that arrive at once from a new address.
 	address := 0
-	refused := func(header map[string]string) (count int) {
+	refusedAt := func(path string, header map[string]string) (count int) {
 		address++
 		for range 40 {
-			req := httptest.NewRequest(http.MethodGet, "/api/api-keys", nil)
+			req := httptest.NewRequest(http.MethodGet, path, nil)
 			req.RemoteAddr = "192.0.2." + strconv.Itoa(address) + ":1"
 			for name, value := range header {
 				req.Header.Set(name, value)
@@ -110,6 +110,7 @@ func TestOnlyTheOutboxWorkerIsNotLimited(t *testing.T) {
 		}
 		return count
 	}
+	refused := func(header map[string]string) int { return refusedAt("/api/api-keys", header) }
 
 	for name, header := range map[string]map[string]string{
 		"no key":                       {helper.OutboxWorkerHeader: "1"},
@@ -125,6 +126,16 @@ func TestOnlyTheOutboxWorkerIsNotLimited(t *testing.T) {
 	if count := refused(worker); count != 0 {
 		t.Errorf("%d requests of the worker were refused", count)
 	}
+	// No login check runs there, so the server cannot notice a deleted key.
+	if count := refusedAt("/missing.js", worker); count == 0 {
+		t.Error("the key lifts the limit outside of the API")
+	}
+	dbtest.MustExec(t, `UPDATE users SET role = 'user' WHERE id = 1`)
+	if count := refused(worker); count == 0 {
+		t.Error("the key of a former admin is still not limited")
+	}
+	dbtest.MustExec(t, `UPDATE users SET role = 'admin' WHERE id = 1`)
+	refused(worker) // the key has the rights of the worker again
 	dbtest.MustExec(t, `DELETE FROM api_keys WHERE id = $1`, adminKeyID)
 	if count := refused(worker); count == 0 {
 		t.Error("the deleted key is still not limited")
