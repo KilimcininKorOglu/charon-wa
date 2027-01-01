@@ -46,6 +46,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- Each WhatsApp account registers with its own device name. Before, several accounts that waited for their QR code could get the same name
 - Two admins who save the company details at the same time no longer undo each other's change
 - An update of a worker config keeps a stop or another change that runs at the same moment
 - The Docker example of the README connects the worker to the API

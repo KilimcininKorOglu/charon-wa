@@ -23,8 +23,10 @@ import (
 
 	"go.mau.fi/whatsmeow"
 	waProto "go.mau.fi/whatsmeow/proto/waCompanionReg"
+	"go.mau.fi/whatsmeow/proto/waWa6"
 	"go.mau.fi/whatsmeow/types"
 	"go.mau.fi/whatsmeow/types/events"
+	"google.golang.org/protobuf/proto"
 )
 
 var (
@@ -556,6 +558,32 @@ func connectStoredDevice(session *model.Session) {
 	fmt.Printf("✓ Loaded: %s (instance: %s)\n", session.JID, session.ID)
 }
 
+// The device properties are shared by all clients of the process, so they are set once
+// and hold only what is equal for all.
+func init() {
+	store.DeviceProps.PlatformType = waProto.DeviceProps_DESKTOP.Enum()
+	store.DeviceProps.RequireFullSync = new(false)
+}
+
+// nameDevice sets the name under which the client registers. The library reads the shared
+// properties at the handshake, which can be long after the creation of the client.
+func nameDevice(client *whatsmeow.Client, name string) error {
+	properties := proto.CloneOf(store.DeviceProps)
+	properties.Os = &name
+	encoded, err := proto.Marshal(properties)
+	if err != nil {
+		return fmt.Errorf("failed to encode the device name: %w", err)
+	}
+	client.GetClientPayload = func() *waWa6.ClientPayload {
+		payload := client.Store.GetClientPayload()
+		if payload.DevicePairingData != nil { // a linked device logs in without a name
+			payload.DevicePairingData.DeviceProps = encoded
+		}
+		return payload
+	}
+	return nil
+}
+
 func CreateSession(instanceID string) (*model.Session, error) {
 	sessionsLock.Lock()
 	defer sessionsLock.Unlock()
@@ -578,17 +606,15 @@ func CreateSession(instanceID string) (*model.Session, error) {
 	// Combine OS with unique name: "Windows (Charon-a1b2)"
 	customOsName := fmt.Sprintf("%s (Charon-%s)", randomOS, randomID)
 
-	// Set Global Device Props (will be used by NewDevice)
-	store.DeviceProps.Os = new(customOsName)
-	store.DeviceProps.PlatformType = waProto.DeviceProps_DESKTOP.Enum()
-	store.DeviceProps.RequireFullSync = new(false)
-
 	// Create new device
 	deviceStore := database.Container.NewDevice()
 
 	// Create whatsmeow client
 	clientLog := waLog.Stdout("Client", "INFO", true)
 	client := whatsmeow.NewClient(deviceStore, clientLog)
+	if err := nameDevice(client, customOsName); err != nil {
+		return nil, err
+	}
 
 	// Add event handler
 	client.AddEventHandler(eventHandler(instanceID))
