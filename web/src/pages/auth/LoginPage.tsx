@@ -32,13 +32,13 @@ export function LoginPage() {
       <div className="w-full max-w-sm">
         {/* Header */}
         <div className="text-center mb-8">
+          <img src="/favicon.svg" alt="" className="w-20 h-20 mx-auto mb-4" />
           <h1 className="text-3xl font-bold text-cyber-green tracking-wider">
             Charon
           </h1>
           <p className="text-xs text-cyber-green-muted mt-2 uppercase tracking-[0.3em]">
             Authentication Required
           </p>
-          <div className="mt-4 h-px bg-gradient-to-r from-transparent via-cyber-green/30 to-transparent" />
         </div>
 
         {/* Form */}

@@ -11,6 +11,10 @@ var WarmingAutoReplyCooldown int // seconds
 // out to os.Getenv on every request.
 var CookieSecure bool
 
+// PublicURL is the address of the web UI with its scheme, built at startup from
+// BASEURL and COOKIE_SECURE. It is empty when BASEURL is not set.
+var PublicURL string
+
 // CorsAllowOrigins is the validated, trimmed list of origins allowed by CORS
 // and the WebSocket upgrade handshake. Populated once at startup in main.go.
 var CorsAllowOrigins []string

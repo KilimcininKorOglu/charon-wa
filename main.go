@@ -1,14 +1,19 @@
 package main
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
 	"database/sql"
 	"errors"
 	"fmt"
+	"html"
 	"log"
 	"net/http"
 	"os"
 	"os/signal"
+	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -82,6 +87,7 @@ func loadFeatureFlags() {
 
 	// Cookie security flag — default true, only disable for plain http localhost dev.
 	config.CookieSecure = os.Getenv("COOKIE_SECURE") != "false"
+	config.PublicURL = publicURL(os.Getenv("BASEURL"), config.CookieSecure)
 
 	config.WarmingAutoReplyCooldown = helper.GetEnvAsPositiveInt("WARMING_AUTO_REPLY_COOLDOWN", 60)
 }
@@ -233,13 +239,23 @@ func pingDatabase(ctx context.Context, checks map[string]string, name string, db
 	return true
 }
 
-// siteRootHandler serves the web UI to a browser. Every other client gets the
-// health check, because monitors used this address before /health existed.
+// linkPreviewAgents matches the programs that load a shared link to show its
+// title and picture. They accept any type and do not ask for HTML by name.
+var linkPreviewAgents = regexp.MustCompile(`(?i)facebookexternalhit|whatsapp|twitterbot|telegrambot|linkedinbot|slackbot|discordbot`)
+
+func wantsWebUI(req *http.Request) bool {
+	return strings.Contains(req.Header.Get(echo.HeaderAccept), echo.MIMETextHTML) ||
+		linkPreviewAgents.MatchString(req.UserAgent())
+}
+
+// siteRootHandler serves the web UI to a browser and to link previews. Every
+// other client gets the health check, because monitors used this address before
+// /health existed.
 func siteRootHandler(c echo.Context) error {
 	c.Response().Header().Add(echo.HeaderVary, echo.HeaderAccept)
-	if strings.Contains(c.Request().Header.Get(echo.HeaderAccept), echo.MIMETextHTML) {
+	if wantsWebUI(c.Request()) {
 		if _, err := os.Stat(spaShellPath); err == nil {
-			return serveCachedFile(c, spaShellPath)
+			return serveSPAShell(c)
 		}
 	}
 	return healthCheckHandler(c)
@@ -379,6 +395,10 @@ const (
 // spaShellPath is the entry page of the built web UI.
 const spaShellPath = "./web/dist/index.html"
 
+// brandFiles are the pictures that browsers and chat apps load from the site
+// address. Each one is a file of web/public.
+var brandFiles = []string{"/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/og-image.png"}
+
 // Paths that must never be stored: the health probe, the site address, whose
 // answer depends on the client, the WebSocket upgrade and the two
 // authentication endpoints.
@@ -397,7 +417,7 @@ func cacheControlForPath(path string) string {
 	switch {
 	case strings.HasPrefix(path, "/assets/"):
 		return cacheImmutableAsset
-	case path == "/favicon.svg":
+	case slices.Contains(brandFiles, path):
 		return cacheStaticFile
 	case strings.HasPrefix(path, "/uploads/"):
 		return cachePrivateUpload
@@ -448,6 +468,32 @@ func serveCachedFile(c echo.Context, path string) error {
 		c.Response().Header().Set("ETag", etag)
 	}
 	return c.File(path)
+}
+
+// serveSPAShell serves the entry page of the web UI. Link previews need the
+// complete address of the picture, which only the running server knows. The
+// ETag comes from the content, so a new address also makes a new page.
+func serveSPAShell(c echo.Context) error {
+	page, err := os.ReadFile(spaShellPath)
+	if err != nil {
+		return echo.ErrNotFound
+	}
+	page = bytes.Replace(page, []byte(`content="/og-image.png"`),
+		[]byte(`content="`+html.EscapeString(config.PublicURL)+`/og-image.png"`), 1)
+	c.Response().Header().Set("ETag", fmt.Sprintf(`W/"%x"`, sha256.Sum256(page)))
+	http.ServeContent(c.Response(), c.Request(), "index.html", time.Time{}, bytes.NewReader(page))
+	return nil
+}
+
+// publicURL builds the address of the web UI from BASEURL, which has no scheme.
+func publicURL(host string, secure bool) string {
+	switch {
+	case host == "":
+		return ""
+	case secure:
+		return "https://" + host
+	}
+	return "http://" + host
 }
 
 // staticGetHead serves a directory tree on both GET and HEAD. e.Static
@@ -814,17 +860,16 @@ func registerHealthRoutes(e *echo.Echo) {
 func registerSPARoutes(e *echo.Echo) {
 	staticGetHead(e, "/assets", "./web/dist/assets")
 
-	favicon := func(c echo.Context) error {
-		return serveCachedFile(c, "./web/dist/favicon.svg")
+	for _, path := range brandFiles {
+		picture := func(c echo.Context) error {
+			return serveCachedFile(c, "./web/dist"+path)
+		}
+		e.GET(path, picture)
+		e.HEAD(path, picture)
 	}
-	e.GET("/favicon.svg", favicon)
-	e.HEAD("/favicon.svg", favicon)
 
-	shell := func(c echo.Context) error {
-		return serveCachedFile(c, spaShellPath)
-	}
-	e.GET("/*", shell)
-	e.HEAD("/*", shell)
+	e.GET("/*", serveSPAShell)
+	e.HEAD("/*", serveSPAShell)
 }
 
 // runServer starts the warming worker and the HTTP server, then blocks until a

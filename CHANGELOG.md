@@ -2,6 +2,10 @@
 
 ## [Unreleased]
 
+### Added
+- Charon has its own logo and favicon: a hooded ferryman in a boat, inside a speech bubble. The login page and the menu show it
+- A link to the web UI shows a picture, a title and a description in WhatsApp and other chat apps. The picture is loaded from `BASEURL`, so set it to the public host. `GET /` therefore answers the known link preview programs with the web UI and not with the health check
+
 ### Changed
 - `total` of `GET /api/warming/logs` is now the number of all matching logs and not the length of the page
 - The health check has its own address, `GET /health`. `GET /` now shows the web UI in a browser and still answers other clients with the health check. A monitor that sends `Accept: text/html` must use `/health`

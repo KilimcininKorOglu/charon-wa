@@ -55,13 +55,16 @@ export function Sidebar() {
   return (
     <aside className="fixed left-0 top-0 h-screen w-56 bg-bg-secondary border-r border-border flex flex-col z-50">
       {/* Logo */}
-      <div className="px-4 py-5 border-b border-border">
-        <h1 className="text-lg font-bold text-cyber-green tracking-wider">
-          Charon
-        </h1>
-        <p className="text-[10px] text-cyber-green-muted mt-0.5 uppercase tracking-widest">
-          WhatsApp Automation
-        </p>
+      <div className="px-4 py-5 border-b border-border flex items-center gap-3">
+        <img src="/favicon.svg" alt="" className="w-9 h-9 shrink-0" />
+        <div>
+          <h1 className="text-lg font-bold text-cyber-green tracking-wider">
+            Charon
+          </h1>
+          <p className="text-[10px] text-cyber-green-muted mt-0.5 uppercase tracking-wide whitespace-nowrap">
+            WhatsApp Automation
+          </p>
+        </div>
       </div>
 
       {/* Nav */}

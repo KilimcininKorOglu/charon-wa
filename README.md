@@ -1,5 +1,10 @@
 # Charon
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-dark.svg">
+  <img src="docs/brand/logo-light.svg" alt="Charon logo: a hooded ferryman in a boat, inside a speech bubble" width="320">
+</picture>
+
 **WhatsApp Multi-Instance Automation API**
 
 REST API for WhatsApp Web automation, multi-instance management, and real-time messaging built with Go, Echo v4, and whatsmeow. Includes a cyberpunk-themed React web UI and a standalone blast outbox worker.
@@ -215,7 +220,7 @@ GET /health
 
 Returns `200 OK` when all dependencies are reachable, `503` otherwise. The response body summarises the state of the app database, the whatsmeow database, and the outbox database. All probes share one 3-second timeout, so the endpoint fails fast under overload — use it as your readiness/liveness probe.
 
-`GET /` serves the web UI to a browser. A client that does not send `Accept: text/html` still gets the health check there, so existing monitors keep working.
+`GET /` serves the web UI to a browser and to the link previews of chat apps. Any other client that does not send `Accept: text/html` still gets the health check there, so existing monitors keep working.
 
 ---
 
@@ -384,16 +389,16 @@ Every response carries a `Cache-Control` header. The class is chosen by request 
 | Path                                                 | Cache-Control                         | ETag                                            |
 |:-----------------------------------------------------|:--------------------------------------|:------------------------------------------------|
 | `/assets/*`                                          | `public, max-age=31536000, immutable` | none (Vite puts a content hash in the filename) |
-| `/favicon.svg`                                       | `public, max-age=3600`                | weak                                            |
+| Favicons, touch icon and `/og-image.png`             | `public, max-age=3600`                | weak                                            |
 | SPA shell (every other path)                         | `public, max-age=300`                 | weak                                            |
 | `/uploads/*`                                         | `private, no-cache`                   | none, revalidates on `Last-Modified`            |
 | `/`, `/health`, `/ws`, `/login`, `/logout`, `/api/*` | `no-store`                            | none (`/` has a weak one when it serves the UI) |
 
 A request that is not `GET` or `HEAD` always gets `no-store`. So does every answer with an error status (400 and above), for any path.
 
-ETags are **weak** (`W/"mtime-size"`). The gzip middleware re-encodes the body after the handler runs, so a strong ETag across the gzip and identity variants would violate RFC 7232. `Vary: Accept-Encoding` is set by the gzip middleware.
+ETags are **weak**: `W/"mtime-size"` for a file, and a content hash for the SPA shell, because the server writes its own address into that page. The gzip middleware re-encodes the body after the handler runs, so a strong ETag across the gzip and identity variants would violate RFC 7232. `Vary: Accept-Encoding` is set by the gzip middleware.
 
-Conditional requests are answered by `http.ServeContent`: `If-None-Match` (comma-separated lists, `*`, and `W/` validators) and `If-Modified-Since` both return `304 Not Modified`. Static trees answer `HEAD` as well as `GET`.
+Conditional requests are answered by `http.ServeContent`: `If-None-Match` (comma-separated lists, `*`, and `W/` validators) and, for files, `If-Modified-Since` return `304 Not Modified`. Static trees answer `HEAD` as well as `GET`.
 
 ---
 
@@ -409,7 +414,7 @@ Configure these in your `.env` file.
 | `APP_DATABASE_URL`    | PostgreSQL URL for application data                                                                           | --      | `postgres://user:pass@localhost:5432/app?sslmode=require`    |
 | `OUTBOX_DATABASE_URL` | PostgreSQL URL for outbox (optional)                                                                          | --      | `postgres://user:pass@localhost:5432/outbox?sslmode=require` |
 | `PORT`                | Server listening port                                                                                         | `2121`  | `3000`                                                       |
-| `BASEURL`             | Public host/IP of the server (without protocol)                                                               | --      | `127.0.0.1`                                                  |
+| `BASEURL`             | Public host/IP of the server (without protocol). Link previews load the picture of the web UI from it         | --      | `127.0.0.1`                                                  |
 | `CORS_ALLOW_ORIGINS`  | Comma-separated allowed origins (required). **Wildcards `*` and scheme-less entries are rejected on startup** | --      | `http://localhost:3000,https://app.example.com`              |
 | `BEHIND_PROXY`        | Enable `X-Real-IP` extraction behind reverse proxy                                                            | `false` | `true`                                                       |
 
