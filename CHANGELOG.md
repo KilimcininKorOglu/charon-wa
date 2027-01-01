@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- `createdAt`, `qrExpiresAt`, `connectedAt` and `disconnectedAt` of an account were wrong by some hours when the API or the database did not run in UTC. Times stored before this version stay as they are
 - A worker configuration refused a circle of more than 50 characters with a 500, although an account can have 255. It now takes 255, and a value that is too long gets a 400 with the name of its field
 - The warming templates that Charon installs could not be edited, because their lines had no `messageType`. Stored templates get it at the update
 - A user could not give a warming template a name that another user had in the same category, and the answer revealed the private name. Each user now has their own names. When a user is deleted, a template whose name the admin already has gets the suffix "(user N)"

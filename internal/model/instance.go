@@ -317,8 +317,8 @@ func UpdateInstanceOnConnected(instanceID, jid, phoneNumber, platform string) er
             platform = $3,
             status = 'online',
             is_connected = true,
-            connected_at = NOW(),
-            last_seen = NOW()
+            connected_at = NOW() AT TIME ZONE 'UTC',
+            last_seen = NOW() AT TIME ZONE 'UTC'
         WHERE instance_id = $4
     `
 	_, err := database.AppDB.Exec(query, jid, phoneNumber, platform, instanceID)
@@ -331,7 +331,7 @@ func UpdateInstanceOnDisconnected(instanceID string) error {
         SET
             status = 'disconnected',
             is_connected = false,
-            disconnected_at = NOW()
+            disconnected_at = NOW() AT TIME ZONE 'UTC'
         WHERE instance_id = $1
     `
 	_, err := database.AppDB.Exec(query, instanceID)
@@ -344,7 +344,7 @@ func UpdateInstanceOnLoggedOut(instanceID string) error {
         SET
             status = 'logged_out',
             is_connected = false,
-            disconnected_at = NOW()
+            disconnected_at = NOW() AT TIME ZONE 'UTC'
         WHERE instance_id = $1
     `
 	_, err := database.AppDB.Exec(query, instanceID)

@@ -95,7 +95,7 @@ func Login(c echo.Context) error {
 		InstanceID:  instanceID,
 		Status:      "qr_required",
 		IsConnected: false,
-		CreatedAt:   time.Now(),
+		CreatedAt:   time.Now().UTC(), // the column has no time zone
 		Circle:      req.Circle,
 		CreatedBy:   createdBy,
 	}
@@ -309,7 +309,7 @@ func handleQREvent(instanceID, event, code string) bool {
 func publishQRCode(instanceID, code string) {
 	println("\n=== QR code issued for instance:", instanceID)
 
-	expiresAt := time.Now().Add(60 * time.Second)
+	expiresAt := time.Now().UTC().Add(60 * time.Second) // the column has no time zone
 	if err := model.UpdateInstanceQR(instanceID, code, expiresAt); err != nil {
 		log.Printf("Failed to update QR info in database for instance %s: %v", instanceID, err)
 	}

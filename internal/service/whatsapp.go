@@ -682,7 +682,7 @@ func DeleteSession(instanceID string) (confirmed bool, err error) {
 	}
 
 	// Update instance status in custom DB (not deleted, just status update)
-	if err := model.UpdateInstanceStatus(instanceID, "logged_out", false, time.Now()); err != nil {
+	if err := model.UpdateInstanceStatus(instanceID, "logged_out", false, time.Now().UTC()); err != nil {
 		fmt.Printf("Warning: Failed to update instance status in DB: %v\n", err)
 	} else {
 		publishOffline(instanceID, "logged_out")
