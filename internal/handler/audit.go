@@ -44,8 +44,8 @@ func auditText(value string, limit int) sql.NullString {
 	return sql.NullString{String: string(text[:min(len(text), limit)]), Valid: true}
 }
 
-// writeFailedLogin records a refused login. The client gets the same answer for
+// writeFailedPassword records a refused password. A login gets the same answer for
 // every reason, so only the audit log tells them apart.
-func writeFailedLogin(c echo.Context, username, reason string) {
-	writeAudit(c, auditEvent{"user.login_failed", "user", username, map[string]any{"reason": reason}})
+func writeFailedPassword(c echo.Context, action, username string, reason error) {
+	writeAudit(c, auditEvent{action, "user", username, map[string]any{"reason": reason.Error()}})
 }

@@ -48,16 +48,29 @@ func writeUserAuditLog(c echo.Context, userID int64, username, action string) {
 // (existence, lockout, disabled, etc.). The returned error is an already-written
 // ErrorResponse.
 func authenticateLogin(c echo.Context, req LoginRequest) (*model.User, error) {
-	userID, lookupErr := model.GetUserIDByUsername(req.Username)
+	user, err := checkPassword(req.Username, req.Password)
+	if err != nil {
+		writeFailedPassword(c, "user.login_failed", req.Username, err)
+		return nil, ErrorResponse(c, http.StatusUnauthorized, "Invalid username or password", "INVALID_CREDENTIALS", err.Error())
+	}
+	return user, nil
+}
+
+var errAccountLocked = errors.New("account locked")
+
+// checkPassword checks the password of an account. Every wrong password counts
+// toward the lock of the account, and a locked account refuses each password.
+// Check a password only through it, or the lock can be bypassed.
+func checkPassword(username, password string) (*model.User, error) {
+	userID, lookupErr := model.GetUserIDByUsername(username)
 	if lookupErr == nil {
 		if locked, _ := model.IsAccountLocked(userID); locked {
-			service.SpendPasswordCheck(req.Password)
-			writeFailedLogin(c, req.Username, "account locked")
-			return nil, ErrorResponse(c, http.StatusUnauthorized, "Invalid username or password", "INVALID_CREDENTIALS", "account locked")
+			service.SpendPasswordCheck(password)
+			return nil, errAccountLocked
 		}
 	}
 
-	user, err := service.AuthenticateUser(req.Username, req.Password)
+	user, err := service.AuthenticateUser(username, password)
 	if err == nil {
 		if resetErr := model.ResetFailedLogin(int(user.ID)); resetErr != nil {
 			log.Printf("⚠️ Failed to reset the failed login counter for user %d: %v", user.ID, resetErr)
@@ -65,19 +78,12 @@ func authenticateLogin(c echo.Context, req LoginRequest) (*model.User, error) {
 		return user, nil
 	}
 
-	writeFailedLogin(c, req.Username, err.Error())
-	if errors.Is(err, model.ErrInvalidCredentials) {
-		if lookupErr == nil {
-			if incErr := model.IncrementFailedLogin(userID); incErr != nil {
-				log.Printf("⚠️ Failed to increment the failed login counter for user %d: %v", userID, incErr)
-			}
+	if errors.Is(err, model.ErrInvalidCredentials) && lookupErr == nil {
+		if incErr := model.IncrementFailedLogin(userID); incErr != nil {
+			log.Printf("⚠️ Failed to increment the failed login counter for user %d: %v", userID, incErr)
 		}
-		return nil, ErrorResponse(c, http.StatusUnauthorized, "Invalid username or password", "INVALID_CREDENTIALS", "")
 	}
-
-	// Any other authentication error (disabled user, DB failure, etc.) must
-	// NOT leak details to the client. Log server-side only.
-	return nil, ErrorResponse(c, http.StatusUnauthorized, "Invalid username or password", "INVALID_CREDENTIALS", err.Error())
+	return nil, err
 }
 
 // LoginUser handles user login with username/password
@@ -282,8 +288,13 @@ func verifyOldPassword(c echo.Context, user *model.User, oldPassword string) err
 		return ErrorResponse(c, http.StatusBadRequest, "Password not set", "NO_PASSWORD", "")
 	}
 
-	if _, err := service.AuthenticateUser(user.Username, oldPassword); err != nil {
-		return ErrorResponse(c, http.StatusUnauthorized, "Invalid old password", "INVALID_OLD_PASSWORD", "")
+	_, err := checkPassword(user.Username, oldPassword)
+	if err == nil {
+		return nil
 	}
-	return nil
+	writeFailedPassword(c, "user.password_change_failed", user.Username, err)
+	if errors.Is(err, errAccountLocked) {
+		return ErrorResponse(c, http.StatusUnauthorized, "Too many wrong passwords. Try again in 15 minutes", "INVALID_OLD_PASSWORD", "account locked")
+	}
+	return ErrorResponse(c, http.StatusUnauthorized, "Invalid old password", "INVALID_OLD_PASSWORD", err.Error())
 }

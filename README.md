@@ -399,7 +399,7 @@ curl -b cookies.txt http://localhost:2121/api/me
 
 - Each request extends the session, up to 30 days after the login. Charon writes this to the database at most once every 5 minutes per session.
 - `POST /logout` ends the session. It needs no body.
-- Five wrong passwords lock the account for 15 minutes. The answer is the same as for a wrong password.
+- Five wrong passwords lock the account for 15 minutes. The answer of a login is the same as for a wrong password. A wrong current password in a password change counts too.
 - A change of the password or the role, a deactivation and a deletion end all sessions of the user and close the open WebSockets.
 
 ### API keys
