@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- Every error answer now has a text in `message` and a code in `error.code`. Before, an unknown address, a wrong method and a missing role had no code, and `error` was sometimes a plain text
 - The "Live" mark of the dashboard shows the real state of the connection. Before, it also said "Live" while the browser had no connection
 - The result of a number check disappears when you change the number or the instance. Before, it stayed and looked like the answer for the new number
 - The Profile page says when the browser did not copy a new API key. Before, it always reported success, also over plain HTTP, where browsers do not allow copying, and the key was lost

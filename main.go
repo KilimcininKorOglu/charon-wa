@@ -320,29 +320,30 @@ func httpErrorHandler(err error, c echo.Context) {
 		return
 	}
 
-	code := http.StatusInternalServerError
+	status := http.StatusInternalServerError
 	message := "Internal Server Error"
 
 	if he, ok := errors.AsType[*echo.HTTPError](err); ok {
-		code = he.Code
+		status = he.Code
 		message = fmt.Sprintf("%v", he.Message)
 	}
-
-	response := map[string]any{
-		"success": false,
-		"error":   message,
-	}
 	// Custom message for specific errors
-	switch code {
+	switch status {
 	case http.StatusUnauthorized:
-		response["message"] = "Authentication required. Please login first."
+		message = "Authentication required. Please login first."
 	case http.StatusMethodNotAllowed:
-		response["message"] = "Method not allowed for this endpoint"
+		message = "Method not allowed for this endpoint"
 	case http.StatusNotFound:
-		response["message"] = "Endpoint not found"
+		message = "Endpoint not found"
 	}
 
-	if err := c.JSON(code, response); err != nil {
+	// Such as NOT_FOUND and METHOD_NOT_ALLOWED, the form of the other error codes.
+	code := strings.ToUpper(strings.ReplaceAll(http.StatusText(status), " ", "_"))
+	requestID := c.Response().Header().Get(echo.HeaderXRequestID)
+	if status >= http.StatusInternalServerError {
+		log.Printf("Request failed: request_id=%q: %q", requestID, err)
+	}
+	if err := c.JSON(status, handler.APIResponse{Message: message, Error: &handler.ErrorInfo{Code: code, RequestID: requestID}}); err != nil {
 		log.Printf("failed to write error response: %v", err)
 	}
 }

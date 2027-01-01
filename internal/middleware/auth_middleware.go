@@ -70,10 +70,7 @@ func SessionOrAPIKeyMiddleware() echo.MiddlewareFunc {
 					})
 				}
 				log.Printf("Session validation error: %v", err)
-				return c.JSON(http.StatusInternalServerError, map[string]any{
-					"success": false,
-					"message": "Internal server error",
-				})
+				return refuse(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Internal server error")
 			}
 
 			touchSessionIfDue(session)

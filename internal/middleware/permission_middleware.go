@@ -52,14 +52,14 @@ func requireAccess(check accessCheck) echo.MiddlewareFunc {
 			// Set by the session or API key middleware.
 			claims, ok := c.Get("user_claims").(*service.Claims)
 			if !ok || claims == nil {
-				return refuse(c, http.StatusUnauthorized, "Authentication required")
+				return refuse(c, http.StatusUnauthorized, "UNAUTHORIZED", "Authentication required")
 			}
 
 			switch claims.Role {
 			case "admin":
 				return next(c)
 			case "viewer":
-				return refuse(c, http.StatusForbidden, "Viewers do not have access to instance operations")
+				return refuse(c, http.StatusForbidden, "FORBIDDEN", "Viewers do not have access to instance operations")
 			}
 
 			if err := check.verify(c, claims.UserID); err != nil {
@@ -75,17 +75,22 @@ func requireAccess(check accessCheck) echo.MiddlewareFunc {
 func (check accessCheck) answer(c echo.Context, err error) error {
 	switch {
 	case errors.Is(err, errNoTarget):
-		return refuse(c, http.StatusBadRequest, check.missing)
+		return refuse(c, http.StatusBadRequest, "BAD_REQUEST", check.missing)
 	case errors.Is(err, model.ErrNoPermission), errors.Is(err, model.ErrNoActiveInstance):
-		return refuse(c, http.StatusForbidden, check.denied)
+		return refuse(c, http.StatusForbidden, "FORBIDDEN", check.denied)
 	default:
 		log.Printf("Access check failed: request_id=%s: %v", c.Response().Header().Get(echo.HeaderXRequestID), err)
-		return refuse(c, http.StatusInternalServerError, "Failed to verify instance access")
+		return refuse(c, http.StatusInternalServerError, "INTERNAL_ERROR", "Failed to verify instance access")
 	}
 }
 
-func refuse(c echo.Context, status int, message string) error {
-	return c.JSON(status, map[string]any{"success": false, "message": message})
+// refuse answers a request that may not reach its handler.
+func refuse(c echo.Context, status int, code, message string) error {
+	return c.JSON(status, map[string]any{
+		"success": false,
+		"message": message,
+		"error":   map[string]string{"code": code},
+	})
 }
 
 func verifyInstance(c echo.Context, userID int64) error {

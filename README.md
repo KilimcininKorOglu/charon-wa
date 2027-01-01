@@ -429,7 +429,7 @@ Successful answers have the result in `data`:
 { "success": true, "message": "Instances retrieved", "data": { "total": 0, "instances": [] } }
 ```
 
-Most errors have a code in `error`. Some errors have only a `message`, so read the HTTP status first:
+Errors have a text for people in `message` and a code for programs in `error.code`:
 
 ```json
 { "success": false, "message": "Session not found", "error": { "code": "SESSION_NOT_FOUND" } }
