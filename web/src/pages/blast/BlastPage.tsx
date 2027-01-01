@@ -14,8 +14,21 @@ import {
   Save,
 } from "lucide-react"
 import api from "../../lib/api"
+import { apiFailure } from "../../lib/apiError"
 import type { ApiResponse, WorkerConfig } from "../../lib/types"
 import toast from "react-hot-toast"
+
+const emptyForm = {
+  worker_name: "",
+  circle: "",
+  application: "*",
+  message_type: "direct",
+  interval_seconds: 10,
+  interval_max_seconds: 30,
+  enabled: true,
+  allow_media: false,
+  webhook_url: "",
+}
 
 export function BlastPage() {
   const [configs, setConfigs] = useState<WorkerConfig[]>([])
@@ -30,17 +43,7 @@ export function BlastPage() {
   const [editForm, setEditForm] = useState({ worker_name: "", circle: "", application: "", message_type: "direct", interval_seconds: 10, interval_max_seconds: 30, enabled: true, allow_media: false, webhook_url: "", webhook_secret: "" })
   const [savingEdit, setSavingEdit] = useState(false)
 
-  const [form, setForm] = useState({
-    worker_name: "",
-    circle: "",
-    application: "",
-    message_type: "direct",
-    interval_seconds: 10,
-    interval_max_seconds: 30,
-    enabled: true,
-    allow_media: false,
-    webhook_url: "",
-  })
+  const [form, setForm] = useState(emptyForm)
 
   const fetchConfigs = useCallback(async () => {
     setLoading(true)
@@ -79,12 +82,12 @@ export function BlastPage() {
       if (res.data.success) {
         toast.success("Worker config created")
         setShowCreate(false)
-        setForm({ worker_name: "", circle: "", application: "", message_type: "direct", interval_seconds: 10, interval_max_seconds: 30, enabled: true, allow_media: false, webhook_url: "" })
+        setForm(emptyForm)
         fetchConfigs()
       } else {
         toast.error(res.data.message)
       }
-    } catch { toast.error("Failed to create config") } finally { setCreating(false) }
+    } catch (err) { toast.error(apiFailure(err, "Failed to create config").message) } finally { setCreating(false) }
   }
 
   const handleToggle = async (configId: number) => {
@@ -128,7 +131,7 @@ export function BlastPage() {
       await api.put(`/api/blast-outbox/configs/${selectedConfig.id}`, editForm)
       toast.success("Config updated")
       fetchConfigs()
-    } catch { toast.error("Failed to update") } finally { setSavingEdit(false) }
+    } catch (err) { toast.error(apiFailure(err, "Failed to update").message) } finally { setSavingEdit(false) }
   }
 
   return (
@@ -177,7 +180,7 @@ export function BlastPage() {
                 onChange={(e) => setForm({ ...form, application: e.target.value })}
                 className="bg-bg-input border border-border text-cyber-green px-3 py-2 text-sm font-mono focus:outline-none focus:border-cyber-green/50"
               >
-                <option value="">All (*)</option>
+                <option value="*">All (*)</option>
                 {applications.map((a) => <option key={a} value={a}>{a}</option>)}
               </select>
             </div>

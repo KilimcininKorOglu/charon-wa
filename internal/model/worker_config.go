@@ -10,20 +10,20 @@ import (
 
 // WorkerConfig represents a configuration for worker blast outbox processing
 type WorkerConfig struct {
-	ID                 int            `json:"id"`
-	UserID             int            `json:"user_id"`
-	WorkerName         string         `json:"worker_name"`
-	Circle             string         `json:"circle"`
-	Application        string         `json:"application"`
-	MessageType        string         `json:"message_type"` // "direct" or "group"
-	IntervalSeconds    int            `json:"interval_seconds"`
-	IntervalMaxSeconds int            `json:"interval_max_seconds"`
-	Enabled            bool           `json:"enabled"`
-	AllowMedia         bool           `json:"allow_media"`
-	WebhookURL         sql.NullString `json:"webhook_url"`
-	WebhookSecret      sql.NullString `json:"-"`
-	CreatedAt          time.Time      `json:"created_at"`
-	UpdatedAt          time.Time      `json:"updated_at"`
+	ID                 int       `json:"id"`
+	UserID             int       `json:"user_id"`
+	WorkerName         string    `json:"worker_name"`
+	Circle             string    `json:"circle"`
+	Application        string    `json:"application"`
+	MessageType        string    `json:"message_type"` // "direct" or "group"
+	IntervalSeconds    int       `json:"interval_seconds"`
+	IntervalMaxSeconds int       `json:"interval_max_seconds"`
+	Enabled            bool      `json:"enabled"`
+	AllowMedia         bool      `json:"allow_media"`
+	WebhookURL         string    `json:"webhook_url"` // empty when no callback is sent
+	WebhookSecret      string    `json:"-"`           // never leaves the server
+	CreatedAt          time.Time `json:"created_at"`
+	UpdatedAt          time.Time `json:"updated_at"`
 }
 
 // GetWorkerConfigs retrieves worker configs based on user permissions
@@ -34,14 +34,16 @@ func GetWorkerConfigs(ctx context.Context, userID int, isAdmin bool) ([]WorkerCo
 	if isAdmin {
 		query = `
 			SELECT id, user_id, worker_name, circle, application, message_type, 
-			       interval_seconds, interval_max_seconds, enabled, allow_media, webhook_url, webhook_secret, created_at, updated_at
+			       interval_seconds, interval_max_seconds, enabled, allow_media,
+			       COALESCE(webhook_url, ''), COALESCE(webhook_secret, ''), created_at, updated_at
 			FROM outbox_worker_config
 			ORDER BY created_at DESC
 		`
 	} else {
 		query = `
 			SELECT id, user_id, worker_name, circle, application, message_type,
-			       interval_seconds, interval_max_seconds, enabled, allow_media, webhook_url, webhook_secret, created_at, updated_at
+			       interval_seconds, interval_max_seconds, enabled, allow_media,
+			       COALESCE(webhook_url, ''), COALESCE(webhook_secret, ''), created_at, updated_at
 			FROM outbox_worker_config
 			WHERE user_id = $1
 			ORDER BY created_at DESC
@@ -87,7 +89,8 @@ func GetWorkerConfigs(ctx context.Context, userID int, isAdmin bool) ([]WorkerCo
 func GetWorkerConfigByID(ctx context.Context, id int) (*WorkerConfig, error) {
 	query := `
 		SELECT id, user_id, worker_name, circle, application, message_type,
-		       interval_seconds, interval_max_seconds, enabled, allow_media, webhook_url, webhook_secret, created_at, updated_at
+		       interval_seconds, interval_max_seconds, enabled, allow_media,
+			       COALESCE(webhook_url, ''), COALESCE(webhook_secret, ''), created_at, updated_at
 		FROM outbox_worker_config
 		WHERE id = $1
 	`
@@ -125,7 +128,7 @@ func CreateWorkerConfig(ctx context.Context, config *WorkerConfig) error {
 	query := `
 		INSERT INTO outbox_worker_config 
 		(user_id, worker_name, circle, application, message_type, interval_seconds, interval_max_seconds, enabled, allow_media, webhook_url, webhook_secret)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NULLIF($10, ''), NULLIF($11, ''))
 		RETURNING id
 	`
 
@@ -153,7 +156,8 @@ func UpdateWorkerConfig(ctx context.Context, config *WorkerConfig) error {
 	query := `
 		UPDATE outbox_worker_config
 		SET worker_name = $1, circle = $2, application = $3, message_type = $4,
-		    interval_seconds = $5, interval_max_seconds = $6, enabled = $7, allow_media = $8, webhook_url = $9, webhook_secret = $10, updated_at = NOW()
+		    interval_seconds = $5, interval_max_seconds = $6, enabled = $7, allow_media = $8,
+		    webhook_url = NULLIF($9, ''), webhook_secret = NULLIF($10, ''), updated_at = NOW()
 		WHERE id = $11
 	`
 
@@ -198,7 +202,8 @@ func ToggleWorkerConfig(ctx context.Context, id int) error {
 func GetEnabledConfigs(ctx context.Context) ([]WorkerConfig, error) {
 	query := `
 		SELECT id, user_id, worker_name, circle, application, message_type,
-		       interval_seconds, interval_max_seconds, enabled, allow_media, webhook_url, webhook_secret, created_at, updated_at
+		       interval_seconds, interval_max_seconds, enabled, allow_media,
+			       COALESCE(webhook_url, ''), COALESCE(webhook_secret, ''), created_at, updated_at
 		FROM outbox_worker_config
 		WHERE enabled = true
 		ORDER BY id ASC

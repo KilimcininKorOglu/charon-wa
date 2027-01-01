@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Changed
+- `webhook_url` of a worker config is now a text in the API answers and not an object with `String` and `Valid`. A client that reads `webhook_url.String` must read `webhook_url`
 - Upgrade axios to 1.23.0 and follow-redirects to 1.16.3 in the web UI, which closes their known vulnerabilities
 - Upgrade React Router to 7.18.8, Vite to 8.4.6 and the other npm packages with a published advisory
 
@@ -15,6 +16,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- The Blast page could not save any edit of a worker config and could not create one for all applications
 - The worker container of `docker-compose.yml` was always reported as unhealthy, because the health check used a command that the image does not contain
 - The instance list hid the instances of a user behind 100 newer instances of other users, and showed an admin at most 100. Paging now applies to the instances that the caller can see, `total` counts all of them, and the web UI reads every page
 - The outbox worker marked messages as failed for good when the API was briefly unavailable or no WhatsApp account was connected. Such messages now wait in the queue without a time limit and are sent when the connection returns. The worker also selects connected accounts only, reads more than 100 accounts, and sends the callback for every failed message

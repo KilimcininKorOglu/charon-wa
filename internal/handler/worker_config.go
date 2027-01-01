@@ -4,7 +4,6 @@ import (
 	"charon/internal/helper"
 	"charon/internal/model"
 	"charon/internal/service"
-	"database/sql"
 	"net/http"
 	"slices"
 	"strconv"
@@ -149,8 +148,8 @@ func applyWorkerConfigRequest(config *model.WorkerConfig, req *WorkerConfigReque
 	config.MessageType = req.MessageType
 	config.IntervalSeconds = req.IntervalMinSeconds
 	config.IntervalMaxSeconds = req.IntervalMaxSeconds
-	config.WebhookURL = sql.NullString{String: req.WebhookURL, Valid: req.WebhookURL != ""}
-	config.WebhookSecret = sql.NullString{String: req.WebhookSecret, Valid: req.WebhookSecret != ""}
+	config.WebhookURL = req.WebhookURL
+	config.WebhookSecret = req.WebhookSecret
 
 	if req.Enabled != nil {
 		config.Enabled = *req.Enabled
