@@ -1,6 +1,7 @@
 package helper
 
 import (
+	"bytes"
 	"context"
 	"fmt"
 	"net"
@@ -30,9 +31,13 @@ func init() {
 		"203.0.113.0/24",  // Documentation (TEST-NET-3)
 		"224.0.0.0/4",     // Multicast
 		"240.0.0.0/4",     // Reserved
+		"::/128",          // IPv6 unspecified, connects to the local host
 		"::1/128",         // IPv6 loopback
+		"64:ff9b:1::/48",  // NAT64 for local use (RFC 8215)
+		"2002::/16",       // 6to4, carries an IPv4 address
 		"fc00::/7",        // IPv6 unique local
 		"fe80::/10",       // IPv6 link-local
+		"ff00::/8",        // IPv6 multicast
 	}
 	for _, cidr := range cidrs {
 		_, network, _ := net.ParseCIDR(cidr)
@@ -42,8 +47,15 @@ func init() {
 	}
 }
 
+// nat64Prefix is the well-known NAT64 prefix (RFC 6052). The last four bytes of
+// such an address hold the IPv4 address that the gateway connects to.
+var nat64Prefix = net.ParseIP("64:ff9b::")[:12]
+
 // isPrivateIP checks if an IP address falls within any private or reserved range
 func isPrivateIP(ip net.IP) bool {
+	if len(ip) == net.IPv6len && bytes.HasPrefix(ip, nat64Prefix) {
+		ip = ip[12:]
+	}
 	for _, network := range privateIPRanges {
 		if network.Contains(ip) {
 			return true

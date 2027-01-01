@@ -8,6 +8,7 @@
 
 ### Security
 - Since 1.4.0 a refused request answered with an error but still did its work: a wrong old password changed the password, and a user could read, change or delete the warming rooms, scripts and templates of other users, store a webhook URL on a private address or use a foreign circle. A refusal now stops the request
+- Webhook and media URLs could reach the server itself or its local network through the IPv6 address `::` and through NAT64 and 6to4 addresses; these are now blocked
 
 ### Fixed
 - Webhooks, worker callbacks and media URLs failed for every host with an IPv4 address since 1.2.1, because the address filter treated all of IPv4 as private

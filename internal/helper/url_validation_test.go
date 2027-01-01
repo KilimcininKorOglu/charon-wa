@@ -16,6 +16,11 @@ func TestValidateExternalURLSeparatesPublicFromPrivate(t *testing.T) {
 		"http://[::1]/hook":                   false,
 		"http://[::ffff:127.0.0.1]/hook":      false,
 		"http://[::ffff:10.0.0.5]/hook":       false,
+		"http://[::]/hook":                    false,
+		"https://[64:ff9b::8.8.8.8]/hook":     true, // NAT64 to a public address
+		"http://[64:ff9b::127.0.0.1]/hook":    false,
+		"http://[64:ff9b:1::10.0.0.5]/hook":   false,
+		"http://[2002:a00:5::]/hook":          false, // 6to4 to 10.0.0.5
 	}
 	for url, allowed := range cases {
 		if err := ValidateExternalURL(url); (err == nil) != allowed {
