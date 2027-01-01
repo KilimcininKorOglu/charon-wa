@@ -19,5 +19,9 @@ export default defineConfig([
       ecmaVersion: 2020,
       globals: globals.browser,
     },
+    rules: {
+      // Split a function above the limit; do not raise or disable it.
+      complexity: ['error', 10],
+    },
   },
 ])
