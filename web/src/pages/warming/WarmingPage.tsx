@@ -7,7 +7,7 @@ import { PhoneInput } from "../../components/ui/PhoneInput"
 import {
   Flame, Plus, Trash2, Play, Pause, Square, RotateCcw, ScrollText,
   FileText, RefreshCw, X, ChevronDown, ChevronRight, ArrowUp, ArrowDown,
-  Sparkles, LayoutTemplate, Edit3, Check, Save,
+  LayoutTemplate, Edit3, Check, Save,
 } from "lucide-react"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
@@ -646,9 +646,9 @@ export function WarmingPage() {
                           <Button size="sm" onClick={addLine} disabled={!newLine.messageContent || linesLoading}><Plus size={12} /></Button>
                         </div>
 
-                        {/* AI Generate */}
+                        {/* The lines come from a template of the script's category */}
                         <div className="flex gap-2 items-center mt-2">
-                          <Button size="sm" variant="outline" onClick={generateLines}><Sparkles size={12} className="mr-1" /> AI Generate</Button>
+                          <Button size="sm" variant="outline" onClick={generateLines}><LayoutTemplate size={12} className="mr-1" /> Generate from Template</Button>
                           <input type="number" value={genCount} onChange={(e) => setGenCount(parseInt(e.target.value) || 5)} min={1} max={20}
                             className="w-14 bg-bg-input border border-border text-cyber-green px-2 py-1.5 text-xs font-mono text-center" />
                           <span className="text-[10px] text-cyber-green-muted">lines</span>
