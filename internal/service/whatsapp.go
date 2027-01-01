@@ -418,7 +418,8 @@ func handleMessageEvent(instanceID string, v *events.Message) {
 		return
 	}
 
-	messageText := extractMessageText(v)
+	content, editedID := messageContent(instanceID, v)
+	messageText := extractMessageText(content)
 
 	if time.Since(v.Info.Timestamp) <= autoReplyMaxAge && isDirectChat(v.Info.Chat) && hasContent(v.Message) {
 		senderNumber := resolveSenderNumber(instanceID, v)
@@ -427,7 +428,7 @@ func handleMessageEvent(instanceID string, v *events.Message) {
 		}
 	}
 
-	fanOutIncomingMessage(instanceID, map[string]any{
+	payload := map[string]any{
 		"instance_id": instanceID,
 		"from":        v.Info.Sender.String(),
 		"chat":        chatAddress(instanceID, v),
@@ -437,7 +438,11 @@ func handleMessageEvent(instanceID string, v *events.Message) {
 		"is_group":    v.Info.IsGroup,
 		"message_id":  v.Info.ID,
 		"push_name":   v.Info.PushName,
-	})
+	}
+	if editedID != "" {
+		payload["edited_message_id"] = editedID
+	}
+	fanOutIncomingMessage(instanceID, payload)
 }
 
 // RegisterStoredDevices creates the session of every device that was linked

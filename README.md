@@ -731,6 +731,8 @@ Every event has the same form:
 
 `from` is the person who wrote the message. `chat` is the address for an answer: the group of a group message, else the person.
 
+When a person corrects a sent message, the event also has `edited_message_id`, the `message_id` of the corrected message. `message` is then the new text. It is empty when WhatsApp does not let Charon read the correction. Accept a correction only when `from` names the same person as in the first message.
+
 | Event                     | Meaning                                                                                              |
 |:--------------------------|:-----------------------------------------------------------------------------------------------------|
 | `incoming_message`        | A message arrived. Needs `CHARON_ENABLE_WEBSOCKET_INCOMING_MSG=true` and comes only on `/api/listen` |

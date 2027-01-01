@@ -7,6 +7,9 @@ let localMessages = 0
 /** ID of a message without one from WhatsApp. crypto.randomUUID does not exist over plain HTTP. */
 const localMessageID = () => `local-${++localMessages}`
 
+/** Compares two writers. The same person can write from another device (":2" before the "@"). */
+const samePerson = (a: string, b: string) => a.replace(/:\d+(?=@)/, "") === b.replace(/:\d+(?=@)/, "")
+
 /** Holds the messages of this visit and receives new ones while an instance is selected. */
 export function useChats(selectedInstance: string, sendMode: SendMode, openChat: string) {
   const [messages, setMessages] = useState<ChatMessage[]>([])
@@ -29,6 +32,11 @@ export function useChats(selectedInstance: string, sendMode: SendMode, openChat:
         if (wsEvent.event === "incoming_message") {
           const data = wsEvent.data as Record<string, unknown>
           const chat = chatKey(data.chat as string)
+          if (data.edited_message_id) {
+            const edited = (m: ChatMessage) => m.id === data.edited_message_id && m.chat === chat && samePerson(m.from, data.from as string)
+            if (data.message) setMessages((prev) => prev.map((m) => (edited(m) ? { ...m, message: data.message as string } : m)))
+            return
+          }
           if (chat !== openChatRef.current) setUnread((prev) => ({ ...prev, [chat]: (prev[chat] ?? 0) + 1 }))
           setMessages((prev) => [...prev, {
             id: (data.message_id as string) || localMessageID(),
