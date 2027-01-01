@@ -5,6 +5,7 @@ import (
 	"context"
 	"crypto/sha256"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"html"
@@ -338,16 +339,41 @@ func httpErrorHandler(err error, c echo.Context) {
 	}
 }
 
-// requestLogValues emits one JSON line per request. latency_ms is milliseconds
-// with microsecond resolution, so sub-millisecond requests do not round to zero.
-func requestLogValues(_ echo.Context, v middleware.RequestLoggerValues) error {
-	bytesIn := v.ContentLength
-	if bytesIn == "" {
-		bytesIn = "0"
+// accessLogEntry is one line of the access log. LatencyMs is milliseconds with
+// microsecond resolution, so sub-millisecond requests do not round to zero.
+type accessLogEntry struct {
+	Time      string  `json:"time"`
+	RequestID string  `json:"request_id"`
+	RemoteIP  string  `json:"remote_ip"`
+	Method    string  `json:"method"`
+	URI       string  `json:"uri"`
+	Status    int     `json:"status"`
+	LatencyMs float64 `json:"latency_ms"`
+	BytesIn   int64   `json:"bytes_in"`
+	BytesOut  int64   `json:"bytes_out"`
+}
+
+// requestLogValues emits one JSON line per request. The client chooses the method,
+// the URI and the request ID, so the encoder must keep them inside their fields.
+func requestLogValues(c echo.Context, v middleware.RequestLoggerValues) error {
+	line := &bytes.Buffer{}
+	encoder := json.NewEncoder(line)
+	encoder.SetEscapeHTML(false)
+	err := encoder.Encode(accessLogEntry{
+		Time:      v.StartTime.Format(time.RFC3339Nano),
+		RequestID: v.RequestID,
+		RemoteIP:  v.RemoteIP,
+		Method:    v.Method,
+		URI:       v.URI,
+		Status:    v.Status,
+		LatencyMs: float64(v.Latency.Microseconds()) / 1000,
+		BytesIn:   max(c.Request().ContentLength, 0), // -1 is an unknown length
+		BytesOut:  v.ResponseSize,
+	})
+	if err != nil {
+		return err
 	}
-	log.Printf(`{"time":"%s","request_id":"%s","remote_ip":"%s","method":"%s","uri":"%s","status":%d,"latency_ms":%.3f,"bytes_in":%s,"bytes_out":%d}`,
-		v.StartTime.Format(time.RFC3339Nano), v.RequestID, v.RemoteIP,
-		v.Method, v.URI, v.Status, float64(v.Latency.Microseconds())/1000, bytesIn, v.ResponseSize)
+	log.Print(line.String())
 	return nil
 }
 
@@ -672,15 +698,14 @@ func decodePathParams(next echo.HandlerFunc) echo.HandlerFunc {
 func setupMiddleware(e *echo.Echo) {
 	e.Use(middleware.RequestID())
 	e.Use(middleware.RequestLoggerWithConfig(middleware.RequestLoggerConfig{
-		LogRequestID:     true,
-		LogRemoteIP:      true,
-		LogMethod:        true,
-		LogURI:           true,
-		LogStatus:        true,
-		LogLatency:       true,
-		LogContentLength: true,
-		LogResponseSize:  true,
-		LogValuesFunc:    requestLogValues,
+		LogRequestID:    true,
+		LogRemoteIP:     true,
+		LogMethod:       true,
+		LogURI:          true,
+		LogStatus:       true,
+		LogLatency:      true,
+		LogResponseSize: true,
+		LogValuesFunc:   requestLogValues,
 	}))
 	e.Use(middleware.RecoverWithConfig(middleware.RecoverConfig{
 		StackSize:         4 << 10,
