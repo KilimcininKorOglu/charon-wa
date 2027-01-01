@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- `PUT /api/warming/rooms/:id` reset each setting that the request did not name. It could turn off the real sending of a live room and delete its AI instructions. A missing field now keeps its value
 - The Contacts page showed no mutual groups for any contact, because the API did not decode `%40` in a path. All encoded path parameters work now, also `%2B` before a phone number. A contact address without a user part gets `400`
 - Logins that arrived together could test many more than five passwords before the lock of the account. They now share the five attempts
 - The PostgreSQL of the local development stack, whose password is public, was open to the whole network. It now answers only on the computer that runs it

@@ -671,34 +671,34 @@ A room runs a conversation. There are two types:
 
 **Templates.** A template holds example lines for a category. `lines/generate` fills a script with up to 100 lines from a random template of the category. It does not use AI.
 
-| Method | Endpoint                                        | Description                                                        |
-|:-------|:------------------------------------------------|:-------------------------------------------------------------------|
-| GET    | `/api/warming/rooms`                            | List the rooms. Filter with `status`                               |
-| POST   | `/api/warming/rooms`                            | Create a room                                                      |
-| GET    | `/api/warming/rooms/:id`                        | Get a room                                                         |
-| PUT    | `/api/warming/rooms/:id`                        | Change a room. Send all fields, because a missing one can be reset |
-| DELETE | `/api/warming/rooms/:id`                        | Delete a room                                                      |
-| PATCH  | `/api/warming/rooms/:id/status`                 | Set `status` to `ACTIVE`, `PAUSED`, `STOPPED` or `FINISHED`        |
-| POST   | `/api/warming/rooms/:id/restart`                | Start the script from its first line                               |
-| GET    | `/api/warming/scripts`                          | List the scripts. Filter with `q` and `category`                   |
-| POST   | `/api/warming/scripts`                          | Create a script                                                    |
-| GET    | `/api/warming/scripts/:id`                      | Get a script                                                       |
-| PUT    | `/api/warming/scripts/:id`                      | Change a script                                                    |
-| DELETE | `/api/warming/scripts/:id`                      | Delete a script                                                    |
-| GET    | `/api/warming/scripts/:scriptId/lines`          | List the lines                                                     |
-| POST   | `/api/warming/scripts/:scriptId/lines`          | Add a line                                                         |
-| GET    | `/api/warming/scripts/:scriptId/lines/:id`      | Get a line                                                         |
-| PUT    | `/api/warming/scripts/:scriptId/lines/:id`      | Change a line                                                      |
-| DELETE | `/api/warming/scripts/:scriptId/lines/:id`      | Delete a line                                                      |
-| POST   | `/api/warming/scripts/:scriptId/lines/generate` | Create lines from a template with `lineCount` and `category`       |
-| PUT    | `/api/warming/scripts/:scriptId/lines/reorder`  | Change the order of the lines                                      |
-| GET    | `/api/warming/templates`                        | List the templates. Filter with `category`                         |
-| POST   | `/api/warming/templates`                        | Create a template                                                  |
-| GET    | `/api/warming/templates/:id`                    | Get a template                                                     |
-| PUT    | `/api/warming/templates/:id`                    | Change a template                                                  |
-| DELETE | `/api/warming/templates/:id`                    | Delete a template                                                  |
-| GET    | `/api/warming/logs`                             | List the sent lines. Filter with `roomId` and `status`             |
-| GET    | `/api/warming/logs/:id`                         | Get a log entry                                                    |
+| Method | Endpoint                                        | Description                                                  |
+|:-------|:------------------------------------------------|:-------------------------------------------------------------|
+| GET    | `/api/warming/rooms`                            | List the rooms. Filter with `status`                         |
+| POST   | `/api/warming/rooms`                            | Create a room                                                |
+| GET    | `/api/warming/rooms/:id`                        | Get a room                                                   |
+| PUT    | `/api/warming/rooms/:id`                        | Change a room. A missing field keeps its value               |
+| DELETE | `/api/warming/rooms/:id`                        | Delete a room                                                |
+| PATCH  | `/api/warming/rooms/:id/status`                 | Set `status` to `ACTIVE`, `PAUSED`, `STOPPED` or `FINISHED`  |
+| POST   | `/api/warming/rooms/:id/restart`                | Start the script from its first line                         |
+| GET    | `/api/warming/scripts`                          | List the scripts. Filter with `q` and `category`             |
+| POST   | `/api/warming/scripts`                          | Create a script                                              |
+| GET    | `/api/warming/scripts/:id`                      | Get a script                                                 |
+| PUT    | `/api/warming/scripts/:id`                      | Change a script                                              |
+| DELETE | `/api/warming/scripts/:id`                      | Delete a script                                              |
+| GET    | `/api/warming/scripts/:scriptId/lines`          | List the lines                                               |
+| POST   | `/api/warming/scripts/:scriptId/lines`          | Add a line                                                   |
+| GET    | `/api/warming/scripts/:scriptId/lines/:id`      | Get a line                                                   |
+| PUT    | `/api/warming/scripts/:scriptId/lines/:id`      | Change a line                                                |
+| DELETE | `/api/warming/scripts/:scriptId/lines/:id`      | Delete a line                                                |
+| POST   | `/api/warming/scripts/:scriptId/lines/generate` | Create lines from a template with `lineCount` and `category` |
+| PUT    | `/api/warming/scripts/:scriptId/lines/reorder`  | Change the order of the lines                                |
+| GET    | `/api/warming/templates`                        | List the templates. Filter with `category`                   |
+| POST   | `/api/warming/templates`                        | Create a template                                            |
+| GET    | `/api/warming/templates/:id`                    | Get a template                                               |
+| PUT    | `/api/warming/templates/:id`                    | Change a template                                            |
+| DELETE | `/api/warming/templates/:id`                    | Delete a template                                            |
+| GET    | `/api/warming/logs`                             | List the sent lines. Filter with `roomId` and `status`       |
+| GET    | `/api/warming/logs/:id`                         | Get a log entry                                              |
 
 ## WebSocket Events
 

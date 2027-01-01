@@ -138,7 +138,11 @@ func UpdateWarmingRoom(c echo.Context) error {
 		return err
 	}
 
-	var req warmingModel.UpdateWarmingRoomRequest
+	room, err := warmingService.GetWarmingRoomByIDService(id)
+	if err != nil {
+		return mapServiceError(c, err, roomValidationRules(), "Failed to update room", "UPDATE_FAILED")
+	}
+	req := room.UpdateRequest()
 	if err := c.Bind(&req); err != nil {
 		return handler.ErrorResponse(c, http.StatusBadRequest, "Invalid request body", "BAD_REQUEST", err.Error())
 	}
@@ -147,8 +151,7 @@ func UpdateWarmingRoom(c echo.Context) error {
 	role, _ := c.Get("role").(string)
 	isAdmin := role == "admin"
 
-	err := warmingService.UpdateWarmingRoomService(id, &req, userID, isAdmin)
-	if err != nil {
+	if err := warmingService.UpdateWarmingRoomService(room, &req, userID, isAdmin); err != nil {
 		return mapServiceError(c, err, roomValidationRules(), "Failed to update room", "UPDATE_FAILED")
 	}
 

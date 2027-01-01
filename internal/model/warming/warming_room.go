@@ -110,7 +110,8 @@ type CreateWarmingRoomRequest struct {
 	FallbackToScript bool    `json:"fallbackToScript,omitempty"`
 }
 
-// UpdateWarmingRoomRequest for PUT request
+// UpdateWarmingRoomRequest for PUT request. Fill it with UpdateRequest before the
+// body is read, so that a field that the client omits keeps its stored value.
 type UpdateWarmingRoomRequest struct {
 	Name               string `json:"name"`
 	ScriptID           int64  `json:"scriptId"`
@@ -122,13 +123,35 @@ type UpdateWarmingRoomRequest struct {
 	ReplyDelayMin      int    `json:"replyDelayMin,omitempty"`
 	ReplyDelayMax      int    `json:"replyDelayMax,omitempty"`
 	// AI Configuration
-	AIEnabled        *bool    `json:"aiEnabled,omitempty"`
-	AIProvider       string   `json:"aiProvider,omitempty"`
-	AIModel          string   `json:"aiModel,omitempty"`
-	AISystemPrompt   string   `json:"aiSystemPrompt,omitempty"`
-	AITemperature    *float64 `json:"aiTemperature,omitempty"`
-	AIMaxTokens      *int     `json:"aiMaxTokens,omitempty"`
-	FallbackToScript *bool    `json:"fallbackToScript,omitempty"`
+	AIEnabled        bool    `json:"aiEnabled,omitempty"`
+	AIProvider       string  `json:"aiProvider,omitempty"`
+	AIModel          string  `json:"aiModel,omitempty"`
+	AISystemPrompt   string  `json:"aiSystemPrompt,omitempty"`
+	AITemperature    float64 `json:"aiTemperature,omitempty"`
+	AIMaxTokens      int     `json:"aiMaxTokens,omitempty"`
+	FallbackToScript bool    `json:"fallbackToScript,omitempty"`
+}
+
+// UpdateRequest returns an update that changes nothing.
+func (room *WarmingRoom) UpdateRequest() UpdateWarmingRoomRequest {
+	return UpdateWarmingRoomRequest{
+		Name:               room.Name,
+		ScriptID:           room.ScriptID,
+		IntervalMinSeconds: room.IntervalMinSeconds,
+		IntervalMaxSeconds: room.IntervalMaxSeconds,
+		SendRealMessage:    room.SendRealMessage,
+		RoomType:           room.RoomType,
+		WhitelistedNumber:  room.WhitelistedNumber.String,
+		ReplyDelayMin:      room.ReplyDelayMin,
+		ReplyDelayMax:      room.ReplyDelayMax,
+		AIEnabled:          room.AIEnabled,
+		AIProvider:         room.AIProvider,
+		AIModel:            room.AIModel,
+		AISystemPrompt:     room.AISystemPrompt,
+		AITemperature:      room.AITemperature,
+		AIMaxTokens:        room.AIMaxTokens,
+		FallbackToScript:   room.FallbackToScript,
+	}
 }
 
 // CreateWarmingRoom inserts new room
@@ -357,14 +380,6 @@ func GetWarmingRoomByID(id string) (*WarmingRoom, error) {
 	return room, nil
 }
 
-// valueOr returns the pointed-to value, or fallback when the pointer is nil.
-func valueOr[T any](ptr *T, fallback T) T {
-	if ptr == nil {
-		return fallback
-	}
-	return *ptr
-}
-
 // requireAffectedRoom turns an empty update into the shared "not found" error.
 func requireAffectedRoom(result sql.Result) error {
 	rows, err := result.RowsAffected()
@@ -441,13 +456,13 @@ func UpdateWarmingRoom(id string, req *UpdateWarmingRoomRequest) error {
 		sql.NullString{String: req.WhitelistedNumber, Valid: req.WhitelistedNumber != ""},
 		req.ReplyDelayMin,
 		req.ReplyDelayMax,
-		valueOr(req.AIEnabled, false),
+		req.AIEnabled,
 		req.AIProvider,
 		req.AIModel,
 		req.AISystemPrompt,
-		valueOr(req.AITemperature, 0.7),
-		valueOr(req.AIMaxTokens, 150),
-		valueOr(req.FallbackToScript, true),
+		req.AITemperature,
+		req.AIMaxTokens,
+		req.FallbackToScript,
 		roomID,
 	)
 	if err != nil {

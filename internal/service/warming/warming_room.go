@@ -350,58 +350,37 @@ func GetWarmingRoomByIDService(id string) (*warmingModel.WarmingRoom, error) {
 	return room, nil
 }
 
-// resolveUpdateRoomType returns the room type the update must run under.
-// room_type is immutable after creation, so an explicit mismatch is rejected
-// and an empty value inherits the stored type.
-func resolveUpdateRoomType(id, requested string) (string, error) {
-	existingRoom, err := warmingModel.GetWarmingRoomByID(id)
-	if err != nil {
-		if strings.Contains(err.Error(), "not found") {
-			return "", ErrRoomNotFound
-		}
-		return "", fmt.Errorf("failed to get existing room: %w", err)
-	}
-
-	if requested != "" && requested != existingRoom.RoomType {
-		return "", InvalidInput("roomType cannot be changed after creation. Create a new room instead")
-	}
-	return existingRoom.RoomType, nil
-}
-
 // validateHumanVsBotUpdate applies the HUMAN_VS_BOT checks of the update path.
 // It is the update-side counterpart of validateHumanVsBotRoom, so both paths
-// normalise the whitelisted number the same way.
-func validateHumanVsBotUpdate(req *warmingModel.UpdateWarmingRoomRequest) error {
+// normalise the whitelisted number the same way. A stored number stays as it is,
+// because its digits without a + could be read as a national number.
+func validateHumanVsBotUpdate(req *warmingModel.UpdateWarmingRoomRequest, stored string) error {
 	if strings.TrimSpace(req.WhitelistedNumber) == "" {
 		return InvalidInput("whitelistedNumber is required for HUMAN_VS_BOT")
 	}
-	if err := normalizeWhitelistedNumber(&req.WhitelistedNumber); err != nil {
-		return err
+	if req.WhitelistedNumber != stored {
+		if err := normalizeWhitelistedNumber(&req.WhitelistedNumber); err != nil {
+			return err
+		}
 	}
 	return normalizeReplyDelays(&req.ReplyDelayMin, &req.ReplyDelayMax)
 }
 
 // validateUpdateRoomRequest runs every check the update path needs and applies
 // the request defaults in place.
-func validateUpdateRoomRequest(id string, req *warmingModel.UpdateWarmingRoomRequest, userID int64, isAdmin bool) error {
-	if strings.TrimSpace(id) == "" {
-		return errors.New("invalid room ID")
-	}
+func validateUpdateRoomRequest(stored *warmingModel.WarmingRoom, req *warmingModel.UpdateWarmingRoomRequest, userID int64, isAdmin bool) error {
 	if strings.TrimSpace(req.Name) == "" {
 		return ErrRoomNameRequired
 	}
 
-	roomType, err := resolveUpdateRoomType(id, req.RoomType)
-	if err != nil {
-		return err
+	// The type is immutable after creation. An empty one means the stored one.
+	if req.RoomType != "" && req.RoomType != stored.RoomType {
+		return InvalidInput("roomType cannot be changed after creation. Create a new room instead")
 	}
-	req.RoomType = roomType
-	if err := validateRoomType(req.RoomType); err != nil {
-		return err
-	}
+	req.RoomType = stored.RoomType
 
 	if req.RoomType == "HUMAN_VS_BOT" {
-		if err := validateHumanVsBotUpdate(req); err != nil {
+		if err := validateHumanVsBotUpdate(req, stored.WhitelistedNumber.String); err != nil {
 			return err
 		}
 	}
@@ -415,9 +394,11 @@ func validateUpdateRoomRequest(id string, req *warmingModel.UpdateWarmingRoomReq
 	return normalizeIntervals(&req.IntervalMinSeconds, &req.IntervalMaxSeconds)
 }
 
-// UpdateWarmingRoomService updates existing room with validation
-func UpdateWarmingRoomService(id string, req *warmingModel.UpdateWarmingRoomRequest, userID int64, isAdmin bool) error {
-	if err := validateUpdateRoomRequest(id, req, userID, isAdmin); err != nil {
+// UpdateWarmingRoomService updates a room with validation. stored is the room before
+// the update, whose UpdateRequest the request started from.
+func UpdateWarmingRoomService(stored *warmingModel.WarmingRoom, req *warmingModel.UpdateWarmingRoomRequest, userID int64, isAdmin bool) error {
+	id := stored.ID.String()
+	if err := validateUpdateRoomRequest(stored, req, userID, isAdmin); err != nil {
 		return err
 	}
 	if err := requireOwnerAccess(id); err != nil {
@@ -425,13 +406,9 @@ func UpdateWarmingRoomService(id string, req *warmingModel.UpdateWarmingRoomRequ
 	}
 
 	// Clamp AI parameters to safe bounds before persisting.
-	if req.AITemperature != nil {
-		clamped := clampTemperature(*req.AITemperature)
-		req.AITemperature = &clamped
-	}
-	if req.AIMaxTokens != nil {
-		clamped := clampMaxTokens(*req.AIMaxTokens)
-		req.AIMaxTokens = &clamped
+	req.AITemperature = clampTemperature(req.AITemperature)
+	if req.AIMaxTokens != 0 {
+		req.AIMaxTokens = clampMaxTokens(req.AIMaxTokens)
 	}
 
 	if err := warmingModel.UpdateWarmingRoom(id, req); err != nil {
