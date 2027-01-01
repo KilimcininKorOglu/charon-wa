@@ -219,7 +219,11 @@ func parseCORSOrigins() []string {
 		if origin == "" {
 			continue
 		}
-		validateCORSOrigin(origin)
+		if err := checkCORSOrigin(origin); err != nil {
+			// The value comes from the environment of the operator.
+			// #nosec G706
+			log.Fatal(err)
+		}
 		allowOrigins = append(allowOrigins, origin)
 	}
 
@@ -229,18 +233,16 @@ func parseCORSOrigins() []string {
 	return allowOrigins
 }
 
-// validateCORSOrigin aborts startup when a single origin entry is unusable
-// with credentialed requests.
-func validateCORSOrigin(origin string) {
-	if origin == "*" {
-		log.Fatalf("CORS_ALLOW_ORIGINS rejects wildcard '*' when cookies/credentials are allowed")
+// checkCORSOrigin refuses an entry that is unusable with credentialed requests. Echo
+// also reads * and ? inside an entry as wildcards.
+func checkCORSOrigin(origin string) error {
+	if strings.ContainsAny(origin, "*?") {
+		return fmt.Errorf("CORS_ALLOW_ORIGINS entry %q holds a wildcard. List every origin, because the answers carry the login", origin)
 	}
 	if !strings.HasPrefix(origin, "http://") && !strings.HasPrefix(origin, "https://") {
-		// origin comes from CORS_ALLOW_ORIGINS, an operator-set environment
-		// variable read once at startup, never from a request.
-		// #nosec G706
-		log.Fatalf("CORS_ALLOW_ORIGINS entry %q must include scheme (http:// or https://)", origin)
+		return fmt.Errorf("CORS_ALLOW_ORIGINS entry %q must include the scheme (http:// or https://)", origin)
 	}
+	return nil
 }
 
 // pingDatabase records the health of one pool and reports whether it is up.
