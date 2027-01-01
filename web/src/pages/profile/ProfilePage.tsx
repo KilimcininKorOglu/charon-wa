@@ -13,7 +13,7 @@ import type { ApiResponse, User, APIKey } from "../../lib/types"
 import toast from "react-hot-toast"
 
 export function ProfilePage() {
-  const { user, setUser, fetchProfile } = useAuthStore()
+  const { user, setUser } = useAuthStore()
   const [fullName, setFullName] = useState("")
   const [phoneRegion, setPhoneRegion] = useState("")
   const [saving, setSaving] = useState(false)
@@ -133,12 +133,12 @@ export function ProfilePage() {
 
     setUploading(true)
     try {
-      const res = await api.post<ApiResponse>("/api/me/avatar", formData, {
+      const res = await api.post<ApiResponse<{ avatar_url: string }>>("/api/me/avatar", formData, {
         headers: { "Content-Type": "multipart/form-data" },
       })
-      if (res.data.success) {
+      if (res.data.success && res.data.data && user) {
+        setUser({ ...user, avatar_url: res.data.data.avatar_url })
         toast.success("Avatar uploaded")
-        await fetchProfile()
       } else {
         toast.error(res.data.message)
       }

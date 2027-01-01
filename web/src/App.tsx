@@ -3,6 +3,7 @@ import { Toaster } from "react-hot-toast"
 import { useEffect } from "react"
 
 import { useAuthStore } from "./stores/authStore"
+import { LoadError } from "./components/ui/LoadError"
 import { Layout } from "./components/layout/Layout"
 import { pageTitle } from "./components/layout/navItems"
 import { LoginPage } from "./pages/auth/LoginPage"
@@ -39,7 +40,7 @@ function PageTitle() {
 }
 
 export default function App() {
-  const { sessionChecked, fetchProfile } = useAuthStore()
+  const { sessionChecked, sessionError, fetchProfile } = useAuthStore()
 
   // The page cannot read the HttpOnly session cookie, so it asks the server.
   useEffect(() => {
@@ -47,7 +48,7 @@ export default function App() {
   }, [fetchProfile])
 
   // The routes would send a signed-in user to the login page before the answer.
-  if (!sessionChecked) return null
+  if (!sessionChecked) return sessionError ? <LoadError message={sessionError} onRetry={fetchProfile} /> : null
 
   return (
     <BrowserRouter>

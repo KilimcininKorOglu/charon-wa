@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- The web UI opened the login page for a signed-in user when the profile request failed, for example after a `429`. It now shows the problem with a button to try again
 - An avatar or logo above `MAX_AVATAR_SIZE_MB` was refused as "not a valid image". The answer has the code `FILE_TOO_LARGE` and names the limit, and the web UI shows it
 - A webhook behind a `301`, `302` or `303` redirect got an empty `GET` request and counted as delivered. Charon no longer follows such a redirect and logs the status, so enter the final address. A `307` or `308` keeps the message and still works
 - The error of a failed outbox message and its callback showed the internal address of the API. They now say what happened, and the worker log has the details

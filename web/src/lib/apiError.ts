@@ -2,6 +2,8 @@ import axios from "axios"
 import type { ApiResponse } from "./types"
 
 export interface ApiFailure {
+  /** HTTP status of the answer, 0 when the server did not answer. */
+  status: number
   /** Machine-readable code from the server envelope, empty when absent. */
   code: string
   /** Message to show the operator. Never empty. */
@@ -21,11 +23,12 @@ export function apiFailure(err: unknown, fallback: string): ApiFailure {
   if (axios.isAxiosError<ApiResponse>(err)) {
     const body = err.response?.data
     return {
+      status: err.response?.status ?? 0,
       code: body?.error?.code ?? "",
       message: body?.message || fallback,
     }
   }
-  return { code: "", message: fallback }
+  return { status: 0, code: "", message: fallback }
 }
 
 /** True when the failure is the server rejecting the phone number itself. */

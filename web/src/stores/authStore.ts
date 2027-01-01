@@ -1,6 +1,7 @@
 import { create } from "zustand"
 import type { User, AuthResponse, ApiResponse } from "../lib/types"
 import api from "../lib/api"
+import { apiFailure } from "../lib/apiError"
 import { globalWs } from "../lib/ws"
 
 interface AuthState {
@@ -8,6 +9,8 @@ interface AuthState {
   isAuthenticated: boolean
   /** False until the first profile request shows whether the session cookie is valid. */
   sessionChecked: boolean
+  /** Why the server could not tell whether the session is valid, else empty. */
+  sessionError: string
 
   login: (username: string, password: string) => Promise<void>
   /** Rejects, and keeps the user signed in, when the server did not end the session. */
@@ -20,6 +23,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   user: null,
   isAuthenticated: false,
   sessionChecked: false,
+  sessionError: "",
 
   login: async (username, password) => {
     const res = await api.post<ApiResponse<AuthResponse>>("/login", { username, password })
@@ -40,13 +44,13 @@ export const useAuthStore = create<AuthState>((set) => ({
   fetchProfile: async () => {
     try {
       const res = await api.get<ApiResponse<User>>("/api/me")
-      if (res.data.success && res.data.data) {
-        set({ user: res.data.data, isAuthenticated: true })
-      }
-    } catch {
-      set({ user: null, isAuthenticated: false })
-    } finally {
-      set({ sessionChecked: true })
+      const user = res.data.data ?? null
+      set({ user, isAuthenticated: user !== null, sessionChecked: true, sessionError: "" })
+    } catch (err) {
+      const failure = apiFailure(err, "The server did not answer")
+      // Any other failure says nothing about the session, so it must not end it.
+      if (failure.status === 401) set({ user: null, isAuthenticated: false, sessionChecked: true, sessionError: "" })
+      else set({ sessionError: failure.message })
     }
   },
 
