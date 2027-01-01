@@ -177,19 +177,20 @@ func (w *WorkerInstance) normalizeGroupDestination(destination string) string {
 
 // resolveDestination normalizes the message destination for the worker's
 // message type. It marks the message failed and returns false when the
-// destination is unusable.
+// destination is unusable. A phone number gets a leading "+", because the API
+// reads bare digits as a national number of its region first.
 func (w *WorkerInstance) resolveDestination(msg *OutboxMessage) (string, bool) {
 	if w.config.MessageType == "group" {
 		return w.normalizeGroupDestination(msg.Destination), true
 	}
 
-	cleaned, err := helper.NormalizePhone(msg.Destination)
+	digits, err := helper.NormalizePhone(msg.Destination)
 	if err != nil {
 		w.logf("Invalid phone number format: %s (%v)", helper.SanitizeLogValue(msg.Destination), err)
 		w.markFailed(msg, "Invalid phone number format")
 		return "", false
 	}
-	return cleaned, true
+	return "+" + digits, true
 }
 
 // ownerInstances returns the instances of the circle that the config owner may

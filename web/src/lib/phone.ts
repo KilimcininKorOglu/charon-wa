@@ -28,12 +28,10 @@ const MIN_BARE_INTERNATIONAL_LENGTH = 11
 /** Result of interpreting whatever the operator typed. */
 export interface ParsedPhone {
   /**
-   * Bare E.164 digits with no leading "+", empty when the number is invalid.
-   * Every request body and URL segment uses this form, because the backend
-   * stores and compares it.
+   * "+"-prefixed E.164, empty when the number is invalid. Every request body and
+   * URL segment uses this form. The backend stores bare digits, but it reads
+   * bare digits in a request as a national number of its region first.
    */
-  digits: string
-  /** "+"-prefixed E.164, for display only. Empty when the number is invalid. */
   e164: string
   /** The country the number belongs to, when it could be determined. */
   country?: CountryCode
@@ -42,7 +40,7 @@ export interface ParsedPhone {
   isValid: boolean
 }
 
-const EMPTY_PARSE: ParsedPhone = { digits: "", e164: "", national: "", isValid: false }
+const EMPTY_PARSE: ParsedPhone = { e164: "", national: "", isValid: false }
 
 function isAllDigits(value: string): boolean {
   return value.length > 0 && /^\d+$/.test(value)
@@ -76,7 +74,6 @@ export function parseFlexible(raw: string, region: CountryCode): ParsedPhone {
 function toParsedPhone(parsed: ReturnType<typeof parsePhoneNumberFromString>): ParsedPhone {
   if (!parsed) return EMPTY_PARSE
   return {
-    digits: parsed.number.replace(/^\+/, ""),
     e164: parsed.number,
     country: parsed.country,
     national: parsed.formatNational(),
@@ -99,6 +96,15 @@ export function formatPhoneDisplay(raw: string): string {
   if (!parsed?.isValid()) return raw
 
   return parsed.formatInternational()
+}
+
+/**
+ * The form of a stored number for a request body or a phone field. A value that
+ * is no phone number, such as a LID, stays as it is.
+ */
+export function storedPhoneToInput(stored: string): string {
+  const international = `+${stored}`
+  return parsePhoneNumberFromString(international)?.isValid() ? international : stored
 }
 
 /** Live formatting while typing, in the given region. */

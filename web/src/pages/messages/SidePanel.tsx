@@ -13,7 +13,7 @@ import {
   CheckCircle,
   X,
 } from "lucide-react"
-import { formatPhoneDisplay } from "../../lib/phone"
+import { formatPhoneDisplay, storedPhoneToInput } from "../../lib/phone"
 import type { Contact, Group, Instance } from "../../lib/types"
 import { chatKey, type LeftTab, type Recipient, type Sender, type SendMode } from "./chat"
 import type { Directory } from "./useDirectory"
@@ -85,7 +85,7 @@ interface ListProps {
 }
 
 function ContactRow({ contact, activeAddress, unread, onSelect }: ListProps & { contact: Contact }) {
-  const address = contact.phoneNumber || contact.jid
+  const address = contact.phoneNumber ? storedPhoneToInput(contact.phoneNumber) : contact.jid
   const name = contact.name || contact.phoneNumber
   return (
     <button onClick={() => onSelect(address, name, false)} className={rowClass(activeAddress === address)}>

@@ -34,7 +34,7 @@ export function useDirectory({ mode, instanceId, phone }: Sender) {
   const fetchGroupsByPhone = useCallback(async () => {
     if (!phone) return
     try {
-      const res = await api.get<ApiResponse<{ groups: Group[]; total: number }>>(`/api/groups/by-number/${encodeURIComponent(phone)}`)
+      const res = await api.get<ApiResponse<{ groups: Group[]; total: number }>>(`/api/groups/by-number/${phone}`)
       if (res.data.success && res.data.data) {
         setGroups(res.data.data.groups || [])
       }

@@ -1,3 +1,4 @@
+import { storedPhoneToInput } from "../../lib/phone"
 import type { CreateWarmingRoomRequest, WarmingRoom } from "../../lib/types"
 
 export const selectClass = "w-full bg-bg-input border border-border text-cyber-green px-3 py-2 text-xs font-mono focus:outline-none focus:border-cyber-green/50 appearance-none cursor-pointer"
@@ -38,7 +39,7 @@ export function roomToForm(room: WarmingRoom): CreateWarmingRoomRequest {
     intervalMaxSeconds: room.intervalMaxSeconds,
     sendRealMessage: room.sendRealMessage || false,
     roomType: room.roomType,
-    whitelistedNumber: room.whitelistedNumber || "",
+    whitelistedNumber: storedPhoneToInput(room.whitelistedNumber || ""),
     replyDelayMin: room.replyDelayMin || 10,
     replyDelayMax: room.replyDelayMax || 60,
     ...aiFields(room),

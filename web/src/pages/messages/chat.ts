@@ -38,8 +38,8 @@ export function recipientField(isGroup: boolean): "groupJid" | "to" {
 
 export function textEndpoint(sender: Sender, isGroup: boolean): string {
   if (sender.mode === "phone") {
-    const phone = encodeURIComponent(sender.phone)
-    return isGroup ? `/api/send-group/by-number/${phone}` : `/api/by-number/${phone}`
+    // The phone is "+" and digits. The server does not decode an encoded "+".
+    return isGroup ? `/api/send-group/by-number/${sender.phone}` : `/api/by-number/${sender.phone}`
   }
   return isGroup ? `/api/send-group/${sender.instanceId}` : `/api/send/${sender.instanceId}`
 }

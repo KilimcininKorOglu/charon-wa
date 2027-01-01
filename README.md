@@ -270,6 +270,8 @@ Charon checks every number with Google libphonenumber against the numbering plan
 
 When the region is empty, every number needs a country code and a leading `+`.
 
+Send a number with its country code and `+` whenever you can. The digits of a foreign number can also be a valid national number: with `TR`, `5351234567` is a Turkish number, and only `+5351234567` reaches Cuba. This also holds for a number that Charon returned, because its answers have no `+`.
+
 **Change the region.** An admin can change the region on the System page or with `POST /api/system/phone-config`. The stored value wins over `PHONE_DEFAULT_REGION`. The API uses it at once and the worker within 30 seconds. Set `PHONE_DEFAULT_REGION` on the worker too, because it reads the numbers of queued messages itself.
 
 **Country of a user.** Each user can choose a country on the Profile page. It only preselects the country in the phone fields of the web UI. The server always uses the system region.

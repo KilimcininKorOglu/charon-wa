@@ -11,9 +11,7 @@ import {
 
 interface PhoneMeta {
   isValid: boolean
-  /** Bare E.164 digits, empty while the number is invalid. */
-  digits: string
-  /** "+"-prefixed E.164, for display only. */
+  /** "+"-prefixed E.164, empty while the number is invalid. */
   e164: string
   country?: CountryCode
   national: string
@@ -114,7 +112,7 @@ function NumberField({ id, value, country, message, errorId, placeholder, disabl
 /**
  * Phone number field with a country selector and live validation.
  *
- * The value it emits is bare E.164 digits, and it emits an EMPTY STRING while
+ * The value it emits is E.164 with a leading "+", and it emits an EMPTY STRING while
  * the number is not valid. That is deliberate, not a bug: every call site
  * already guards its submit button on a truthy value, so an invalid number
  * disables the action for free, and no half-typed number ever reaches a request
@@ -147,24 +145,27 @@ export function PhoneInput({
   // erase the box on each invalid keystroke, so the draft is only replaced when
   // the incoming value is not what this draft already means.
   useEffect(() => {
-    if (value === parsed.digits) return
-    setDraft(value === "" ? "" : value)
+    if (value === parsed.e164) return
+    setDraft(value)
     if (value === "") setTouched(false)
+    // The selector names the country of a preset number, or the national form
+    // that a blur shows would be read in the wrong country.
+    const presetCountry = parseFlexible(value, country).country
+    if (presetCountry) setCountry(presetCountry)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value])
 
   // Follow the backend region until the operator picks a country themselves.
   useEffect(() => {
-    if (defaultCountry || draft !== "") return
+    if (defaultCountry || draft !== "" || value !== "") return
     setCountry(backendRegion)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [backendRegion])
 
   function emit(nextDraft: string, nextCountry: CountryCode) {
     const next = parseFlexible(nextDraft, nextCountry)
-    onChange(next.digits, {
+    onChange(next.e164, {
       isValid: next.isValid,
-      digits: next.digits,
       e164: next.e164,
       country: next.country,
       national: next.national,
