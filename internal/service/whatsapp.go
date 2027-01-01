@@ -338,7 +338,10 @@ func extractMessageText(v *events.Message) string {
 	if caption := v.Message.GetImageMessage().GetCaption(); caption != "" {
 		return caption
 	}
-	return v.Message.GetVideoMessage().GetCaption()
+	if caption := v.Message.GetVideoMessage().GetCaption(); caption != "" {
+		return caption
+	}
+	return v.Message.GetDocumentMessage().GetCaption()
 }
 
 // resolveSenderNumber maps a linked-device sender (@lid) back to its phone
