@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"database/sql"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"time"
 
@@ -70,7 +71,12 @@ func CreateAPIKey(ctx context.Context, userID int, name string, application stri
 	return rawKey, &key, nil
 }
 
-// ValidateAPIKey checks a raw key against stored hashes and returns the key with user info
+// ErrInvalidAPIKey means that the key is unknown or disabled, or that its owner is
+// not active.
+var ErrInvalidAPIKey = errors.New("invalid or disabled api key")
+
+// ValidateAPIKey checks a raw key against stored hashes and returns the key with
+// user info. Every error except ErrInvalidAPIKey means that the check failed.
 func ValidateAPIKey(ctx context.Context, rawKey string) (*APIKey, error) {
 	keyHash := hashKey(rawKey)
 
@@ -89,7 +95,7 @@ func ValidateAPIKey(ctx context.Context, rawKey string) (*APIKey, error) {
 		&key.Username, &key.Role)
 	if err != nil {
 		if err == sql.ErrNoRows {
-			return nil, fmt.Errorf("invalid or disabled api key")
+			return nil, ErrInvalidAPIKey
 		}
 		return nil, fmt.Errorf("failed to validate api key: %w", err)
 	}

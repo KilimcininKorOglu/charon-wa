@@ -2,6 +2,8 @@ package middleware
 
 import (
 	"context"
+	"errors"
+	"log"
 	"net/http"
 
 	"charon/internal/model"
@@ -24,34 +26,46 @@ func APIKeyAuthMiddleware() echo.MiddlewareFunc {
 					},
 				})
 			}
-
-			key, err := model.ValidateAPIKey(c.Request().Context(), apiKey)
-			if err != nil {
-				return c.JSON(http.StatusUnauthorized, map[string]any{
-					"success": false,
-					"message": "Invalid or disabled API key",
-					"error": map[string]string{
-						"code": "INVALID_API_KEY",
-					},
-				})
-			}
-
-			// Update last used timestamp (async, don't block)
-			go model.UpdateAPIKeyLastUsed(context.Background(), key.ID)
-
-			// Set same context keys as session middleware for handler compatibility
-			claims := &service.Claims{
-				UserID:   int64(key.UserID),
-				Username: key.Username,
-				Role:     key.Role,
-			}
-			c.Set("user_claims", claims)
-			c.Set("user_id", claims.UserID)
-			c.Set("username", claims.Username)
-			c.Set("role", claims.Role)
-			c.Set("api_key", key)
-
-			return next(c)
+			return serveWithAPIKey(c, apiKey, next)
 		}
 	}
+}
+
+// serveWithAPIKey runs next as the owner of the key. A key that could not be
+// checked is not an invalid key: a client gives up after 401, but it can repeat
+// the request after 503.
+func serveWithAPIKey(c echo.Context, apiKey string, next echo.HandlerFunc) error {
+	key, err := model.ValidateAPIKey(c.Request().Context(), apiKey)
+	if errors.Is(err, model.ErrInvalidAPIKey) {
+		return c.JSON(http.StatusUnauthorized, map[string]any{
+			"success": false,
+			"message": "Invalid or disabled API key",
+			"error":   map[string]string{"code": "INVALID_API_KEY"},
+		})
+	}
+	if err != nil {
+		log.Printf("API key validation error: %v", err)
+		return c.JSON(http.StatusServiceUnavailable, map[string]any{
+			"success": false,
+			"message": "The API key could not be checked. Try again later",
+			"error":   map[string]string{"code": "AUTH_UNAVAILABLE"},
+		})
+	}
+
+	// Update last used timestamp (async, don't block)
+	go model.UpdateAPIKeyLastUsed(context.Background(), key.ID)
+
+	// Set same context keys as session middleware for handler compatibility
+	claims := &service.Claims{
+		UserID:   int64(key.UserID),
+		Username: key.Username,
+		Role:     key.Role,
+	}
+	c.Set("user_claims", claims)
+	c.Set("user_id", claims.UserID)
+	c.Set("username", claims.Username)
+	c.Set("role", claims.Role)
+	c.Set("api_key", key)
+
+	return next(c)
 }

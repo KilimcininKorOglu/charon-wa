@@ -1,7 +1,6 @@
 package middleware
 
 import (
-	"context"
 	"log"
 	"net/http"
 	"time"
@@ -42,29 +41,7 @@ func SessionOrAPIKeyMiddleware() echo.MiddlewareFunc {
 	return func(next echo.HandlerFunc) echo.HandlerFunc {
 		return func(c echo.Context) error {
 			if apiKey := c.Request().Header.Get("X-API-Key"); apiKey != "" {
-				key, err := model.ValidateAPIKey(c.Request().Context(), apiKey)
-				if err != nil {
-					return c.JSON(http.StatusUnauthorized, map[string]any{
-						"success": false,
-						"message": "Invalid or disabled API key",
-						"error":   map[string]string{"code": "INVALID_API_KEY"},
-					})
-				}
-
-				go model.UpdateAPIKeyLastUsed(context.Background(), key.ID)
-
-				claims := &service.Claims{
-					UserID:   int64(key.UserID),
-					Username: key.Username,
-					Role:     key.Role,
-				}
-				c.Set("user_claims", claims)
-				c.Set("user_id", claims.UserID)
-				c.Set("username", claims.Username)
-				c.Set("role", claims.Role)
-				c.Set("api_key", key)
-
-				return next(c)
+				return serveWithAPIKey(c, apiKey, next)
 			}
 
 			cookie, err := c.Cookie("session")
