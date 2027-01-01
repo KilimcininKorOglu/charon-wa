@@ -9,6 +9,7 @@
 - Search engines no longer list the web UI: every answer carries `X-Robots-Tag: noindex`. There is now a real `robots.txt`, and a missing file such as `/sitemap.xml` answers 404 and not the page of the web UI
 
 ### Changed
+- A release has archives only for Linux (amd64 and arm64). On macOS and Windows build Charon from the source
 - The `db-init` service stops with an error when it cannot create a database. Before, it reported success and the API failed later. The user in `DB_INIT_URL` needs the right to create databases, unless `whatsmeow` and `charon` exist already
 - A worker config with a maximum interval below the minimum is refused with `400`. Before, the worker ignored the maximum and sent at a fixed pace. `0` still means no maximum
 - `UPLOAD_DIR` holds the logos too, and the server reads all uploads from there. If you changed this setting before, move the directory `uploads/system` into the new directory once. Before, avatars were written to the new directory, but the server read only `./uploads`

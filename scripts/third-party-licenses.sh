@@ -16,9 +16,8 @@ trap 'rm -f "$tmp"' EXIT
 LIBWEBP_VERSION=1.6.0
 
 # The C compilers of goreleaser-cross link parts of their own runtime into the
-# API. check_package keeps these versions equal to the ones in the image.
-MINGW_VERSION=11.0.1
-GCC_VERSION=13.2.0
+# API. check_compiler keeps this version equal to the one in the image.
+GCC_VERSION=13.3.0
 
 WEB_LICENSES=web/dist/licenses.json
 
@@ -43,21 +42,18 @@ fetch() {
 	done
 }
 
-# check_package <Debian package> <expected upstream version>
-# Only the release image has these packages, so other hosts skip the check.
-check_package() {
-	command -v dpkg-query >/dev/null 2>&1 || return 0
-	installed=$(dpkg-query -W -f '${Version}' "$1" 2>/dev/null) || return 0
-	case $installed in
-	"" | "$2"-*) ;;
-	*) fail "$1 is $installed, but this script names $2" ;;
-	esac
+# check_compiler <C compiler>
+# Only the release image has both compilers, so other hosts skip the check.
+check_compiler() {
+	command -v "$1" >/dev/null 2>&1 || return 0
+	installed=$("$1" -dumpfullversion)
+	[ "$installed" = "$GCC_VERSION" ] || fail "$1 is $installed, but this script names $GCC_VERSION"
 }
 
 # The platforms and the two binaries use different modules, so the list covers
 # all of them. The API needs CGO, and the worker builds without it.
 go_modules() {
-	for target in linux/amd64 linux/arm64 windows/amd64 darwin/amd64 darwin/arm64; do
+	for target in linux/amd64 linux/arm64; do
 		for build in "1 ." "0 ./cmd/worker/"; do
 			CGO_ENABLED=${build%% *} GOOS=${target%/*} GOARCH=${target#*/} go list -deps \
 				-f '{{with .Module}}{{if not .Main}}{{.Path}} {{.Version}}|{{.Dir}}{{end}}{{end}}' \
@@ -119,15 +115,12 @@ web_licenses() {
 native_licenses() {
 	fetch "libwebp $LIBWEBP_VERSION" \
 		"https://raw.githubusercontent.com/webmproject/libwebp/v$LIBWEBP_VERSION" COPYING PATENTS
-	fetch "mingw-w64 runtime $MINGW_VERSION (Windows binary)" \
-		"https://raw.githubusercontent.com/mingw-w64/mingw-w64/v$MINGW_VERSION" \
-		COPYING.MinGW-w64-runtime/COPYING.MinGW-w64-runtime.txt
-	fetch "GCC runtime library $GCC_VERSION (Linux and Windows binaries)" \
+	fetch "GCC runtime library $GCC_VERSION" \
 		"https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-$GCC_VERSION" COPYING.RUNTIME COPYING3
 }
 
-check_package mingw-w64-common "$MINGW_VERSION"
-check_package gcc-mingw-w64-base "$GCC_VERSION"
+check_compiler x86_64-linux-gnu-gcc
+check_compiler aarch64-linux-gnu-gcc
 
 mkdir -p "$(dirname "$out")"
 go_licenses >"$tmp"

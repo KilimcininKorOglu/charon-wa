@@ -312,7 +312,7 @@ Set the variables in Coolify. Also set `BEHIND_PROXY=true`.
 
 ### Release archives
 
-Each [release](https://github.com/KilimcininKorOglu/charon-wa/releases) has archives for Linux and macOS (amd64 and arm64) and Windows (amd64). An archive contains both binaries and the web UI. Start `charon` from the extracted directory.
+Each [release](https://github.com/KilimcininKorOglu/charon-wa/releases) has archives for Linux (amd64 and arm64). An archive contains both binaries and the web UI. Start `charon` from the extracted directory.
 
 ### Updates and backups
 
