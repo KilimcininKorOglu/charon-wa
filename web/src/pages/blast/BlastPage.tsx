@@ -52,9 +52,7 @@ export function BlastPage() {
     setLoading(true)
     try {
       const res = await api.get<ApiResponse<WorkerConfig[]>>("/api/blast-outbox/configs")
-      if (res.data.success && res.data.data) {
-        setConfigs(res.data.data)
-      }
+      setConfigs(res.data.data ?? [])
       setLoadError("")
     } catch (err) { setLoadError(apiFailure(err, "Failed to load the worker configs").message) } finally { setLoading(false) }
   }, [])

@@ -55,6 +55,7 @@
 - A media URL that gives no file answers 400 with the reason, such as the status of the other server. Before, it was a 500 without a reason
 - A failed removal of an instance access no longer answers that the access does not exist
 - The messages of a batch leave in the order of the request, and the outbox list shows each message once over its pages
+- Empty lists of worker configs, circles, applications, warming rooms, scripts and templates are `[]` and not `null`. The Blast Outbox page also showed a deleted last config until a reload
 - The phone fields use the default country of the user right after the login. Before, they needed a reload of the page
 - When the request for the default country of the phone fields failed once, all fields kept the wrong country until the page was loaded again
 - An account that lost its connection again a few seconds after a reconnect stayed listed as online

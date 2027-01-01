@@ -76,7 +76,7 @@ func GetWorkerConfigs(ctx context.Context, userID int, isAdmin bool) ([]WorkerCo
 	}
 	defer func() { _ = rows.Close() }()
 
-	var configs []WorkerConfig
+	configs := []WorkerConfig{} // a nil slice is null in the answer
 	for rows.Next() {
 		var config WorkerConfig
 		err := rows.Scan(
@@ -261,7 +261,7 @@ func GetAvailableCircles(ctx context.Context, userID int64) ([]string, error) {
 	}
 	defer func() { _ = rows.Close() }()
 
-	var circles []string
+	circles := []string{}
 	for rows.Next() {
 		var circle string
 		if err := rows.Scan(&circle); err != nil {
@@ -312,7 +312,7 @@ func GetAvailableApplications(ctx context.Context, userID int64, isAdmin bool) (
 	}
 	defer func() { _ = rows.Close() }()
 
-	var applications []string
+	applications := []string{}
 	for rows.Next() {
 		var app string
 		if err := rows.Scan(&app); err != nil {
