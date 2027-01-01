@@ -100,7 +100,8 @@ func bindWorkerConfigRequest(c echo.Context, claims *service.Claims, isAdmin boo
 		return nil, ErrorResponse(c, http.StatusBadRequest, "worker_name, circle, and application are required", "VALIDATION_ERROR", "")
 	}
 
-	if problem := longWorkerConfigField(&req); problem != "" {
+	applyWorkerConfigDefaults(&req)
+	if problem := workerConfigProblem(&req); problem != "" {
 		return nil, ErrorResponse(c, http.StatusBadRequest, problem, "VALIDATION_ERROR", "")
 	}
 
@@ -114,13 +115,17 @@ func bindWorkerConfigRequest(c echo.Context, claims *service.Claims, isAdmin boo
 		}
 	}
 
-	applyWorkerConfigDefaults(&req)
 	return &req, nil
 }
 
-// longWorkerConfigField names the first field that its column cannot hold, or returns
-// an empty text.
-func longWorkerConfigField(req *WorkerConfigRequest) string {
+// workerConfigProblem names the first field with a value that cannot be stored, or
+// returns an empty text.
+func workerConfigProblem(req *WorkerConfigRequest) string {
+	// The worker ignores such a maximum, and the user would not see that the pauses are
+	// all equal. 0 stands for no maximum.
+	if req.IntervalMaxSeconds != 0 && req.IntervalMaxSeconds < req.IntervalMinSeconds {
+		return "The maximum interval must not be below the minimum interval"
+	}
 	return tooLong(
 		textField{"worker_name", req.WorkerName, 100},
 		textField{"circle", req.Circle, maxCircle},

@@ -5221,7 +5221,8 @@
                     "type": "integer"
                   },
                   "interval_max_seconds": {
-                    "type": "integer"
+                    "type": "integer",
+                    "description": "0 for no maximum, else at least interval_min_seconds"
                   },
                   "enabled": {
                     "type": "boolean"
@@ -5584,7 +5585,8 @@
                     "type": "integer"
                   },
                   "interval_max_seconds": {
-                    "type": "integer"
+                    "type": "integer",
+                    "description": "0 for no maximum, else at least interval_min_seconds"
                   },
                   "enabled": {
                     "type": "boolean"
