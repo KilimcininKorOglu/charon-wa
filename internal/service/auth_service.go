@@ -5,6 +5,8 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"log"
+	"sync"
 
 	"charon/internal/helper"
 	"charon/internal/model"
@@ -87,8 +89,44 @@ func RegisterUser(req model.CreateUserRequest) (*model.User, error) {
 	return user, nil
 }
 
-// AuthenticateUser validates username/password and returns user if valid
+// unusedHash is a hash of the same cost as a stored one. No account has it.
+var unusedHash = sync.OnceValues(func() (string, error) { return helper.HashPassword("no account has this password") })
+
+// SpendPasswordCheck takes the time of one password check. Call it where a login
+// fails without a check. Otherwise the fast answer shows that the username does
+// not exist, or that its account is locked or disabled.
+func SpendPasswordCheck(password string) {
+	hash, err := unusedHash()
+	if err != nil {
+		log.Printf("Failed to prepare the hash for failed logins: %v", err)
+		return
+	}
+	_ = helper.VerifyPassword(hash, password) // Only the time counts.
+}
+
+// AuthenticateUser validates username/password and returns user if valid. Every
+// failure takes as long as a wrong password.
 func AuthenticateUser(username, password string) (*model.User, error) {
+	user, err := activeLocalUser(username)
+	if err != nil {
+		SpendPasswordCheck(password)
+		return nil, err
+	}
+
+	// Verify password
+	err = helper.VerifyPassword(user.PasswordHash.String, password)
+	if err != nil {
+		return nil, model.ErrInvalidCredentials
+	}
+
+	// Update last login timestamp
+	_ = model.UpdateLastLogin(user.ID)
+
+	return user, nil
+}
+
+// activeLocalUser returns the user when the account can sign in with a password.
+func activeLocalUser(username string) (*model.User, error) {
 	// Get user by username
 	user, err := model.GetUserByUsername(username)
 	if err != nil {
@@ -108,18 +146,8 @@ func AuthenticateUser(username, password string) (*model.User, error) {
 		return nil, errors.New("please use 'Sign in with " + user.AuthProvider + "' for this account")
 	}
 
-	// Verify password
 	if !user.PasswordHash.Valid {
 		return nil, errors.New("password not set for this account")
 	}
-
-	err = helper.VerifyPassword(user.PasswordHash.String, password)
-	if err != nil {
-		return nil, model.ErrInvalidCredentials
-	}
-
-	// Update last login timestamp
-	_ = model.UpdateLastLogin(user.ID)
-
 	return user, nil
 }
