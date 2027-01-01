@@ -197,15 +197,25 @@ func CreateWorkerConfig(ctx context.Context, config *WorkerConfig, maxConfigs in
 // ErrWorkerConfigNotFound is returned when the config was deleted in the meantime.
 var ErrWorkerConfigNotFound = errors.New("worker config not found")
 
-// UpdateWorkerConfig updates an existing worker configuration and its UpdatedAt
-func UpdateWorkerConfig(ctx context.Context, config *WorkerConfig) error {
+// WorkerConfigOptions holds the fields that an update can omit. A nil one keeps the value
+// that is stored at the moment of the update.
+type WorkerConfigOptions struct {
+	Enabled       *bool
+	AllowMedia    *bool
+	WebhookSecret *string // an empty text removes the secret
+}
+
+// UpdateWorkerConfig updates an existing worker configuration. It writes the optional
+// fields from options and sets all of them in config to the stored values.
+func UpdateWorkerConfig(ctx context.Context, config *WorkerConfig, options WorkerConfigOptions) error {
 	query := `
 		UPDATE outbox_worker_config
 		SET worker_name = $1, circle = $2, application = $3, message_type = $4,
-		    interval_seconds = $5, interval_max_seconds = $6, enabled = $7, allow_media = $8,
-		    webhook_url = NULLIF($9, ''), webhook_secret = NULLIF($10, ''), updated_at = NOW()
+		    interval_seconds = $5, interval_max_seconds = $6,
+		    enabled = COALESCE($7::boolean, enabled), allow_media = COALESCE($8::boolean, allow_media),
+		    webhook_url = NULLIF($9, ''), webhook_secret = NULLIF(COALESCE($10::text, webhook_secret), ''), updated_at = NOW()
 		WHERE id = $11
-		RETURNING updated_at
+		RETURNING enabled, allow_media, COALESCE(webhook_secret, ''), updated_at
 	`
 
 	err := database.AppDB.QueryRowContext(
@@ -217,12 +227,12 @@ func UpdateWorkerConfig(ctx context.Context, config *WorkerConfig) error {
 		config.MessageType,
 		config.IntervalSeconds,
 		config.IntervalMaxSeconds,
-		config.Enabled,
-		config.AllowMedia,
+		options.Enabled,
+		options.AllowMedia,
 		config.WebhookURL,
-		config.WebhookSecret,
+		options.WebhookSecret,
 		config.ID,
-	).Scan(&config.UpdatedAt)
+	).Scan(&config.Enabled, &config.AllowMedia, &config.WebhookSecret, &config.UpdatedAt)
 	if errors.Is(err, sql.ErrNoRows) {
 		return ErrWorkerConfigNotFound
 	}

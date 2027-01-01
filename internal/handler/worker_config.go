@@ -165,9 +165,8 @@ func applyWorkerConfigDefaults(req *WorkerConfigRequest) {
 	}
 }
 
-// applyWorkerConfigRequest copies a validated request onto a config, leaving
-// the config's existing Enabled, AllowMedia and WebhookSecret values when the
-// request omits them.
+// applyWorkerConfigRequest copies the fields that every request names onto a config.
+// Enabled, AllowMedia and WebhookSecret are optional and left to the caller.
 func applyWorkerConfigRequest(config *model.WorkerConfig, req *WorkerConfigRequest) {
 	config.WorkerName = req.WorkerName
 	config.Circle = req.Circle
@@ -176,16 +175,14 @@ func applyWorkerConfigRequest(config *model.WorkerConfig, req *WorkerConfigReque
 	config.IntervalSeconds = req.IntervalMinSeconds
 	config.IntervalMaxSeconds = req.IntervalMaxSeconds
 	config.WebhookURL = req.WebhookURL
+}
 
-	if req.WebhookSecret != nil {
-		config.WebhookSecret = *req.WebhookSecret
+// valueOr returns the value, or fallback when the request omits it.
+func valueOr[T any](value *T, fallback T) T {
+	if value == nil {
+		return fallback
 	}
-	if req.Enabled != nil {
-		config.Enabled = *req.Enabled
-	}
-	if req.AllowMedia != nil {
-		config.AllowMedia = *req.AllowMedia
-	}
+	return *value
 }
 
 // loadOwnedWorkerConfig reads the config named by the :id path param and checks
@@ -243,8 +240,9 @@ func CreateWorkerConfig(c echo.Context) error {
 	}
 
 	config := model.WorkerConfig{
-		Enabled:    true,  // Default
-		AllowMedia: false, // Default to false
+		Enabled:       valueOr(req.Enabled, true),
+		AllowMedia:    valueOr(req.AllowMedia, false),
+		WebhookSecret: valueOr(req.WebhookSecret, ""),
 	}
 	applyWorkerConfigRequest(&config, req)
 
@@ -284,12 +282,12 @@ func UpdateWorkerConfig(c echo.Context) error {
 		return errResp
 	}
 
-	// Start from the stored config so user_id, enabled and allow_media survive
-	// a request that does not mention them.
+	// The stored config was read before the body, so its optional fields can be old.
 	config := *existingConfig
 	applyWorkerConfigRequest(&config, req)
+	options := model.WorkerConfigOptions{Enabled: req.Enabled, AllowMedia: req.AllowMedia, WebhookSecret: req.WebhookSecret}
 
-	if err := model.UpdateWorkerConfig(c.Request().Context(), &config); err != nil {
+	if err := model.UpdateWorkerConfig(c.Request().Context(), &config, options); err != nil {
 		return workerConfigError(c, err, "Failed to update worker config")
 	}
 
