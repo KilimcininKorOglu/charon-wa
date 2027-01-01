@@ -322,6 +322,10 @@ func InitCustomSchema() {
 		ADD COLUMN IF NOT EXISTS fallback_to_script BOOLEAN DEFAULT TRUE
 	`, "Could not add AI fields to warming_rooms", "AI configuration fields added to warming_rooms")
 
+	// Older versions stored any provider and always asked Gemini.
+	tryExec(db, `UPDATE warming_rooms SET ai_provider = 'gemini' WHERE ai_provider IS DISTINCT FROM 'gemini'`,
+		"Could not correct the AI provider of warming rooms", "AI provider of warming rooms checked")
+
 	// Add sender_type field to warming_logs for AI context tracking
 	tryExec(db, `
 		ALTER TABLE warming_logs 

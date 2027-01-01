@@ -55,10 +55,7 @@ function ReceiverField({ form, onChange, instances }: FieldsProps & { instances:
 function AiFields({ form, onChange }: FieldsProps) {
   return (
     <div className="space-y-3 pl-4 border-l-2 border-cyber-green/20">
-      <div className="grid grid-cols-2 gap-3">
-        <Input label="AI Provider" value={form.aiProvider || "gemini"} onChange={(e) => onChange({ aiProvider: e.target.value })} />
-        <Input label="AI Model" value={form.aiModel || ""} onChange={(e) => onChange({ aiModel: e.target.value })} />
-      </div>
+      <Input label="Gemini Model" value={form.aiModel || ""} onChange={(e) => onChange({ aiModel: e.target.value })} />
       <div>
         <FieldLabel>System Prompt</FieldLabel>
         <textarea value={form.aiSystemPrompt || ""} onChange={(e) => onChange({ aiSystemPrompt: e.target.value })}
@@ -122,7 +119,7 @@ function Summary({ form }: { form: CreateWarmingRoomRequest }) {
       {form.roomType === "BOT_VS_BOT" && <p><span className="text-cyber-green-muted">Receiver:</span> <span className="text-cyber-green font-mono">{form.receiverInstanceId}</span></p>}
       {form.roomType === "HUMAN_VS_BOT" && <p><span className="text-cyber-green-muted">Whitelisted:</span> <span className="text-cyber-green">{form.whitelistedNumber}</span></p>}
       <p><span className="text-cyber-green-muted">Interval:</span> <span className="text-cyber-green">{form.intervalMinSeconds}-{form.intervalMaxSeconds}s</span></p>
-      {form.aiEnabled && <p><span className="text-cyber-green-muted">AI:</span> <Badge variant="success">Enabled</Badge> {form.aiProvider}/{form.aiModel}</p>}
+      {form.aiEnabled && <p><span className="text-cyber-green-muted">AI:</span> <Badge variant="success">Enabled</Badge> {form.aiModel}</p>}
     </Card>
   )
 }

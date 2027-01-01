@@ -220,7 +220,7 @@ func uploadAndSendMedia(c echo.Context, session *model.Session, recipient types.
 			fmt.Sprintf("File: %s, Size: %d bytes, Type: %s, Error: %v", filename, len(fileData), mediaType, err))
 	}
 
-	helper.ApplyTypingDelay(session.Client, recipient, len(caption))
+	helper.ApplyTypingDelay(session.Client, recipient, len(caption), 0)
 
 	messages := helper.CreateMediaMessages(uploaded, caption, filename, mediaType)
 	resp, err := session.Client.SendMessage(context.Background(), recipient, messages[0])

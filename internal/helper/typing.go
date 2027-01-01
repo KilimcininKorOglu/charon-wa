@@ -12,10 +12,13 @@ import (
 	"go.mau.fi/whatsmeow/types"
 )
 
-// ApplyTypingDelay simulates human-like typing delay before sending a message.
-// It calculates delay based on message length, applies env overrides from config,
-// and sends composing/paused presence updates.
-func ApplyTypingDelay(client *whatsmeow.Client, recipient types.JID, messageLength int) {
+// MaxTypingSeconds is the longest typing delay that a message gets from its length or
+// from its script line.
+const MaxTypingSeconds = 30
+
+// typingDelay returns the seconds that a person would need to type the message, but at
+// least atLeast.
+func typingDelay(messageLength, atLeast int) int {
 	baseDelay := 2
 	typingSpeed := 0.15
 	calculatedDelay := baseDelay + int(float64(messageLength)*typingSpeed)
@@ -24,7 +27,7 @@ func ApplyTypingDelay(client *whatsmeow.Client, recipient types.JID, messageLeng
 	// Every rand call in this file picks a typing delay. None produces a secret.
 	// #nosec G404
 	variation := rand.Intn(variationRange) - int(float64(calculatedDelay)*0.2)
-	finalDelay := max(min(calculatedDelay+variation, 30), 3)
+	finalDelay := min(max(calculatedDelay+variation, 3, atLeast), MaxTypingSeconds)
 
 	// Override with config values (read once at startup, not per-request)
 	if config.TypingDelayMin > 0 && config.TypingDelayMax >= config.TypingDelayMin {
@@ -34,6 +37,13 @@ func ApplyTypingDelay(client *whatsmeow.Client, recipient types.JID, messageLeng
 			finalDelay = rand.Intn(rangeVal) + config.TypingDelayMin
 		}
 	}
+	return finalDelay
+}
+
+// ApplyTypingDelay shows "typing..." to the recipient and waits before a message is
+// sent, at least atLeast seconds. CHARON_TYPING_DELAY_MIN and _MAX replace both.
+func ApplyTypingDelay(client *whatsmeow.Client, recipient types.JID, messageLength, atLeast int) {
+	finalDelay := typingDelay(messageLength, atLeast)
 
 	// Send composing presence
 	_ = client.SendChatPresence(context.Background(), recipient, types.ChatPresenceComposing, types.ChatPresenceMediaText)

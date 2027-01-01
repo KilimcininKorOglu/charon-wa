@@ -234,6 +234,7 @@ type autoReply struct {
 	text     string
 	lineID   int64
 	sequence int // the place of the line in the script
+	typing   int // the shortest "typing..." of the line in seconds
 }
 
 // chooseReply returns the answer of the AI or of the script. A failure of the AI
@@ -317,7 +318,12 @@ func nextScriptReply(room *warmingModel.WarmingRoom) (autoReply, error) {
 	if err != nil {
 		return autoReply{}, fmt.Errorf("failed to get script line: %w", err)
 	}
-	return autoReply{text: helper.RenderSpintax(line.MessageContent), lineID: line.ID, sequence: line.SequenceOrder}, nil
+	return autoReply{
+		text:     helper.RenderSpintax(line.MessageContent),
+		lineID:   line.ID,
+		sequence: line.SequenceOrder,
+		typing:   line.TypingDurationSec,
+	}, nil
 }
 
 func calculateDelay(room *warmingModel.WarmingRoom) time.Duration {
@@ -349,7 +355,7 @@ func sendReply(instanceID string, address types.JID, reply autoReply, room *warm
 		return nil
 	}
 
-	success, errMsg := SendWarmingMessageToPerson(instanceID, address, message)
+	success, errMsg := SendWarmingMessageToPerson(instanceID, address, message, reply.typing)
 
 	if !success {
 		logWarming(room.ID, lineID, instanceID, recipient, message, "FAILED", errMsg, userID)

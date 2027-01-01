@@ -7,7 +7,7 @@ export const defaultRoom: CreateWarmingRoomRequest = {
   name: "", senderInstanceId: "", receiverInstanceId: "", scriptId: 0,
   intervalMinSeconds: 60, intervalMaxSeconds: 120, sendRealMessage: false,
   roomType: "BOT_VS_BOT", whitelistedNumber: "", replyDelayMin: 10,
-  replyDelayMax: 60, aiEnabled: false, aiProvider: "gemini",
+  replyDelayMax: 60, aiEnabled: false,
   aiModel: "gemini-flash-latest", aiSystemPrompt: "", aiTemperature: 0.7,
   aiMaxTokens: 150, fallbackToScript: true,
 }
@@ -21,7 +21,6 @@ export const defaultTemplate = {
 function aiFields(room: WarmingRoom) {
   return {
     aiEnabled: room.aiEnabled || false,
-    aiProvider: room.aiProvider || "gemini",
     aiModel: room.aiModel || "gemini-flash-latest",
     aiSystemPrompt: room.aiSystemPrompt || "",
     aiTemperature: room.aiTemperature ?? 0.7,

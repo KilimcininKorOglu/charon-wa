@@ -27,7 +27,11 @@ var TypingDelayMax int
 
 // AI Configuration
 var AIEnabled bool
-var AIDefaultProvider string
+var AIDefaultProvider string // the provider of a room that names none
+
+// ProviderGemini is the only AI provider that Charon can ask.
+const ProviderGemini = "gemini"
+
 var GeminiAPIKey string
 var GeminiDefaultModel string
 var AIConversationHistoryLimit int

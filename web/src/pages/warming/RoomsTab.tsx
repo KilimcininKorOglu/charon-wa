@@ -61,10 +61,7 @@ interface EditFieldsProps {
 function EditAiFields({ form, onChange }: EditFieldsProps) {
   return (
     <div className="space-y-3 mt-3 pl-3 border-l-2 border-cyber-green/20">
-      <div className="grid grid-cols-2 gap-2">
-        <Input label="Provider" value={form.aiProvider || ""} onChange={(e) => onChange({ aiProvider: e.target.value })} />
-        <Input label="Model" value={form.aiModel || ""} onChange={(e) => onChange({ aiModel: e.target.value })} />
-      </div>
+      <Input label="Gemini Model" value={form.aiModel || ""} onChange={(e) => onChange({ aiModel: e.target.value })} />
       <div>
         <FieldLabel>System Prompt</FieldLabel>
         <textarea value={form.aiSystemPrompt || ""} onChange={(e) => onChange({ aiSystemPrompt: e.target.value })}

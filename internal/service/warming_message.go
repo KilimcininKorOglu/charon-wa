@@ -11,9 +11,10 @@ import (
 	"go.mau.fi/whatsmeow/types"
 )
 
-// SendWarmingMessage sends a WhatsApp message for warming system
+// SendWarmingMessage sends a WhatsApp message for warming system. It shows "typing..."
+// for at least typingSeconds.
 // Returns (success bool, error message string)
-func SendWarmingMessage(senderInstanceID, receiverInstanceID, message string) (bool, string) {
+func SendWarmingMessage(senderInstanceID, receiverInstanceID, message string, typingSeconds int) (bool, string) {
 	// Get sender session
 	senderSession, err := GetSession(senderInstanceID)
 	if err != nil {
@@ -49,12 +50,12 @@ func SendWarmingMessage(senderInstanceID, receiverInstanceID, message string) (b
 		Server: recipientJID.Server,
 	}
 
-	return sendWarmingMessageInternal(senderSession, recipientJID, message)
+	return sendWarmingMessageInternal(senderSession, recipientJID, message, typingSeconds)
 }
 
 // SendWarmingMessageToPerson sends a WhatsApp message to the address of a person
 // Returns (success bool, error message string)
-func SendWarmingMessageToPerson(senderInstanceID string, recipient types.JID, message string) (bool, string) {
+func SendWarmingMessageToPerson(senderInstanceID string, recipient types.JID, message string, typingSeconds int) (bool, string) {
 	senderSession, err := GetSession(senderInstanceID)
 	if err != nil {
 		return false, fmt.Sprintf("sender session not found: %v", err)
@@ -68,11 +69,11 @@ func SendWarmingMessageToPerson(senderInstanceID string, recipient types.JID, me
 		return false, "sender not logged in"
 	}
 
-	return sendWarmingMessageInternal(senderSession, recipient, message)
+	return sendWarmingMessageInternal(senderSession, recipient, message, typingSeconds)
 }
 
 // sendWarmingMessageInternal contains the shared logic for sending messages with typing simulation
-func sendWarmingMessageInternal(senderSession *model.Session, recipientJID types.JID, message string) (bool, string) {
+func sendWarmingMessageInternal(senderSession *model.Session, recipientJID types.JID, message string, typingSeconds int) (bool, string) {
 	ctx := context.Background()
 
 	// The check asks for a phone number. A hidden ID is none, and its chat exists.
@@ -89,7 +90,7 @@ func sendWarmingMessageInternal(senderSession *model.Session, recipientJID types
 
 	// Typing delay simulation
 	messageLength := len(message)
-	helper.ApplyTypingDelay(senderSession.Client, recipientJID, messageLength)
+	helper.ApplyTypingDelay(senderSession.Client, recipientJID, messageLength, typingSeconds)
 
 	// Send message
 	msg := &waE2E.Message{

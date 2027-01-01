@@ -6,6 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"charon/internal/helper"
 	warmingModel "charon/internal/model/warming"
 )
 
@@ -13,7 +14,6 @@ var (
 	ErrScriptLineActorRoleInvalid       = errors.New("actor_role must be ACTOR_A or ACTOR_B")
 	ErrScriptLineMessageContentRequired = errors.New("message_content is required")
 	ErrScriptLineSequenceOrderInvalid   = errors.New("sequence_order must be greater than 0")
-	ErrScriptLineTypingDurationInvalid  = errors.New("typing_duration_sec must be greater than 0")
 	ErrScriptLineNotFound               = errors.New("warming script line not found")
 )
 
@@ -41,12 +41,13 @@ func validateScriptLinePayload(sequenceOrder int, actorRole, messageContent stri
 	return nil
 }
 
-// normalizeTypingDuration replaces a non-positive duration with the default.
+// normalizeTypingDuration replaces a non-positive duration with the default and limits
+// a long one.
 func normalizeTypingDuration(seconds int) int {
 	if seconds <= 0 {
 		return defaultTypingDurationSec
 	}
-	return seconds
+	return min(seconds, helper.MaxTypingSeconds)
 }
 
 // ensureScriptExists confirms the parent script is present before its lines are

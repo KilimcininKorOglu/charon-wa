@@ -110,7 +110,13 @@ func loadAIConfig() {
 
 	config.AIDefaultProvider = os.Getenv("AI_DEFAULT_PROVIDER")
 	if config.AIDefaultProvider == "" {
-		config.AIDefaultProvider = "gemini" // default to free Gemini
+		config.AIDefaultProvider = config.ProviderGemini
+	}
+	if !strings.EqualFold(config.AIDefaultProvider, config.ProviderGemini) {
+		// The value comes from the environment of the operator.
+		// #nosec G706
+		log.Printf("Warning: AI_DEFAULT_PROVIDER=%q is not supported. AI answers come from Google Gemini", config.AIDefaultProvider)
+		config.AIDefaultProvider = config.ProviderGemini
 	}
 
 	config.GeminiAPIKey = os.Getenv("GEMINI_API_KEY")

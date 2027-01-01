@@ -8,6 +8,7 @@ import (
 	"strings"
 	"time"
 
+	"charon/config"
 	"charon/internal/helper"
 	"charon/internal/model"
 	warmingModel "charon/internal/model/warming"
@@ -220,6 +221,16 @@ func normalizeWhitelistedNumber(number *string) error {
 	return InvalidInput(fmt.Sprintf("whitelistedNumber is not valid: %v", err))
 }
 
+// normalizeAIProvider refuses a provider that Charon does not support, because its
+// room would send the messages to another company than it shows.
+func normalizeAIProvider(provider *string) error {
+	if name := strings.TrimSpace(*provider); name != "" && !strings.EqualFold(name, config.ProviderGemini) {
+		return InvalidInput("aiProvider must be " + config.ProviderGemini)
+	}
+	*provider = config.ProviderGemini
+	return nil
+}
+
 func isAllDigits(s string) bool {
 	if s == "" {
 		return false
@@ -283,6 +294,9 @@ func validateCreateRoomRequest(req *warmingModel.CreateWarmingRoomRequest, userI
 		return ErrRoomScriptRequired
 	}
 	if err := normalizeIntervals(&req.IntervalMinSeconds, &req.IntervalMaxSeconds); err != nil {
+		return err
+	}
+	if err := normalizeAIProvider(&req.AIProvider); err != nil {
 		return err
 	}
 	return verifyScriptAccess(int(req.ScriptID), userID, isAdmin)
@@ -389,6 +403,9 @@ func validateUpdateRoomRequest(stored *warmingModel.WarmingRoom, req *warmingMod
 		return ErrRoomScriptRequired
 	}
 	if err := verifyScriptAccess(int(req.ScriptID), userID, isAdmin); err != nil {
+		return err
+	}
+	if err := normalizeAIProvider(&req.AIProvider); err != nil {
 		return err
 	}
 	return normalizeIntervals(&req.IntervalMinSeconds, &req.IntervalMaxSeconds)

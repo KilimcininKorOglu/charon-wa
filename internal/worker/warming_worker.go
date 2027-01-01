@@ -190,7 +190,7 @@ func executeRoom(room warmingModel.WarmingRoom, hub ws.RealtimePublisher) error 
 	message := helper.RenderSpintax(line.MessageContent)
 	senderID, receiverID := resolveActors(room, line.ActorRole)
 
-	success, errMsg := sendWhatsAppMessage(senderID, receiverID, message, room.SendRealMessage)
+	success, errMsg := sendWhatsAppMessage(senderID, receiverID, message, line.TypingDurationSec, room.SendRealMessage)
 
 	logStatus := "SUCCESS"
 	if !success {
@@ -206,7 +206,7 @@ func executeRoom(room warmingModel.WarmingRoom, hub ws.RealtimePublisher) error 
 	return advanceRoom(room, *line, success, errMsg)
 }
 
-func sendWhatsAppMessage(senderID, receiverID, message string, sendReal bool) (bool, string) {
+func sendWhatsAppMessage(senderID, receiverID, message string, typingSeconds int, sendReal bool) (bool, string) {
 	if !sendReal {
 		log.Printf("🧪 [SIMULATION] %s → %s: [%d chars]", senderID, receiverID, len(message))
 		time.Sleep(100 * time.Millisecond)
@@ -215,7 +215,7 @@ func sendWhatsAppMessage(senderID, receiverID, message string, sendReal bool) (b
 
 	log.Printf("📤 [REAL] Sending: %s → %s: [%d chars]", senderID, receiverID, len(message))
 
-	success, errMsg := service.SendWarmingMessage(senderID, receiverID, message)
+	success, errMsg := service.SendWarmingMessage(senderID, receiverID, message, typingSeconds)
 
 	if success {
 		log.Printf("✅ Message sent successfully: %s → %s", senderID, receiverID)

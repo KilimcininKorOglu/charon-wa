@@ -43,7 +43,7 @@ func TestHiddenIDIsNotCheckedAsANumber(t *testing.T) {
 	for server, step := range map[string]string{
 		types.HiddenUserServer: "failed to send message:", types.DefaultUserServer: "failed to verify receiver number:",
 	} {
-		sent, reason := sendWarmingMessageInternal(session, types.NewJID("222", server), "hi")
+		sent, reason := sendWarmingMessageInternal(session, types.NewJID("222", server), "hi", 0)
 		if sent || !strings.HasPrefix(reason, step) {
 			t.Errorf("%s: sent = %v, reason = %q, want %q", server, sent, reason, step)
 		}

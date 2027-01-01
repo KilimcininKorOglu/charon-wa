@@ -2402,7 +2402,8 @@
                     "type": "string"
                   },
                   "typingDurationSec": {
-                    "type": "integer"
+                    "type": "integer",
+                    "description": "Shortest time of the typing indicator in seconds, at most 30. A long text takes longer. CHARON_TYPING_DELAY_MIN and CHARON_TYPING_DELAY_MAX replace it."
                   }
                 },
                 "required": [
@@ -2738,7 +2739,8 @@
                     "type": "string"
                   },
                   "typingDurationSec": {
-                    "type": "integer"
+                    "type": "integer",
+                    "description": "Shortest time of the typing indicator in seconds, at most 30. A long text takes longer. CHARON_TYPING_DELAY_MIN and CHARON_TYPING_DELAY_MAX replace it."
                   }
                 },
                 "required": [
