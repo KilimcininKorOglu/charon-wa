@@ -121,13 +121,14 @@ func needsRestart(running, latest WorkerConfig) bool {
 // must hold m.mu.
 func (m *WorkerManager) applyConfig(config WorkerConfig) {
 	existingWorker, exists := m.workers[config.ID]
+	name := helper.SanitizeLogValue(config.WorkerName)
 
 	switch {
 	case !exists:
 		log.Printf("Starting new worker ID %d: %s (Application: %s, Circle: %s, Interval: %ds)",
-			config.ID, config.WorkerName, config.Application, config.Circle, config.IntervalSeconds)
+			config.ID, name, helper.SanitizeLogValue(config.Application), helper.SanitizeLogValue(config.Circle), config.IntervalSeconds)
 	case needsRestart(existingWorker.config, config):
-		log.Printf("Config changed for worker ID %d (%s). Restarting...", config.ID, config.WorkerName)
+		log.Printf("Config changed for worker ID %d (%s). Restarting...", config.ID, name)
 		existingWorker.Stop()
 	default:
 		return

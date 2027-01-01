@@ -14,6 +14,7 @@ import (
 
 	"charon/config"
 	"charon/database"
+	"charon/internal/helper"
 	"charon/internal/model"
 	"charon/internal/ws"
 
@@ -366,7 +367,7 @@ func resolveSenderNumber(instanceID string, v *events.Message) string {
 
 	log.Printf("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")
 	log.Printf("⚠️ HUMAN_VS_BOT: Could not resolve LID to phone number")
-	log.Printf("👤 Contact Name: %s", v.Info.PushName)
+	log.Printf("👤 Contact Name: %s", helper.SanitizeLogValue(v.Info.PushName))
 	log.Printf("🔑 LID (Use this for whitelisting): %s", v.Info.Sender.User)
 	log.Printf("💡 To enable auto-reply, set whitelisted_number = '%s'", v.Info.Sender.User)
 	log.Printf("━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━")

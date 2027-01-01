@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- A line break in the name of a warming room, a worker config or a WhatsApp contact could write a false line into the server log
 - A quotation mark in the address or the `X-Request-ID` of a request broke its entry in the access log, and a client could write a false `remote_ip` into it. Every entry is now valid JSON
 - A failed database query in an access check was not logged, and a route with a phone number answered 403 "You do not have access". It is now logged with the request ID, and the answer is 500
 - The web UI showed a fixed text such as "Failed to delete instance" for a refused action. It now shows the reason of the server, for example "Instance is still connected. Please logout first."

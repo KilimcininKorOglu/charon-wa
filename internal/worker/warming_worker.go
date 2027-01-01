@@ -79,9 +79,14 @@ func runRoom(roomID uuid.UUID, hub ws.RealtimePublisher) error {
 	return executeRoom(*room, hub)
 }
 
+// logName returns the name of a room for the log. Its owner chose it.
+func logName(room warmingModel.WarmingRoom) string {
+	return helper.SanitizeLogValue(room.Name)
+}
+
 // finishRoom marks a room as FINISHED once its script has no remaining lines.
 func finishRoom(room warmingModel.WarmingRoom, hub ws.RealtimePublisher) error {
-	log.Printf("✅ Room %s: Script finished - all lines executed", room.Name)
+	log.Printf("✅ Room %s: Script finished - all lines executed", logName(room))
 
 	if hub != nil {
 		finishedLine := warmingModel.WarmingScriptLine{
@@ -125,14 +130,14 @@ func isConnectionError(errMsg string) bool {
 
 // pauseRoom stops a room whose sender session is unusable.
 func pauseRoom(room warmingModel.WarmingRoom, line warmingModel.WarmingScriptLine, hub ws.RealtimePublisher, senderID, receiverID, errMsg string) {
-	log.Printf("⛔ Room %s PAUSED due to connection error: %s", room.Name, errMsg)
+	log.Printf("⛔ Room %s PAUSED due to connection error: %s", logName(room), errMsg)
 
 	if hub != nil {
 		publishWarmingMessageEvent(hub, room, line, senderID, receiverID, "Room PAUSED: "+errMsg, "PAUSED", errMsg)
 	}
 
 	if err := warmingModel.UpdateRoomStatus(room.ID.String(), "PAUSED", nil); err != nil {
-		log.Printf("⚠️ Failed to pause room %s: %v", room.Name, err)
+		log.Printf("⚠️ Failed to pause room %s: %v", logName(room), err)
 	}
 }
 
@@ -166,10 +171,10 @@ func advanceRoom(room warmingModel.WarmingRoom, line warmingModel.WarmingScriptL
 	}
 
 	if success {
-		log.Printf("✅ Room %s: Sent message (sequence %d)", room.Name, line.SequenceOrder)
+		log.Printf("✅ Room %s: Sent message (sequence %d)", logName(room), line.SequenceOrder)
 		return nil
 	}
-	log.Printf("❌ Room %s: Failed to send message - %s (will retry)", room.Name, errMsg)
+	log.Printf("❌ Room %s: Failed to send message - %s (will retry)", logName(room), errMsg)
 	return nil
 }
 
@@ -256,8 +261,8 @@ func publishWarmingMessageEvent(hub ws.RealtimePublisher, room warmingModel.Warm
 	hub.Publish(event)
 
 	if status == "FINISHED" {
-		log.Printf("🎉 Published script finished event: room=%s", room.Name)
+		log.Printf("🎉 Published script finished event: room=%s", logName(room))
 	} else {
-		log.Printf("📡 Published warming message event: room=%s, sequence=%d, status=%s", room.Name, line.SequenceOrder, status)
+		log.Printf("📡 Published warming message event: room=%s, sequence=%d, status=%s", logName(room), line.SequenceOrder, status)
 	}
 }
