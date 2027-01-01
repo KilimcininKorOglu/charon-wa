@@ -653,7 +653,9 @@ func UnlockRoom(conn *sql.Conn, roomID uuid.UUID) {
 	_ = conn.Close()
 }
 
-// GetActiveRoomsForWorker retrieves rooms ready for execution
+// GetActiveRoomsForWorker retrieves rooms ready for execution. One worker runs the
+// rooms of all users, so the owners take turns: the room of each owner that waits
+// longest comes before the second room of any owner.
 func GetActiveRoomsForWorker(limit int) ([]WarmingRoom, error) {
 	// The joined text is a constant of this package.
 	// nosemgrep: go.lang.security.audit.database.string-formatted-query.string-formatted-query
@@ -664,12 +666,15 @@ func GetActiveRoomsForWorker(limit int) ([]WarmingRoom, error) {
 		       ai_enabled, ai_provider, ai_model, ai_system_prompt, ai_temperature, ai_max_tokens, fallback_to_script,
 		       created_by,
 		       next_run_at, last_run_at, created_at, updated_at
-		FROM warming_rooms
-		WHERE status = 'ACTIVE' 
-		  AND room_type != 'HUMAN_VS_BOT'
-		  AND next_run_at <= NOW()
-		  AND ` + ownerMayUseInstances + `
-		ORDER BY next_run_at ASC
+		FROM (
+			SELECT *, ROW_NUMBER() OVER (PARTITION BY created_by ORDER BY next_run_at) AS turn
+			FROM warming_rooms
+			WHERE status = 'ACTIVE'
+			  AND room_type != 'HUMAN_VS_BOT'
+			  AND next_run_at <= NOW()
+			  AND ` + ownerMayUseInstances + `
+		) AS due
+		ORDER BY turn, next_run_at
 		LIMIT $1
 	`
 
