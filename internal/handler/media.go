@@ -243,6 +243,17 @@ func readMultipartUpload(file *multipart.FileHeader, maxSize int) ([]byte, error
 	return buf.Bytes(), nil
 }
 
+// LargestUploadBody returns the size of the largest request body that a handler for
+// uploads can accept: one media file, or the three images of the system identity, and
+// 1 MB for the other parts of the form.
+func LargestUploadBody() int64 {
+	largest := 3 * helper.MaxAvatarSizeBytes
+	for _, mediaType := range []string{"image", "video", "audio", "document"} {
+		largest = max(largest, int64(getMaxFileSize(mediaType)))
+	}
+	return largest + 1<<20
+}
+
 // Helper: Get max file size per media type (WhatsApp limits)
 func getMaxFileSize(mediaType string) int {
 	switch mediaType {

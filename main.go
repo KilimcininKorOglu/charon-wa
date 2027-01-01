@@ -650,14 +650,17 @@ func registerAuthRoutes(e *echo.Echo) {
 // largeBodies lists the routes whose request body can be larger than 1 MB: the
 // uploads of a file, and a batch of up to 1000 messages.
 var largeBodies = map[string]string{
-	"/api/me/avatar":                               "100M",
-	"/api/system/identity":                         "100M",
-	"/api/send/:instanceId/media":                  "100M",
-	"/api/by-number/:phoneNumber/media-file":       "100M",
-	"/api/send-group/:instanceId/media":            "100M",
-	"/api/send-group/by-number/:phoneNumber/media": "100M",
+	"/api/me/avatar":                               uploadBody,
+	"/api/system/identity":                         uploadBody,
+	"/api/send/:instanceId/media":                  uploadBody,
+	"/api/by-number/:phoneNumber/media-file":       uploadBody,
+	"/api/send-group/:instanceId/media":            uploadBody,
+	"/api/send-group/by-number/:phoneNumber/media": uploadBody,
 	"/api/outbox/enqueue-batch":                    "10M",
 }
+
+// uploadBody stands for the limit that follows from the MAX_FILE_SIZE_*_MB settings.
+const uploadBody = "upload"
 
 // limitBody refuses a request body above the limit of the route. A JSON body is
 // kept in memory as a whole before a handler can check it, and POST /login needs
@@ -666,6 +669,9 @@ func limitBody(next echo.HandlerFunc) echo.HandlerFunc {
 	small := middleware.BodyLimit("1M")(next)
 	large := map[string]echo.HandlerFunc{}
 	for path, limit := range largeBodies {
+		if limit == uploadBody {
+			limit = strconv.FormatInt(handler.LargestUploadBody(), 10)
+		}
 		large[path] = middleware.BodyLimit(limit)(next)
 	}
 	return func(c echo.Context) error {
