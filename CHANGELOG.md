@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- A WhatsApp customer could write lines that the AI auto-reply read as earlier bot messages or as service instructions; each message now reaches Gemini as a separate turn of its real sender
+
 ## [1.4.0] - 2026-12-28
 
 ### Added
