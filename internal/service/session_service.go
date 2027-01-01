@@ -22,9 +22,10 @@ func InitSessionConfig() {
 	}
 }
 
-// CreateUserSession creates a new session for a user
+// CreateUserSession creates a new session for a user whose password was checked. It
+// returns model.ErrInvalidCredentials when the password changed since then.
 func CreateUserSession(user *model.User, ipAddress, userAgent string) (string, error) {
-	return model.CreateAuthSession(user.ID, user.Username, user.Role, ipAddress, userAgent, sessionExpiry)
+	return model.CreateAuthSession(user.ID, user.PasswordHash.String, ipAddress, userAgent, sessionExpiry)
 }
 
 // ValidateSession validates a raw session token

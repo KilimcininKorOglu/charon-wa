@@ -1,6 +1,7 @@
 package model
 
 import (
+	"cmp"
 	"crypto/rand"
 	"crypto/sha256"
 	"database/sql"
@@ -40,8 +41,10 @@ func hashSessionToken(raw string) string {
 // AbsoluteSessionLifetime caps the wall-clock lifetime of any session regardless of sliding activity.
 const AbsoluteSessionLifetime = 30 * 24 * time.Hour
 
-// CreateAuthSession creates a new session and returns the raw (unhashed) token
-func CreateAuthSession(userID int64, username, role, ipAddress, userAgent string, expiry time.Duration) (string, error) {
+// CreateAuthSession creates a new session and returns the raw (unhashed) token.
+// passwordHash is the hash that the login was checked against. When the user has
+// another one by now, or is not active, the result is ErrInvalidCredentials.
+func CreateAuthSession(userID int64, passwordHash, ipAddress, userAgent string, expiry time.Duration) (string, error) {
 	db := database.AppDB
 
 	b := make([]byte, 32)
@@ -58,13 +61,21 @@ func CreateAuthSession(userID int64, username, role, ipAddress, userAgent string
 		expiresAt = absoluteExpiresAt
 	}
 
-	_, err := db.Exec(`
+	// The lock on the user waits for a running change of the password, the role or the
+	// status. That change deletes the sessions afterwards, so none can slip through.
+	result, err := db.Exec(`
 		INSERT INTO sessions (session_id, user_id, username, role, ip_address, user_agent, expires_at, absolute_expires_at)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-		hashedToken, userID, username, role, ipAddress, userAgent, expiresAt, absoluteExpiresAt,
+		SELECT $1, id, username, role, $4, $5, $6, $7
+		FROM users
+		WHERE id = $2 AND password_hash = $3 AND is_active
+		FOR SHARE`,
+		hashedToken, userID, passwordHash, ipAddress, userAgent, expiresAt, absoluteExpiresAt,
 	)
 	if err != nil {
 		return "", err
+	}
+	if created, err := result.RowsAffected(); err != nil || created == 0 {
+		return "", cmp.Or(err, ErrInvalidCredentials)
 	}
 	return rawToken, nil
 }

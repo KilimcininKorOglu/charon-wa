@@ -72,9 +72,13 @@ func listenAs(hub *ws.Hub, identity map[string]any) echo.HandlerFunc {
 	}
 }
 
-func newSession(t *testing.T, userID int64, role string) string {
+func newSession(t *testing.T, userID int64) string {
 	t.Helper()
-	token, err := model.CreateAuthSession(userID, "u", role, "127.0.0.1", "test", time.Hour)
+	user, err := model.GetUserByID(userID)
+	if err != nil {
+		t.Fatal(err)
+	}
+	token, err := service.CreateUserSession(user, "127.0.0.1", "test")
 	if err != nil {
 		t.Fatalf("create session: %v", err)
 	}
@@ -100,7 +104,7 @@ func openSockets(t *testing.T) revokeFixture {
 	service.Realtime = hub
 	t.Cleanup(func() { service.Realtime = previous })
 
-	laptop, phone := newSession(t, 7, "user"), newSession(t, 7, "user")
+	laptop, phone := newSession(t, 7), newSession(t, 7)
 	session, err := model.GetAuthSessionByToken(laptop)
 	if err != nil {
 		t.Fatal(err)
@@ -118,7 +122,7 @@ func openSockets(t *testing.T) revokeFixture {
 		"laptop listen": openSocket(t, server.URL+"/listen", ""),
 		"phone":         openSocket(t, server.URL+"/ws", phone),
 		"key listen":    openSocket(t, server.URL+"/listen-key", ""),
-		"other user":    openSocket(t, server.URL+"/ws", newSession(t, 8, "user")),
+		"other user":    openSocket(t, server.URL+"/ws", newSession(t, 8)),
 	}}
 	fixture.waitUntilRegistered(t)
 	return fixture

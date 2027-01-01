@@ -75,8 +75,8 @@ func TestViewerReceivesOnlyTheStatusOfAnInstance(t *testing.T) {
 	server := httptest.NewServer(e)
 	t.Cleanup(server.Close)
 
-	user := openSocket(t, server.URL+"/ws", newSession(t, 7, "user"))
-	viewer := openSocket(t, server.URL+"/ws", newSession(t, 8, "viewer"))
+	user := openSocket(t, server.URL+"/ws", newSession(t, 7))
+	viewer := openSocket(t, server.URL+"/ws", newSession(t, 8))
 	waitForSocket(t, hub, user)
 	waitForSocket(t, hub, viewer)
 	hub.Publish(ws.WsEvent{Event: ws.EventQRGenerated, Data: ws.QRGeneratedData{InstanceID: "hooked", QRData: "code"}})

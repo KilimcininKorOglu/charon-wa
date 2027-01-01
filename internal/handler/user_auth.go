@@ -117,6 +117,9 @@ func LoginUser(c echo.Context) error {
 	}
 
 	rawToken, err := service.CreateUserSession(user, c.RealIP(), c.Request().UserAgent())
+	if errors.Is(err, model.ErrInvalidCredentials) {
+		return ErrorResponse(c, http.StatusUnauthorized, "Invalid username or password", "INVALID_CREDENTIALS", "the account changed during the login")
+	}
 	if err != nil {
 		return ErrorResponse(c, http.StatusInternalServerError, "Failed to create session", "SESSION_CREATION_FAILED", err.Error())
 	}
