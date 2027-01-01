@@ -87,6 +87,8 @@ services:
   worker:
     image: alpine:3.21
     restart: unless-stopped
+    # The worker waits up to 5 minutes for the result of its last send.
+    stop_grace_period: 330s
     working_dir: /app
     entrypoint: ["/app/bin/worker_linux_arm64"]
     env_file:

@@ -14,6 +14,7 @@ type WorkerManager struct {
 	client  *CharonClient
 	workers map[int]*WorkerInstance
 	mu      sync.RWMutex
+	running sync.WaitGroup // every worker that has not ended, also a replaced one
 	ctx     context.Context
 	cancel  context.CancelFunc
 }
@@ -115,7 +116,9 @@ func needsRestart(running, latest WorkerConfig) bool {
 }
 
 // applyConfig starts a worker for a new config, or restarts the running one
-// when its settings changed. The caller must hold m.mu.
+// when its settings changed. The new worker begins after the last send of the old
+// one, in the background, so the other configs do not wait for it. The caller
+// must hold m.mu.
 func (m *WorkerManager) applyConfig(config WorkerConfig) {
 	existingWorker, exists := m.workers[config.ID]
 
@@ -132,9 +135,15 @@ func (m *WorkerManager) applyConfig(config WorkerConfig) {
 
 	newWorker := NewWorkerInstance(config, m.client)
 	m.workers[config.ID] = newWorker
-	go newWorker.Start()
+	m.running.Go(func() {
+		if exists {
+			<-existingWorker.done
+		}
+		newWorker.Start()
+	})
 }
 
+// Stop ends every worker and waits until each stored the result of its last send.
 func (m *WorkerManager) Stop() {
 	m.cancel()
 	m.mu.Lock()
@@ -142,5 +151,6 @@ func (m *WorkerManager) Stop() {
 	for _, worker := range m.workers {
 		worker.Stop()
 	}
+	m.running.Wait()
 	log.Println("Worker Manager stopped.")
 }

@@ -18,7 +18,6 @@ import (
 	"slices"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"charon/internal/helper"
@@ -38,8 +37,8 @@ type WorkerInstance struct {
 	client  *CharonClient
 	ctx     context.Context
 	cancel  context.CancelFunc
-	counter int // Round-robin counter
-	wg      sync.WaitGroup
+	counter int           // Round-robin counter
+	done    chan struct{} // closed when Start returns
 
 	waitReason string // why the last message went back to the queue
 }
@@ -55,6 +54,7 @@ func NewWorkerInstance(config WorkerConfig, client *CharonClient) *WorkerInstanc
 		client: client,
 		ctx:    ctx,
 		cancel: cancel,
+		done:   make(chan struct{}),
 	}
 }
 
@@ -69,9 +69,9 @@ func (w *WorkerInstance) logf(format string, args ...any) {
 	log.Printf("[%s] "+format, append([]any{w.config.WorkerName}, args...)...)
 }
 
+// Start runs the worker until Stop. Call it once.
 func (w *WorkerInstance) Start() {
-	w.wg.Add(1)
-	defer w.wg.Done()
+	defer close(w.done)
 
 	w.logf("Worker started")
 	LogWorkerEvent(w.config.ID, w.config.WorkerName, "INFO", "Worker started")
@@ -105,10 +105,12 @@ func (w *WorkerInstance) Start() {
 	}
 }
 
+// Stop tells the worker to claim no more messages and returns at once. A send
+// that already runs goes on, and the worker closes done after it stored the
+// result.
 func (w *WorkerInstance) Stop() {
 	LogWorkerEvent(w.config.ID, w.config.WorkerName, "INFO", "Worker stopping")
 	w.cancel()
-	w.wg.Wait()
 }
 
 // applicationFilter turns the worker's Application setting into the list of
@@ -232,22 +234,25 @@ func (m *OutboxMessage) hasFile() bool {
 }
 
 // dispatch sends one message through the API. The message chooses the media or
-// text endpoint, and the worker configuration the group or direct variant.
+// text endpoint, and the worker configuration the group or direct variant. A stop
+// of the worker does not end the request: the API would deliver the message, and
+// the worker would store it as failed. sendHTTPClient limits the wait.
 func (w *WorkerInstance) dispatch(instanceID, destination string, msg *OutboxMessage) (bool, string, error) {
+	ctx := context.WithoutCancel(w.ctx)
 	isGroup := w.config.MessageType == "group"
 
 	if msg.hasFile() {
 		// Media Message (File with Caption from Messages)
 		if isGroup {
-			return w.client.SendGroupMediaURL(w.ctx, instanceID, destination, msg.File.String, msg.Messages)
+			return w.client.SendGroupMediaURL(ctx, instanceID, destination, msg.File.String, msg.Messages)
 		}
-		return w.client.SendMediaURL(w.ctx, instanceID, destination, msg.File.String, msg.Messages)
+		return w.client.SendMediaURL(ctx, instanceID, destination, msg.File.String, msg.Messages)
 	}
 
 	if isGroup {
-		return w.client.SendGroupMessage(w.ctx, instanceID, destination, msg.Messages)
+		return w.client.SendGroupMessage(ctx, instanceID, destination, msg.Messages)
 	}
-	return w.client.SendMessage(w.ctx, instanceID, destination, msg.Messages)
+	return w.client.SendMessage(ctx, instanceID, destination, msg.Messages)
 }
 
 // recordSuccess persists the delivery, fires the webhook, and paces the next

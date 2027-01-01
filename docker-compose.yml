@@ -42,6 +42,9 @@ services:
       args:
         COMMIT: ${SOURCE_COMMIT:-unknown}
     restart: unless-stopped
+    # The worker waits up to 5 minutes for the result of its last send. A message
+    # that it leaves without a result is sent again.
+    stop_grace_period: 330s
     command: ["./worker"]
     environment:
       OUTBOX_API_BASEURL: http://api:2121
