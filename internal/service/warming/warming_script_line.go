@@ -155,8 +155,9 @@ func DeleteWarmingScriptLineService(scriptID int64, lineID int64) error {
 	return nil
 }
 
-// GenerateWarmingScriptLinesService generates conversation lines based on template
-func GenerateWarmingScriptLinesService(scriptID int64, category string, lineCount int) ([]warmingModel.WarmingScriptLine, error) {
+// GenerateWarmingScriptLinesService generates conversation lines based on a
+// template that the caller may read
+func GenerateWarmingScriptLinesService(scriptID int64, category string, lineCount int, userID int64, isAdmin bool) ([]warmingModel.WarmingScriptLine, error) {
 	// Validate line count
 	if lineCount <= 0 || lineCount > 100 {
 		return nil, errors.New("line_count must be between 1 and 100")
@@ -171,7 +172,7 @@ func GenerateWarmingScriptLinesService(scriptID int64, category string, lineCoun
 		return nil, err
 	}
 
-	templateLines, err := GenerateConversationLines(category, lineCount)
+	templateLines, err := GenerateConversationLines(category, lineCount, userID, isAdmin)
 	if err != nil {
 		return nil, err
 	}

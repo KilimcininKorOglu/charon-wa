@@ -219,18 +219,11 @@ func GenerateWarmingScriptLines(c echo.Context) error {
 		return errResp
 	}
 
-	// Validate category by checking if templates exist in database
-	if _, err := warmingService.GetConversationTemplatesFromDB(req.Category); err != nil {
-		return handler.ErrorResponse(c, http.StatusBadRequest,
-			fmt.Sprintf("No templates found for category '%s'. Please create templates first or use existing categories.", req.Category),
-			"INVALID_CATEGORY", "")
-	}
-
-	lines, err := warmingService.GenerateWarmingScriptLinesService(scriptID, req.Category, req.LineCount)
+	lines, err := warmingService.GenerateWarmingScriptLinesService(scriptID, req.Category, req.LineCount, cl.UserID, cl.IsAdmin)
 	if err != nil {
 		return mapServiceError(c, err, []errorRule{
 			{sentinel: warmingService.ErrTemplateNotFound, status: http.StatusBadRequest,
-				message: fmt.Sprintf("No templates found for category '%s'", req.Category), code: "INVALID_CATEGORY"},
+				message: fmt.Sprintf("No templates found for category '%s'. Please create templates first or use existing categories.", req.Category), code: "INVALID_CATEGORY"},
 			scriptNotFoundRule,
 			{substring: "line_count", status: http.StatusBadRequest, code: "INVALID_LINE_COUNT"},
 		}, "Failed to generate script lines", "GENERATE_FAILED")

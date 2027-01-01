@@ -56,6 +56,9 @@ func validateTemplatePayload(category, name string, structure []byte) error {
 	if err := json.Unmarshal(structure, &lines); err != nil {
 		return ErrTemplateStructureInvalid
 	}
+	if len(lines) == 0 {
+		return InvalidInput("structure needs at least one line")
+	}
 
 	for i, line := range lines {
 		if err := validateTemplateLine(i+1, line); err != nil {

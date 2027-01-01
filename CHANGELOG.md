@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- Generated script lines no longer come from the private templates of other users, and a template needs at least one line
 - The text that a person writes under a document now arrives in `message` of the webhook, the live messages and the auto-reply. Before, it was empty
 - The worker failed a message for good when WhatsApp did not answer the check of its number, for example during a large campaign. It now pauses for one minute and tries again, up to 10 times
 - The `audit_logs` table now records who created, changed or deleted a user, assigned or revoked an account, and created or deleted an API key. It also records each failed login with the user name, the reason and the IP address
