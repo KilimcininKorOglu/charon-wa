@@ -575,15 +575,15 @@ curl -X POST http://localhost:2121/api/outbox/enqueue \
 
 The answer is `201` with `data.id_outbox`. A batch has the messages in the list `messages` and returns `data.ids` and `data.count`. When one message of a batch has no destination or no text, none is added. Above the daily limit the answer is `429`.
 
-| Field         | Required | Description                                                                                                                                                     |
-|:--------------|:---------|:----------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `destination` | Yes      | Phone number, or the group ID for a configuration of the type `group`                                                                                           |
-| `message`     | Yes      | Text of the message, or the caption of the file                                                                                                                 |
-| `application` | Yes      | Name that selects the worker configuration. Use no comma in it, because a configuration separates names with commas. A key with a fixed application replaces it |
-| `table_id`    | No       | Your own reference. The callback returns it                                                                                                                     |
-| `file`        | No       | Public URL of a file. The configuration must allow media                                                                                                        |
-| `type`        | No       | Stored number, `1` by default. It has no effect on the sending                                                                                                  |
-| `priority`    | No       | Stored number. It does not change the order                                                                                                                     |
+| Field         | Required | Description                                                                                                                                                                                                                                    |
+|:--------------|:---------|:-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| `destination` | Yes      | Phone number, or the group ID for a configuration of the type `group`                                                                                                                                                                          |
+| `message`     | Yes      | Text of the message, or the caption of the file                                                                                                                                                                                                |
+| `application` | No       | Name that selects the worker configuration. Without it, only a configuration for all applications (`*`) sends the message. Use no comma in it, because a configuration separates names with commas. A key with a fixed application replaces it |
+| `table_id`    | No       | Your own reference. The callback returns it                                                                                                                                                                                                    |
+| `file`        | No       | Public URL of a file. The configuration must allow media                                                                                                                                                                                       |
+| `type`        | No       | Stored number, `1` by default. It has no effect on the sending                                                                                                                                                                                 |
+| `priority`    | No       | Stored number. It does not change the order                                                                                                                                                                                                    |
 
 | Status | Text         | Meaning                                                                        |
 |:-------|:-------------|:-------------------------------------------------------------------------------|

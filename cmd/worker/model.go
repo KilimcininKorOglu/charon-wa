@@ -147,7 +147,7 @@ func ClaimPendingOutbox(ctx context.Context, applications []string, clientID int
 			LIMIT 1
 			FOR UPDATE SKIP LOCKED
 		)
-		RETURNING id_outbox, destination, messages, status, application, table_id, file, insertDateTime
+		RETURNING id_outbox, destination, messages, status, COALESCE(application, ''), table_id, file, insertDateTime
 	`, tenantFilter, appFilter)
 
 	// The two interpolated fragments hold only $N placeholders this function

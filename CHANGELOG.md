@@ -35,6 +35,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- A message that was queued without an `application` was never sent, and many such messages stopped all newer messages of the same user. A worker for all applications (`*`) now sends it
 - A linked WhatsApp account that could not connect while the API started stayed offline until the next restart and was shown as connected. The API now keeps trying and shows the account as disconnected until then
 - A Docker build in a checkout with `web/node_modules` used the npm packages of the host and not the locked ones, so an old package could stay in the web UI after an update
 - The button "AI Generate" on the Warming page promised AI, but the lines come from a template. It is now called "Generate from Template"

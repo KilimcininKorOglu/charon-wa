@@ -155,6 +155,29 @@ func TestOnlyPermanentProblemsFailAMessage(t *testing.T) {
 	}
 }
 
+// The enqueue API accepts a message without an application and stores NULL. A
+// worker for all applications sends it.
+func TestMessageWithoutApplicationIsSent(t *testing.T) {
+	useWorkerDatabase(t)
+	if _, err := ConfigDB.Exec(`
+		INSERT INTO users VALUES (7, 'user', true);
+		INSERT INTO instances VALUES ('of-7', 'sales');
+		INSERT INTO user_instances VALUES (7, 'of-7');
+		INSERT INTO outbox (destination, messages, client_id) VALUES ('+919000000000', 'm', 7)`); err != nil {
+		t.Fatalf("seed: %v", err)
+	}
+	client, sends := recordSends(t)
+	NewWorkerInstance(WorkerConfig{UserID: 7, Circle: "sales", Application: "*", MessageType: "direct"}, client).runCycle()
+
+	var status int
+	if err := OutboxDB.QueryRow(`SELECT status FROM outbox`).Scan(&status); err != nil {
+		t.Fatal(err)
+	}
+	if status != 1 || len(*sends) != 1 {
+		t.Errorf("status %d after %d sends, want 1 after one send", status, len(*sends))
+	}
+}
+
 // The worker repeats an attempt every few seconds, so the operator sees the
 // reason of the wait once.
 func TestWaitReasonIsReportedOnce(t *testing.T) {
