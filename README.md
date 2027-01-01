@@ -109,10 +109,19 @@ Charon has two binaries: `charon` (the API server, which also serves the web UI)
    CREATE DATABASE charon;
    ```
 
-2. Copy the example settings and edit them. For plain HTTP on your own computer, set `COOKIE_SECURE=false`.
+2. Copy the example settings with `cp .env.example .env`. To run Charon on your own computer, change these values in `.env`:
 
    ```bash
-   cp .env.example .env
+   # Your PostgreSQL password. A local PostgreSQL usually has no TLS.
+   DATABASE_URL=postgres://postgres:YOUR_PASSWORD@localhost:5432/whatsmeow?sslmode=disable
+   APP_DATABASE_URL=postgres://postgres:YOUR_PASSWORD@localhost:5432/charon?sslmode=disable
+   OUTBOX_DATABASE_URL=
+
+   # The browser receives QR codes and events only from a listed address.
+   CORS_ALLOW_ORIGINS=http://localhost:2121
+
+   # The address has no HTTPS.
+   COOKIE_SECURE=false
    ```
 
 3. Build the web UI and the binaries, then start the server:
