@@ -4310,6 +4310,260 @@
         "operationId": "getContactsInstanceidJidMutualGroups"
       }
     },
+    "/auth/sso": {
+      "get": {
+        "summary": "SSO Status",
+        "deprecated": false,
+        "description": "Tells the login page which ways to sign in exist. It needs no login.",
+        "tags": [
+          "User"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "properties": {
+                        "enabled": {
+                          "type": "boolean"
+                        },
+                        "password_login": {
+                          "type": "boolean",
+                          "description": "False when only admins can use a password"
+                        }
+                      },
+                      "required": [
+                        "enabled",
+                        "password_login"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                },
+                "example": {
+                  "success": true,
+                  "message": "SSO status retrieved",
+                  "data": {
+                    "enabled": true,
+                    "password_login": true
+                  }
+                }
+              }
+            },
+            "headers": {}
+          }
+        },
+        "security": [],
+        "operationId": "getSSOStatus"
+      }
+    },
+    "/auth/sso/login": {
+      "get": {
+        "summary": "Start SSO Login",
+        "deprecated": false,
+        "description": "Open this address in a browser. It leads to the SSO provider, or to /login?sso_error=CODE after an error.",
+        "tags": [
+          "User"
+        ],
+        "parameters": [],
+        "responses": {
+          "302": {
+            "description": "The next address is in the header Location"
+          },
+          "429": {
+            "description": "More than 5 requests in a minute from one address"
+          }
+        },
+        "security": [],
+        "operationId": "getSSOLogin"
+      }
+    },
+    "/auth/sso/callback": {
+      "get": {
+        "summary": "Finish SSO Login",
+        "deprecated": false,
+        "description": "The provider sends the browser to this address. It sets the session cookie and leads to /, or to /login?sso_error=CODE after a refusal.",
+        "tags": [
+          "User"
+        ],
+        "parameters": [
+          {
+            "name": "code",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "error",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "The next address is in the header Location"
+          },
+          "429": {
+            "description": "More than 5 requests in a minute from one address"
+          }
+        },
+        "security": [],
+        "operationId": "getSSOCallback"
+      }
+    },
+    "/api/system/sso": {
+      "get": {
+        "summary": "SSO Settings",
+        "deprecated": false,
+        "description": "Returns the SSO settings without the client secret. Admin only.",
+        "tags": [
+          "System Profile"
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SSOSettings"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            },
+            "headers": {}
+          },
+          "403": {
+            "description": "The role is not admin"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          },
+          {
+            "apiKey": []
+          }
+        ],
+        "operationId": "getSystemSSO"
+      },
+      "post": {
+        "summary": "Update SSO Settings",
+        "deprecated": false,
+        "description": "Replaces all SSO settings. They hold from the next login on. Admin only, and an API key is refused. With enabled, Charon first loads the description of the provider.",
+        "tags": [
+          "System Profile"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SSOSettings"
+              },
+              "example": {
+                "enabled": true,
+                "issuer_url": "https://id.example.com",
+                "client_id": "charon",
+                "client_secret": "YOUR_CLIENT_SECRET",
+                "trust_email": false,
+                "auto_create": true,
+                "allowed_domains": [
+                  "example.com"
+                ],
+                "default_role": "user",
+                "password_login_disabled": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "success": {
+                      "type": "boolean"
+                    },
+                    "message": {
+                      "type": "string"
+                    },
+                    "data": {
+                      "$ref": "#/components/schemas/SSOSettings"
+                    }
+                  },
+                  "required": [
+                    "success",
+                    "message",
+                    "data"
+                  ]
+                }
+              }
+            },
+            "headers": {}
+          },
+          "400": {
+            "description": "A setting is invalid (VALIDATION_ERROR), or the provider does not answer as expected (SSO_PROVIDER_UNAVAILABLE)"
+          },
+          "403": {
+            "description": "The role is not admin, or the request has an API key"
+          }
+        },
+        "security": [
+          {
+            "cookieAuth": []
+          }
+        ],
+        "operationId": "postSystemSSO"
+      }
+    },
     "/login": {
       "post": {
         "summary": "Login",
@@ -7303,6 +7557,62 @@
           "created_at": { "type": "string", "format": "date-time" },
           "last_login_at": { "type": "string", "format": "date-time" },
           "phone_default_region": { "type": "string" }
+        }
+      },
+      "SSOSettings": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "description": "Allows the login with SSO"
+          },
+          "issuer_url": {
+            "type": "string",
+            "description": "Issuer of the OpenID Connect provider, with https and exactly as the provider writes it"
+          },
+          "client_id": {
+            "type": "string"
+          },
+          "client_secret": {
+            "type": "string",
+            "writeOnly": true,
+            "description": "An empty value keeps the stored secret when issuer_url and client_id stay the same"
+          },
+          "client_secret_set": {
+            "type": "boolean",
+            "readOnly": true
+          },
+          "trust_email": {
+            "type": "boolean",
+            "description": "Accepts email addresses that the provider does not mark as verified"
+          },
+          "auto_create": {
+            "type": "boolean",
+            "description": "Creates an account at the first login of a person from one of the allowed_domains"
+          },
+          "allowed_domains": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "default_role": {
+            "type": "string",
+            "enum": [
+              "user",
+              "viewer"
+            ],
+            "description": "Role of an account that auto_create creates"
+          },
+          "password_login_disabled": {
+            "type": "boolean",
+            "description": "Only admins can use a password while SSO is enabled"
+          },
+          "redirect_url": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Register this address at the provider"
+          }
         }
       },
       "OutboxEnqueueItem": {

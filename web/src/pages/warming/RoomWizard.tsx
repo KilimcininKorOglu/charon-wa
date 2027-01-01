@@ -7,7 +7,8 @@ import { PhoneInput } from "../../components/ui/PhoneInput"
 import { formatPhoneDisplay } from "../../lib/phone"
 import type { CreateWarmingRoomRequest, Instance, WarmingScript } from "../../lib/types"
 import { selectClass } from "./forms"
-import { CheckField, FieldLabel, ScriptSelect, TemperatureField } from "./shared"
+import { CheckField } from "../../components/ui/CheckField"
+import { FieldLabel, ScriptSelect, TemperatureField } from "./shared"
 import type { Rooms } from "./useRooms"
 
 interface FieldsProps {

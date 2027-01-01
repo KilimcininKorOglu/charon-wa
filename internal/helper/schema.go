@@ -554,6 +554,25 @@ func InitCustomSchema() {
 		);
 	`, "Could not create login_failures table", "User management schema created successfully")
 
+	// Single sign-on. An issuer and its user ID together name one person. The check is
+	// replaced once, because CREATE TABLE changes nothing on an older database.
+	tryExec(db, `
+		ALTER TABLE users ADD COLUMN IF NOT EXISTS oauth_issuer TEXT;
+		CREATE UNIQUE INDEX IF NOT EXISTS idx_users_sso_identity ON users(oauth_issuer, oauth_provider_id);
+		DO $$
+		BEGIN
+			IF NOT EXISTS (
+				SELECT 1 FROM pg_constraint
+				WHERE conrelid = 'users'::regclass AND conname = 'chk_auth_provider' AND pg_get_constraintdef(oid) LIKE '%oidc%'
+			) THEN
+				ALTER TABLE users DROP CONSTRAINT IF EXISTS chk_auth_provider;
+				ALTER TABLE users ADD CONSTRAINT chk_auth_provider CHECK (auth_provider IN ('local', 'google', 'oidc'));
+			END IF;
+		END $$;
+		COMMENT ON COLUMN users.auth_provider IS 'local: has a password. oidc: created by SSO, without a password';
+		COMMENT ON COLUMN users.oauth_provider_id IS 'ID of the user at the SSO provider in oauth_issuer';
+	`, "Could not prepare the users table for SSO", "SSO columns ensured")
+
 	// Webhook deliveries without a result. Package webhooks reads and deletes them.
 	tryExec(db, `
 		CREATE TABLE IF NOT EXISTS webhook_deliveries (

@@ -9,6 +9,7 @@ import { apiFailure } from "../../lib/apiError"
 import { reloadSystemRegion } from "../../lib/phone"
 import { useAuthStore } from "../../stores/authStore"
 import type { ApiResponse } from "../../lib/types"
+import { SSOSettings } from "./SSOSettings"
 import toast from "react-hot-toast"
 
 interface SystemIdentity {
@@ -267,6 +268,8 @@ export function SystemPage() {
           </Button>
         </form>
       )}
+
+      {isAdmin && <SSOSettings />}
     </div>
   )
 }

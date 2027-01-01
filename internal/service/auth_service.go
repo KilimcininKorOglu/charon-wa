@@ -141,9 +141,8 @@ func activeLocalUser(username string) (*model.User, error) {
 		return nil, errors.New("user account is disabled")
 	}
 
-	// Check auth provider - OAuth users cannot login with password
 	if user.AuthProvider != "local" {
-		return nil, errors.New("please use 'Sign in with " + user.AuthProvider + "' for this account")
+		return nil, errors.New("this account signs in only with SSO")
 	}
 
 	if !user.PasswordHash.Valid {

@@ -5,7 +5,8 @@ import { Badge } from "../../components/ui/Badge"
 import { Input } from "../../components/ui/Input"
 import type { CreateWarmingRoomRequest, Instance, WarmingRoom, WarmingScript } from "../../lib/types"
 import { RoomWizard } from "./RoomWizard"
-import { CheckField, FieldLabel, ListNotice, ScriptSelect, SidePanel, TemperatureField } from "./shared"
+import { CheckField } from "../../components/ui/CheckField"
+import { FieldLabel, ListNotice, ScriptSelect, SidePanel, TemperatureField } from "./shared"
 import type { Rooms } from "./useRooms"
 
 const statusVariant = (s: string) => {

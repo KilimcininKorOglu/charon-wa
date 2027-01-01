@@ -20,7 +20,7 @@ type User struct {
 	PasswordHash    sql.NullString // Nullable for OAuth users
 	FullName        sql.NullString
 	AvatarURL       sql.NullString
-	AuthProvider    string // 'local' or 'google'
+	AuthProvider    string // 'local' has a password, 'oidc' signs in only with SSO
 	OAuthProviderID sql.NullString
 	Role            string // 'admin', 'user', 'viewer'
 	IsActive        bool

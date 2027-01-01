@@ -58,15 +58,6 @@ export function FieldLabel({ children }: { children: ReactNode }) {
   return <label className="text-xs text-cyber-green-dim uppercase tracking-wider block mb-1.5">{children}</label>
 }
 
-export function CheckField({ checked, onChange, children }: { checked: boolean; onChange: (checked: boolean) => void; children: ReactNode }) {
-  return (
-    <label className="flex items-center gap-2 text-xs text-cyber-green cursor-pointer">
-      <input type="checkbox" checked={checked} onChange={(e) => onChange(e.target.checked)} className="accent-cyber-green" />
-      {children}
-    </label>
-  )
-}
-
 /** Keeps the typed text, so that an unfinished number such as "0." is not replaced. Mount it again for another room. */
 export function TemperatureField({ label, value, onChange }: { label: string; value: number; onChange: (temperature: number) => void }) {
   const [text, setText] = useState(String(value))

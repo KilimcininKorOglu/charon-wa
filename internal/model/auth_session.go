@@ -43,8 +43,9 @@ const AbsoluteSessionLifetime = 30 * 24 * time.Hour
 
 // CreateAuthSession creates a new session and returns the raw (unhashed) token.
 // passwordHash is the hash that the login was checked against. When the user has
-// another one by now, or is not active, the result is ErrInvalidCredentials.
-func CreateAuthSession(userID int64, passwordHash, ipAddress, userAgent string, expiry time.Duration) (string, error) {
+// another one by now, or is not active, the result is ErrInvalidCredentials. An account
+// that signs in only with SSO has no hash.
+func CreateAuthSession(userID int64, passwordHash sql.NullString, ipAddress, userAgent string, expiry time.Duration) (string, error) {
 	db := database.AppDB
 
 	b := make([]byte, 32)
@@ -67,7 +68,7 @@ func CreateAuthSession(userID int64, passwordHash, ipAddress, userAgent string, 
 		INSERT INTO sessions (session_id, user_id, username, role, ip_address, user_agent, expires_at, absolute_expires_at)
 		SELECT $1, id, username, role, $4, $5, $6, $7
 		FROM users
-		WHERE id = $2 AND password_hash = $3 AND is_active
+		WHERE id = $2 AND password_hash IS NOT DISTINCT FROM $3 AND is_active
 		FOR SHARE`,
 		hashedToken, userID, passwordHash, ipAddress, userAgent, expiresAt, absoluteExpiresAt,
 	)

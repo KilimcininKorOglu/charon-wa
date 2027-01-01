@@ -77,6 +77,7 @@ Charon sends and receives messages in real time, warms up new numbers, and sends
 
 - Three roles (`admin`, `user`, `viewer`) and access per instance.
 - Server-side sessions for the web UI, and API keys for other applications.
+- Single sign-on (SSO) with an OpenID Connect provider such as Google, Microsoft Entra ID, Keycloak, Authentik or Okta.
 
 ## Tech Stack
 
@@ -178,7 +179,7 @@ Charon reads its settings from environment variables and from a `.env` file in t
 |:---------------------|:------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `DATABASE_URL`       | API         | PostgreSQL URL of the WhatsApp sessions                                                                                                                                          |
 | `APP_DATABASE_URL`   | API, worker | PostgreSQL URL of the application data                                                                                                                                           |
-| `BASEURL`            | API         | Public host of the server without a protocol, for example `charon.example.com`. Link previews load their picture from it                                                         |
+| `BASEURL`            | API         | Public host of the server without a protocol, for example `charon.example.com`. Link previews and the SSO login use it                                                           |
 | `CORS_ALLOW_ORIGINS` | API         | Comma-separated origins that may use the API and the WebSockets, each with `http://` or `https://`. Include the address of the web UI itself. The server does not start with `*` |
 | `WORKER_API_KEY`     | Worker      | API key of an `admin` account                                                                                                                                                    |
 
@@ -224,7 +225,7 @@ The old names `PHONE_COUNTRY_CODE` and `ALLOW_9_DIGIT_PHONE_NUMBER` still work b
 | `MAX_AVATAR_SIZE_MB`        | `1`     | Largest avatar or logo upload                          |
 | `ALLOWED_AVATAR_TYPES`      | all     | Allowed avatar and logo types: `jpg,jpeg,png,webp,ico` |
 
-A request body can have at most 1 MB, a batch of outbox messages 10 MB and a file upload 100 MB. The server answers a larger one with `413`. `POST /login` and `POST /logout` each have a limit of 5 requests per minute for each address. All rate limits count the addresses of one IPv6 `/64` network as one address. The outbox worker has no such limit. It sends at most 10 messages per second for each user, so one user cannot delay the others.
+A request body can have at most 1 MB, a batch of outbox messages 10 MB and a file upload 100 MB. The server answers a larger one with `413`. `POST /login`, `POST /logout`, `GET /auth/sso/login` and `GET /auth/sso/callback` each have a limit of 5 requests per minute for each address. All rate limits count the addresses of one IPv6 `/64` network as one address. The outbox worker has no such limit. It sends at most 10 messages per second for each user, so one user cannot delay the others.
 
 `UPLOAD_DIR` (default `./uploads`) is the directory of the avatars and logos. When you change it, move the existing files to the new directory once.
 
@@ -381,13 +382,13 @@ The binaries are built for arm64. The data of the containers is in `docker-data/
 | Outbox    | See the queued messages and their status                                  |
 | Users     | Manage users, roles and access to instances (admin)                       |
 | Profile   | Change your name, avatar, password and country, and manage your API keys  |
-| System    | Company details, logos and the default phone region                       |
+| System    | Company details, logos, the default phone region and SSO                  |
 
 The API server serves the built web UI from `web/dist`.
 
 ## Authentication
 
-The `/api` routes accept a session cookie or an API key, with two exceptions: the two enqueue routes of the outbox accept only an API key, and the creation and deletion of API keys need a session. The WebSocket `/ws` accepts only the cookie.
+The `/api` routes accept a session cookie or an API key, with two exceptions: the two enqueue routes of the outbox accept only an API key, and the creation and deletion of API keys and a change of the SSO settings need a session. The WebSocket `/ws` accepts only the cookie.
 
 ### Sessions
 
@@ -406,6 +407,21 @@ curl -b cookies.txt http://localhost:2121/api/me
 - Five wrong passwords from one address lock the account for that address for 15 minutes. The owner can still sign in from another address. 50 wrong passwords from all addresses in this time lock it for everybody. An IPv6 `/64` network counts as one address. The answer of a login is the same as for a wrong password. A wrong current password in a password change counts too.
 - A change of the password or the role, a deactivation and a deletion end all sessions of the user and close the open WebSockets.
 
+### Single sign-on (SSO)
+
+An admin sets up SSO on the System page and can switch it on and off there. A change holds from the next login on, without a restart.
+
+1. Register Charon as a web application at your OpenID Connect provider. Use the redirect address that the System page shows, for example `https://charon.example.com/auth/sso/callback`. It comes from `BASEURL`.
+2. Enter the issuer address, the client ID and the client secret on the System page. The issuer needs HTTPS and a public address, and must match the provider exactly, also in the last slash. Examples are `https://accounts.google.com` and `https://login.microsoftonline.com/TENANT_ID/v2.0`.
+3. Switch SSO on and save. Charon refuses to switch it on when the provider does not answer.
+
+- **First login:** Charon connects the account that has the email address of the person. Later the user ID at the provider counts, so a changed address is no problem. A connected account keeps its role and its password.
+- **Verified addresses:** The provider must mark the email address as verified. Microsoft Entra ID does not do this, so switch on "Trust unverified email addresses" for it. Use this only with a provider that your organization manages, because anyone who can set another person's address there can open that person's account.
+- **New accounts:** Without an account a person is refused. An admin can let Charon create accounts for chosen email domains, with the role `user` or `viewer`. Such an account has no password.
+- **Roles:** They come only from the Users page. Groups of the provider have no effect.
+- **Password login:** An admin can switch it off for everyone except admins. It works again for everyone while SSO is off.
+- **Existing sessions:** They go on when SSO is switched off or an account is removed at the provider. Deactivate the user on the Users page to end them.
+
 ### API keys
 
 Send the key in the header `X-API-Key`. A key has the role and the instance access of its owner on the other `/api` routes, so treat it like a password. Charon stores only its SHA-256 hash and shows the key once, when you create it. An invalid key gets `401`. A `503` means that the key could not be checked, so send the request again later.
@@ -420,11 +436,11 @@ An optional `application` binds the key to one application name of the outbox. I
 | `user`   | The instances that an admin assigned or that the user created, and the user's own warming data, worker configurations and outbox messages     |
 | `viewer` | Read access to the instance list, warming, worker configurations and the outbox. No access to the routes of an instance, also not for reading |
 
-An admin creates the accounts. There is no public registration.
+An admin creates the accounts, or SSO creates them for the email domains that an admin allows. There is no public registration.
 
 ## API Overview
 
-[`api_docs/openapi.json`](api_docs/openapi.json) is an OpenAPI 3.0 description of all 69 paths. A test checks that its routes match the server.
+[`api_docs/openapi.json`](api_docs/openapi.json) is an OpenAPI 3.0 description of all 73 paths. A test checks that its routes match the server.
 
 Successful answers have the result in `data`:
 
@@ -844,6 +860,8 @@ These routes need the role `admin`, except the two marked with "all roles".
 | POST   | `/api/system/identity`                       | Change them with a form: `company_name` and the other text fields, `logo`, `second_logo`, `ico` |
 | GET    | `/api/system/phone-config`                   | Get the default phone region (all roles)                                                        |
 | POST   | `/api/system/phone-config`                   | Change it with `default_region`                                                                 |
+| GET    | `/api/system/sso`                            | Get the SSO settings without the client secret                                                  |
+| POST   | `/api/system/sso`                            | Replace the SSO settings. Needs a session, so an API key gets `403`                             |
 
 An admin cannot delete, deactivate or demote their own account. At least one active admin always remains. The warming scripts and templates of a deleted user go to the admin who deletes the user. The rooms stay without an owner, and only admins see them.
 
@@ -868,13 +886,13 @@ An admin cannot delete, deactivate or demote their own account. At least one act
 
 ## HTTP Caching and Search Engines
 
-| Path                                                 | `Cache-Control`                       | Validation      |
-|:-----------------------------------------------------|:--------------------------------------|:----------------|
-| `/assets/*`                                          | `public, max-age=31536000, immutable` | none            |
-| Favicons, touch icon, `/og-image.png`, `/robots.txt` | `public, max-age=3600`                | weak ETag       |
-| Pages of the web UI                                  | `public, max-age=300`                 | weak ETag       |
-| `/uploads/*`                                         | `private, no-cache`                   | `Last-Modified` |
-| `/`, `/health`, `/ws`, `/login`, `/logout`, `/api/*` | `no-store`                            | none            |
+| Path                                                            | `Cache-Control`                       | Validation      |
+|:----------------------------------------------------------------|:--------------------------------------|:----------------|
+| `/assets/*`                                                     | `public, max-age=31536000, immutable` | none            |
+| Favicons, touch icon, `/og-image.png`, `/robots.txt`            | `public, max-age=3600`                | weak ETag       |
+| Pages of the web UI                                             | `public, max-age=300`                 | weak ETag       |
+| `/uploads/*`                                                    | `private, no-cache`                   | `Last-Modified` |
+| `/`, `/health`, `/ws`, `/login`, `/logout`, `/auth/*`, `/api/*` | `no-store`                            | none            |
 
 Every error answer and every request other than `GET` and `HEAD` has `no-store`.
 

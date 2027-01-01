@@ -104,6 +104,13 @@ func GetSystemIdentity() (*SystemIdentity, error) {
 // whole identity is one value, so the row stays locked between the read and the write.
 // An error of change stores nothing and is returned as it is.
 func ChangeSystemIdentity(change func(*SystemIdentity) error) (*SystemIdentity, error) {
+	return changeSetting(KeySystemIdentity, change)
+}
+
+// changeSetting applies change to the stored value of a key and returns the result. The
+// row stays locked between the read and the write. An error of change stores nothing and
+// is returned as it is.
+func changeSetting[T any](key string, change func(*T) error) (*T, error) {
 	tx, err := database.AppDB.Begin()
 	if err != nil {
 		return nil, fmt.Errorf("failed to begin transaction: %w", err)
@@ -112,31 +119,31 @@ func ChangeSystemIdentity(change func(*SystemIdentity) error) (*SystemIdentity, 
 
 	// Without a row there is nothing to lock.
 	if _, err := tx.Exec(`INSERT INTO system_settings (key, value, updated_at) VALUES ($1, '{}', NOW())
-		ON CONFLICT (key) DO NOTHING`, KeySystemIdentity); err != nil {
-		return nil, fmt.Errorf("failed to create system identity: %w", err)
+		ON CONFLICT (key) DO NOTHING`, key); err != nil {
+		return nil, fmt.Errorf("failed to create %s: %w", key, err)
 	}
 	var value json.RawMessage
-	if err := tx.QueryRow(`SELECT value FROM system_settings WHERE key = $1 FOR UPDATE`, KeySystemIdentity).Scan(&value); err != nil {
-		return nil, fmt.Errorf("failed to get system identity: %w", err)
+	if err := tx.QueryRow(`SELECT value FROM system_settings WHERE key = $1 FOR UPDATE`, key).Scan(&value); err != nil {
+		return nil, fmt.Errorf("failed to get %s: %w", key, err)
 	}
-	var identity SystemIdentity
-	if err := json.Unmarshal(value, &identity); err != nil {
-		return nil, fmt.Errorf("failed to unmarshal system identity: %w", err)
+	var setting T
+	if err := json.Unmarshal(value, &setting); err != nil {
+		return nil, fmt.Errorf("failed to unmarshal %s: %w", key, err)
 	}
 
-	if err := change(&identity); err != nil {
+	if err := change(&setting); err != nil {
 		return nil, err
 	}
 
-	newValue, err := json.Marshal(identity)
+	newValue, err := json.Marshal(setting)
 	if err != nil {
-		return nil, fmt.Errorf("failed to marshal system identity: %w", err)
+		return nil, fmt.Errorf("failed to marshal %s: %w", key, err)
 	}
-	if _, err := tx.Exec(`UPDATE system_settings SET value = $2, updated_at = NOW() WHERE key = $1`, KeySystemIdentity, newValue); err != nil {
-		return nil, fmt.Errorf("failed to save system identity: %w", err)
+	if _, err := tx.Exec(`UPDATE system_settings SET value = $2, updated_at = NOW() WHERE key = $1`, key, newValue); err != nil {
+		return nil, fmt.Errorf("failed to save %s: %w", key, err)
 	}
 	if err := tx.Commit(); err != nil {
-		return nil, fmt.Errorf("failed to commit system identity: %w", err)
+		return nil, fmt.Errorf("failed to commit %s: %w", key, err)
 	}
-	return &identity, nil
+	return &setting, nil
 }

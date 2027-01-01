@@ -46,6 +46,21 @@ func authenticateLogin(c echo.Context, req LoginRequest) (*model.User, error) {
 	return user, nil
 }
 
+// requirePasswordLogin refuses an account that has to sign in with SSO. Call it only after
+// the password was right, or the answer shows who is an admin. The returned error is an
+// already-written ErrorResponse.
+func requirePasswordLogin(c echo.Context, user *model.User) error {
+	cfg, err := model.GetSSOConfig()
+	if err != nil {
+		return ErrorResponse(c, http.StatusInternalServerError, "Failed to read the SSO settings", "DB_ERROR", err.Error())
+	}
+	if cfg.PasswordLoginAllowed(user.Role) {
+		return nil
+	}
+	writeFailedPassword(c, "user.login_failed", user.Username, errors.New("password login is switched off"))
+	return ErrorResponse(c, http.StatusForbidden, "Password sign-in is off. Sign in with SSO", "PASSWORD_LOGIN_DISABLED", "")
+}
+
 var errAccountLocked = errors.New("account locked")
 
 // checkPassword checks the password of an account. Every wrong password counts
@@ -103,6 +118,9 @@ func LoginUser(c echo.Context) error {
 
 	user, errResp := authenticateLogin(c, req)
 	if errResp != nil {
+		return errResp
+	}
+	if errResp := requirePasswordLogin(c, user); errResp != nil {
 		return errResp
 	}
 
@@ -294,7 +312,7 @@ func validatePasswordChange(c echo.Context, req model.ChangePasswordRequest) err
 // ErrorResponse.
 func verifyOldPassword(c echo.Context, user *model.User, oldPassword string) error {
 	if user.AuthProvider != "local" {
-		return ErrorResponse(c, http.StatusBadRequest, "Cannot change password for OAuth users", "OAUTH_USER", "")
+		return ErrorResponse(c, http.StatusBadRequest, "This account signs in with SSO and has no password", "OAUTH_USER", "")
 	}
 	if !user.PasswordHash.Valid {
 		return ErrorResponse(c, http.StatusBadRequest, "Password not set", "NO_PASSWORD", "")

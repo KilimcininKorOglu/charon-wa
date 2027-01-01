@@ -130,6 +130,18 @@ already open. Restart the API after them (`docker compose restart api`).
   `TRUNCATE api_keys;`. The worker then cannot send until an admin creates a new
   key, sets it as `WORKER_API_KEY` and recreates the worker container.
 
+## Login When the SSO Provider Fails
+
+An admin can always sign in with a password. When no admin has one, because SSO
+created the account, run these statements on the app database. They hold at once.
+
+```sql
+-- Lets every account with a password sign in with it again:
+UPDATE system_settings SET value = jsonb_set(value, '{enabled}', 'false') WHERE key = 'sso_config';
+-- Gives an admin a password. Create the bcrypt hash out of band:
+UPDATE users SET auth_provider = 'local', password_hash = '<bcrypt-hash>' WHERE username = '<admin>';
+```
+
 ## Partial Restores
 
 - **Lost uploads only:** restore the nightly snapshot, restart the app (avatar

@@ -43,11 +43,12 @@ func documentedRoutes(t *testing.T) map[string]bool {
 
 // servedRoutes lists the routes of the server in the same form.
 func servedRoutes() map[string]bool {
-	// main registers these four next to registerAPIRoutes. GET / is the page of
+	// main registers these two next to registerAPIRoutes. GET / is the page of
 	// the UI and no part of the API.
-	routes := map[string]bool{"POST /login": true, "POST /logout": true, "GET /ws": true, "GET /health": true}
+	routes := map[string]bool{"GET /ws": true, "GET /health": true}
 	parameter := regexp.MustCompile(`:[^/]+`)
 	e := echo.New()
+	registerAuthRoutes(e)
 	registerAPIRoutes(e, e.Group("/api"), ws.NewHub())
 	for _, route := range e.Routes() {
 		if slices.Contains(apiMethods, route.Method) {

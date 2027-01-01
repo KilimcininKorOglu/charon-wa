@@ -3,6 +3,7 @@ package helper
 import (
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -65,6 +66,9 @@ func isPrivateIP(ip net.IP) bool {
 	return false
 }
 
+// ErrPrivateAddress reports a host in a private or reserved network.
+var ErrPrivateAddress = errors.New("private/reserved IP address")
+
 // ValidateExternalURL validates that a URL is safe to fetch (no SSRF)
 func ValidateExternalURL(rawURL string) error {
 	if rawURL == "" {
@@ -103,7 +107,7 @@ func ValidateExternalURL(rawURL string) error {
 	// Check all resolved IPs against private ranges
 	for _, ipAddr := range ips {
 		if isPrivateIP(ipAddr.IP) {
-			return fmt.Errorf("URL resolves to a private/reserved IP address")
+			return fmt.Errorf("URL resolves to a %w", ErrPrivateAddress)
 		}
 	}
 
@@ -139,7 +143,7 @@ func SSRFSafeDialContext(ctx context.Context, network, addr string) (net.Conn, e
 
 	for _, ipAddr := range ips {
 		if isPrivateIP(ipAddr.IP) {
-			return nil, fmt.Errorf("connection to private/reserved IP address blocked")
+			return nil, fmt.Errorf("connection blocked: %w", ErrPrivateAddress)
 		}
 	}
 

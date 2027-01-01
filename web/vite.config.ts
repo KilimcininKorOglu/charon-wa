@@ -14,6 +14,7 @@ export default defineConfig({
     proxy: {
       // The Messages page opens the WebSocket /api/listen/:instanceId.
       '/api': { target: apiTarget, ws: true },
+      '/auth': apiTarget,
       '/uploads': apiTarget,
       '/ws': {
         target: wsTarget,

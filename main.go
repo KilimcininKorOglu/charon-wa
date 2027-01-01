@@ -375,6 +375,9 @@ type accessLogEntry struct {
 // requestLogValues emits one JSON line per request. The client chooses the method,
 // the URI and the request ID, so the encoder must keep them inside their fields.
 func requestLogValues(c echo.Context, v middleware.RequestLoggerValues) error {
+	if c.Request().URL.Path == handler.SSOCallbackPath {
+		v.URI = handler.SSOCallbackPath // the query holds the login code
+	}
 	line := &bytes.Buffer{}
 	encoder := json.NewEncoder(line)
 	encoder.SetEscapeHTML(false)
@@ -483,7 +486,7 @@ func cacheControlForPath(path string) string {
 		return cacheStaticFile
 	case strings.HasPrefix(path, "/uploads/"):
 		return cachePrivateUpload
-	case noStorePaths[path] || strings.HasPrefix(path, "/api/"):
+	case noStorePaths[path] || strings.HasPrefix(path, "/api/") || strings.HasPrefix(path, "/auth/"):
 		return cacheNoStore
 	}
 	return cacheSPAShell
@@ -684,6 +687,11 @@ func newAuthLimiter() echo.MiddlewareFunc {
 func registerAuthRoutes(e *echo.Echo) {
 	e.POST("/login", handler.LoginUser, newAuthLimiter())
 	e.POST("/logout", handler.LogoutUser, newAuthLimiter())
+
+	// The login page loads the first one, so only the global limit counts it.
+	e.GET("/auth/sso", handler.GetSSOStatus)
+	e.GET("/auth/sso/login", handler.StartSSOLogin, newAuthLimiter())
+	e.GET(handler.SSOCallbackPath, handler.FinishSSOLogin, newAuthLimiter())
 }
 
 // largeBodies lists the routes whose request body can be larger than 1 MB: the
@@ -871,8 +879,11 @@ func registerAPIRoutes(e *echo.Echo, api *echo.Group, hub *ws.Hub) {
 	// =====================================================
 	// SYSTEM IDENTITY ROUTES (Admin Only)
 	// =====================================================
-	api.GET("/system/identity", handler.GetSystemIdentityHandler)                                     // Publicly accessible via API token
-	api.POST("/system/identity", handler.UpdateSystemIdentityFull, customMiddleware.RequireAdmin)     // Unified: Text + Logos (Admin Only)
+	api.GET("/system/identity", handler.GetSystemIdentityHandler)                                 // Publicly accessible via API token
+	api.POST("/system/identity", handler.UpdateSystemIdentityFull, customMiddleware.RequireAdmin) // Unified: Text + Logos (Admin Only)
+	// Only a session may change these, or a leaked key could send every login to another provider.
+	api.GET("/system/sso", handler.GetSSOConfigHandler, customMiddleware.RequireAdmin)
+	api.POST("/system/sso", handler.UpdateSSOConfigHandler, customMiddleware.RequireAdmin, customMiddleware.RequireSession)
 	api.GET("/system/phone-config", handler.GetPhoneConfigHandler)                                    // The region the parser uses
 	api.POST("/system/phone-config", handler.UpdatePhoneConfigHandler, customMiddleware.RequireAdmin) // Deployment-wide, admin only
 

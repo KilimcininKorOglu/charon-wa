@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Added
+- Users can sign in with SSO through an OpenID Connect provider such as Google, Microsoft Entra ID, Keycloak, Authentik or Okta. An admin sets it up on the System page and switches it on and off there, without a restart. Optional settings create accounts for chosen email domains and switch the password login off for everyone except admins
 - Charon has its own logo and favicon: a hooded ferryman in a boat, inside a speech bubble. The login page and the menu show it
 - A link to the web UI shows a picture, a title and a description in WhatsApp and other chat apps. The picture is loaded from `BASEURL`, so set it to the public host. `GET /` therefore answers the known link preview programs with the web UI and not with the health check
 - The browser tab shows the name of the open page, for example "Messages | Charon"

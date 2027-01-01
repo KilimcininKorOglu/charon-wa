@@ -234,8 +234,8 @@ export function ProfilePage() {
         </form>
       </Card>
 
-      {/* Change Password */}
-      <Card className="mb-6">
+      {/* Change Password. An account that SSO created has none. */}
+      {user.auth_provider === "local" && <Card className="mb-6">
         <div className="flex items-center gap-2 mb-4">
           <Key size={16} className="text-cyber-green-dim" />
           <h3 className="text-sm font-bold text-cyber-green-dim uppercase tracking-wider">
@@ -263,7 +263,7 @@ export function ProfilePage() {
             Update Password
           </Button>
         </form>
-      </Card>
+      </Card>}
 
       {/* API Keys */}
       <Card>
