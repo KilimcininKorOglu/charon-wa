@@ -6059,7 +6059,7 @@
       },
       "delete": {
         "summary": "Delete User",
-        "description": "Admin only. An admin cannot delete the own account or the last active admin.",
+        "description": "Admin only. An admin cannot delete the own account or the last active admin. The warming scripts and templates of the user go to the admin who calls this route.",
         "tags": ["Administration"],
         "responses": {
           "200": { "$ref": "#/components/responses/Success" },

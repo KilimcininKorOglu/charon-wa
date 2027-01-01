@@ -831,7 +831,7 @@ These routes need the role `admin`, except the two marked with "all roles".
 | GET    | `/api/system/phone-config`                   | Get the default phone region (all roles)                                                        |
 | POST   | `/api/system/phone-config`                   | Change it with `default_region`                                                                 |
 
-An admin cannot delete, deactivate or demote their own account. At least one active admin always remains.
+An admin cannot delete, deactivate or demote their own account. At least one active admin always remains. The warming scripts and templates of a deleted user go to the admin who deletes the user. The rooms stay without an owner, and only admins see them.
 
 ## Health Check
 

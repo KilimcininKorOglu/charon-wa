@@ -282,9 +282,10 @@ func GetAllWarmingRooms(status string, userID int64, isAdmin bool) ([]WarmingRoo
 		`
 	}
 
-	// RBAC: Filter by ownership for non-admin users
+	// A room without an owner belonged to a deleted user. Only admins see it,
+	// because a room has no shared kind, as a script or a template has.
 	if !isAdmin {
-		query += fmt.Sprintf(" AND (created_by = $%d OR created_by IS NULL)", argIndex)
+		query += fmt.Sprintf(" AND created_by = $%d", argIndex)
 		args = append(args, userID)
 	}
 

@@ -234,7 +234,11 @@ func AdminDeleteUser(userID int64) error {
 
 // AdminDeleteUserAtomic deletes a user. It returns ErrLastAdmin when the user is
 // the only active admin, also when two admins delete each other at once.
-func AdminDeleteUserAtomic(userID int64) error {
+//
+// The warming scripts and templates of the user go to the admin who deletes the
+// user. Without an owner they would be shared with every account. The rooms stay
+// without an owner, because a room runs with the rights of its owner.
+func AdminDeleteUserAtomic(userID, adminID int64) error {
 	tx, err := database.AppDB.Begin()
 	if err != nil {
 		return err
@@ -242,6 +246,17 @@ func AdminDeleteUserAtomic(userID int64) error {
 	defer func() { _ = tx.Rollback() }()
 
 	if err := requireOtherAdmin(tx, userID); err != nil {
+		return err
+	}
+
+	// The lock stops the user from adding a record between the next statements.
+	if err := changeUser(tx, `SELECT 1 FROM users WHERE id = $1 FOR UPDATE`, userID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`UPDATE warming_scripts SET created_by = $1 WHERE created_by = $2`, adminID, userID); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(`UPDATE warming_templates SET created_by = $1 WHERE created_by = $2`, adminID, userID); err != nil {
 		return err
 	}
 

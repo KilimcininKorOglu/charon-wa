@@ -200,7 +200,10 @@ func DeleteUser(c echo.Context) error {
 
 	// Prevent self-deletion
 	claims := getClaims(c)
-	if claims != nil && claims.UserID == userID {
+	if claims == nil {
+		return ErrorResponse(c, http.StatusUnauthorized, "Unauthorized", "UNAUTHORIZED", "")
+	}
+	if claims.UserID == userID {
 		return ErrorResponse(c, http.StatusBadRequest, "Cannot delete your own account", "SELF_DELETE", "")
 	}
 
@@ -211,7 +214,7 @@ func DeleteUser(c echo.Context) error {
 	}
 
 	// Atomic delete with last-admin protection (prevents TOCTOU race)
-	if err := model.AdminDeleteUserAtomic(userID); err != nil {
+	if err := model.AdminDeleteUserAtomic(userID, claims.UserID); err != nil {
 		if errors.Is(err, model.ErrLastAdmin) {
 			return ErrorResponse(c, http.StatusBadRequest, "Cannot delete the last admin user", "LAST_ADMIN", "")
 		}
