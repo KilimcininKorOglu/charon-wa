@@ -39,35 +39,6 @@ func AssignInstanceToUser(userID int64, instanceID string, permission string) er
 	return err
 }
 
-// GetUserInstances retrieves all instance IDs that a user has access to
-func GetUserInstances(userID int64) ([]string, error) {
-	db := database.AppDB
-
-	query := `
-		SELECT instance_id 
-		FROM user_instances 
-		WHERE user_id = $1
-		ORDER BY created_at DESC
-	`
-
-	rows, err := db.Query(query, userID)
-	if err != nil {
-		return nil, err
-	}
-	defer func() { _ = rows.Close() }()
-
-	var instanceIDs []string
-	for rows.Next() {
-		var instanceID string
-		if err := rows.Scan(&instanceID); err != nil {
-			return nil, err
-		}
-		instanceIDs = append(instanceIDs, instanceID)
-	}
-
-	return instanceIDs, rows.Err()
-}
-
 // GetInstanceUsers retrieves all users who have access to an instance
 func GetInstanceUsers(instanceID string) ([]UserInstance, error) {
 	db := database.AppDB

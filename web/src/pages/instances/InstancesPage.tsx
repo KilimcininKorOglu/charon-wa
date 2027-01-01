@@ -16,6 +16,7 @@ import {
 } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
 import api from "../../lib/api"
+import { fetchAllInstances } from "../../lib/instances"
 import { globalWs } from "../../lib/ws"
 import { formatPhoneDisplay } from "../../lib/phone"
 import type { ApiResponse, Instance, DeviceInfo, WsEvent } from "../../lib/types"
@@ -42,10 +43,7 @@ export function InstancesPage() {
 
   const fetchInstances = useCallback(async () => {
     try {
-      const res = await api.get<ApiResponse<{ instances: Instance[]; total: number }>>("/api/instances?all=true")
-      if (res.data.success && res.data.data) {
-        setInstances(res.data.data.instances || [])
-      }
+      setInstances(await fetchAllInstances())
     } catch {
       toast.error("Failed to fetch instances")
     } finally {

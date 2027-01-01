@@ -10,6 +10,7 @@ import {
   Sparkles, LayoutTemplate, Edit3, Check, Save,
 } from "lucide-react"
 import api from "../../lib/api"
+import { fetchAllInstances } from "../../lib/instances"
 import { formatPhoneDisplay } from "../../lib/phone"
 import type {
   ApiResponse, WarmingRoom, WarmingScript, WarmingLog,
@@ -125,8 +126,7 @@ export function WarmingPage() {
 
   const fetchInstances = useCallback(async () => {
     try {
-      const res = await api.get<ApiResponse<{ instances: Instance[]; total: number }>>("/api/instances?all=true")
-      if (res.data.success && res.data.data) setInstances(res.data.data.instances || [])
+      setInstances(await fetchAllInstances())
     } catch { /* */ }
   }, [])
 

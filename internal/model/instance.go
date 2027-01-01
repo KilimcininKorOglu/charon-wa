@@ -6,9 +6,10 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
-	"log"
 	"strings"
 	"time"
+
+	"github.com/lib/pq"
 )
 
 // Instance struct matching database table fields
@@ -198,16 +199,31 @@ func UpdateInstanceQR(instanceID, qr string, expiresAt time.Time) error {
 	return err
 }
 
-// Get all instances from custom database
-// GetAllInstances lists instances with optional pagination. If includeSessionData
-// is false the BYTEA session blob is not read — non-admin callers should pass
-// false so the WA session is never transferred out of PostgreSQL for them.
-// limit <= 0 means "no pagination" (admin/back-compat path).
-func GetAllInstances(limit, offset int, includeSessionData bool) ([]Instance, error) {
-	sessionCol := "NULL::bytea"
-	if includeSessionData {
-		sessionCol = "session_data"
+// InstanceFilter selects a page of the instances that a caller may see.
+type InstanceFilter struct {
+	UserID *int64   // only the instances assigned to this user; nil means all
+	Only   []string // only these instance IDs; nil means all
+	Limit  int
+	Offset int
+}
+
+const instanceFilterSQL = `
+        WHERE ($1::bigint IS NULL OR EXISTS (
+                SELECT 1 FROM user_instances ui
+                WHERE ui.user_id = $1 AND ui.instance_id = instances.instance_id))
+          AND ($2::text[] IS NULL OR instance_id = ANY($2))`
+
+// ListInstances returns one page of the matching instances and the number of
+// all matching instances. It never reads the WhatsApp session blob.
+func ListInstances(filter InstanceFilter) ([]Instance, int, error) {
+	only := pq.Array(filter.Only)
+
+	var total int
+	err := database.AppDB.QueryRow(`SELECT COUNT(*) FROM instances`+instanceFilterSQL, filter.UserID, only).Scan(&total)
+	if err != nil {
+		return nil, 0, err
 	}
+
 	query := `
         SELECT
             id,
@@ -228,29 +244,24 @@ func GetAllInstances(limit, offset int, includeSessionData bool) ([]Instance, er
             connected_at,
             disconnected_at,
             last_seen,
-            ` + sessionCol + `,
-            circle,
+            COALESCE(circle, ''),
             used,
             description,
             created_by
-        FROM instances
+        FROM instances` + instanceFilterSQL + `
         ORDER BY
             CASE WHEN circle = 'one' THEN 0 ELSE 1 END,
             circle ASC,
             used DESC,
             is_connected DESC,
-            created_at DESC
+            created_at DESC,
+            id DESC
+        LIMIT $3 OFFSET $4
     `
 
-	args := []any{}
-	if limit > 0 {
-		query += " LIMIT $1 OFFSET $2"
-		args = append(args, limit, offset)
-	}
-
-	rows, err := database.AppDB.Query(query, args...)
+	rows, err := database.AppDB.Query(query, filter.UserID, only, filter.Limit, filter.Offset)
 	if err != nil {
-		return nil, err
+		return nil, 0, err
 	}
 	defer func() { _ = rows.Close() }()
 
@@ -277,7 +288,6 @@ func GetAllInstances(limit, offset int, includeSessionData bool) ([]Instance, er
 			&inst.ConnectedAt,
 			&inst.DisconnectedAt,
 			&inst.LastSeen,
-			&inst.SessionData,
 			&inst.Circle,
 			&inst.Used,
 			&inst.Description,
@@ -285,14 +295,13 @@ func GetAllInstances(limit, offset int, includeSessionData bool) ([]Instance, er
 		)
 
 		if err != nil {
-			log.Println("Scan error GetAllInstances():", err)
-			continue
+			return nil, 0, fmt.Errorf("scan instance: %w", err)
 		}
 
 		instances = append(instances, inst)
 	}
 
-	return instances, rows.Err()
+	return instances, total, rows.Err()
 }
 
 // Update for WhatsApp eventHandler

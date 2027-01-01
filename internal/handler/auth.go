@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"math"
 	"net/http"
 	"strconv"
 	"strings"
@@ -376,60 +377,47 @@ func GetStatus(c echo.Context) error {
 // GET /instances?all=true&page=1&limit=100
 func GetAllInstances(c echo.Context) error {
 
-	showAll := c.QueryParam("all") == "true"
-	limit, offset := instanceListPaging(c)
-
-	// Get current user claims
-	userClaims, _ := c.Get("user_claims").(*service.Claims)
-	isAdmin := userClaims != nil && userClaims.Role == "admin"
-
-	// Admin sees full session_data; regular users never pull the BYTEA blob.
-	dbInstances, err := model.GetAllInstances(limit, offset, isAdmin)
-	if err != nil {
-		return ErrorResponse(c, http.StatusInternalServerError, "Failed to get instances", "DB_QUERY_FAILED", err.Error())
+	userClaims := getClaims(c)
+	if userClaims == nil {
+		return ErrorResponse(c, http.StatusUnauthorized, "Unauthorized", "UNAUTHORIZED", "")
 	}
 
-	allowedInstances, err := allowedInstanceFilter(userClaims, isAdmin)
-	if err != nil {
-		return ErrorResponse(c, http.StatusInternalServerError, "Failed to get instances", "DB_QUERY_FAILED", err.Error())
-	}
 	sessions := service.GetAllSessions()
-	var instances []model.InstanceResp
+	var filter model.InstanceFilter
+	filter.Limit, filter.Offset = instanceListPaging(c)
+	if userClaims.Role != "admin" {
+		filter.UserID = &userClaims.UserID
+	}
+	if c.QueryParam("all") != "true" {
+		filter.Only = connectedInstanceIDs(sessions)
+	}
 
+	dbInstances, total, err := model.ListInstances(filter)
+	if err != nil {
+		return ErrorResponse(c, http.StatusInternalServerError, "Failed to get instances", "DB_QUERY_FAILED", err.Error())
+	}
+
+	instances := make([]model.InstanceResp, 0, len(dbInstances))
 	for _, inst := range dbInstances {
-		if allowedInstances != nil && !allowedInstances[inst.InstanceID] {
-			continue
-		}
-
-		resp := instanceRespWithSession(inst, sessions)
-		if !showAll && !resp.IsConnected {
-			continue
-		}
-		instances = append(instances, resp)
+		instances = append(instances, instanceRespWithSession(inst, sessions))
 	}
 
 	return SuccessResponse(c, http.StatusOK, "Instances retrieved", map[string]any{
-		"total":     len(instances),
+		"total":     total,
 		"instances": instances,
 	})
 }
 
-// allowedInstanceFilter returns the set of instance IDs the caller may see, or
-// nil for "no filter" — an admin sees every instance.
-func allowedInstanceFilter(userClaims *service.Claims, isAdmin bool) (map[string]bool, error) {
-	if isAdmin || userClaims == nil {
-		return nil, nil
+// connectedInstanceIDs returns the instances with a live WhatsApp session. The
+// result is never nil, because a nil filter selects every instance.
+func connectedInstanceIDs(sessions map[string]*model.Session) []string {
+	connected := []string{}
+	for id, session := range sessions {
+		if session.IsConnected {
+			connected = append(connected, id)
+		}
 	}
-
-	allowedIDs, err := model.GetUserInstances(userClaims.UserID)
-	if err != nil {
-		return nil, err
-	}
-	allowed := make(map[string]bool, len(allowedIDs))
-	for _, id := range allowedIDs {
-		allowed[id] = true
-	}
-	return allowed, nil
+	return connected
 }
 
 // instanceListPaging reads the page and limit query params for the instance
@@ -442,7 +430,7 @@ func instanceListPaging(c echo.Context) (limit, offset int) {
 		limit = 100
 	}
 	limit = min(limit, 500)
-	page = max(page, 1)
+	page = min(max(page, 1), math.MaxInt32) // a larger page overflows the offset
 
 	return limit, (page - 1) * limit
 }

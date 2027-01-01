@@ -20,6 +20,7 @@ import {
 } from "lucide-react"
 import api from "../../lib/api"
 import { apiFailure, isInvalidPhone } from "../../lib/apiError"
+import { fetchAllInstances } from "../../lib/instances"
 import { formatPhoneDisplay } from "../../lib/phone"
 import type { ApiResponse, Instance, Contact, Group, WsEvent } from "../../lib/types"
 import toast from "react-hot-toast"
@@ -74,10 +75,7 @@ export function MessagesPage() {
   useEffect(() => {
     const fetch = async () => {
       try {
-        const res = await api.get<ApiResponse<{ instances: Instance[]; total: number }>>("/api/instances?all=true")
-        if (res.data.success && res.data.data) {
-          setInstances((res.data.data.instances || []).filter((i) => i.isConnected))
-        }
+        setInstances((await fetchAllInstances()).filter((i) => i.isConnected))
       } catch { /* ignore */ }
     }
     fetch()
