@@ -30,7 +30,7 @@ func initDB() {
 	if appDBURL == "" {
 		log.Fatal("APP_DATABASE_URL is not set")
 	}
-	ConfigDB = connectDB(appDBURL, "Config")
+	ConfigDB = connectDB("APP_DATABASE_URL", appDBURL, "Config")
 
 	// 2. Initialise OutboxDB (OUTBOX_DATABASE_URL or fallback)
 	outboxDBURL := os.Getenv("OUTBOX_DATABASE_URL")
@@ -38,11 +38,15 @@ func initDB() {
 		log.Println("OUTBOX_DATABASE_URL not set, falling back to APP_DATABASE_URL for outbox")
 		OutboxDB = ConfigDB
 	} else {
-		OutboxDB = connectDB(outboxDBURL, "Outbox")
+		OutboxDB = connectDB("OUTBOX_DATABASE_URL", outboxDBURL, "Outbox")
 	}
 }
 
-func connectDB(dbURL, label string) *sql.DB {
+// connectDB opens the database that the environment variable names.
+func connectDB(variable, dbURL, label string) *sql.DB {
+	if err := config.CheckDatabaseURL(variable, dbURL); err != nil {
+		log.Fatal(err)
+	}
 	db, err := sql.Open("postgres", dbURL)
 	if err != nil {
 		log.Fatalf("Failed to open %s database: %v", label, err)

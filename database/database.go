@@ -6,6 +6,8 @@ import (
 	"log"
 	"time"
 
+	"charon/config"
+
 	_ "github.com/lib/pq"
 	"go.mau.fi/whatsmeow/store/sqlstore"
 )
@@ -16,6 +18,9 @@ var (
 )
 
 func InitWhatsmeow(dbURL string) {
+	if err := config.CheckDatabaseURL("DATABASE_URL", dbURL); err != nil {
+		log.Fatal(err)
+	}
 	db, err := sql.Open("postgres", dbURL)
 	if err != nil {
 		log.Fatal("Failed to connect database:", err)

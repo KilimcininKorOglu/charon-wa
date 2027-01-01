@@ -5,6 +5,8 @@ import (
 	"log"
 	"time"
 
+	"charon/config"
+
 	_ "github.com/lib/pq"
 )
 
@@ -22,6 +24,9 @@ func applyPoolLimits(db *sql.DB) {
 
 // Initialize connection to custom database (not whatsmeow)
 func InitAppDB(appDbURL string) {
+	if err := config.CheckDatabaseURL("APP_DATABASE_URL", appDbURL); err != nil {
+		log.Fatal(err)
+	}
 	db, err := sql.Open("postgres", appDbURL)
 	if err != nil {
 		log.Fatal("Failed to connect app DB:", err)
@@ -43,6 +48,9 @@ func InitOutboxDB(outboxURL string) {
 		log.Println("OUTBOX_DATABASE_URL not set, falling back to AppDB for outbox features")
 		OutboxDB = AppDB
 		return
+	}
+	if err := config.CheckDatabaseURL("OUTBOX_DATABASE_URL", outboxURL); err != nil {
+		log.Fatal(err)
 	}
 
 	db, err := sql.Open("postgres", outboxURL)

@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- A database URL that could not be read was written to the log with its password. The API and the worker now name only the variable and say how to write special characters
 - Two messages that waited for an automatic answer at the same time got the same script line. The answers of a room now go out one after the other, and each one gets its own line
 - A warming room that got another script went on at the position of the old one, so it skipped lines or ended at once. It now starts at the first line of the new script
 - `CORS_ALLOW_ORIGINS` accepted a wildcard inside an entry, such as `https://*.example.com`, and so gave the login of a user to every matching site. The API now refuses to start with such an entry. List every origin

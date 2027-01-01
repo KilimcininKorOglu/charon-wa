@@ -19,9 +19,10 @@ func TestStartStopsWithoutTheConfiguredOutboxDatabase(t *testing.T) {
 		return
 	}
 
+	// The last password holds characters that a URL needs in percent-encoded form.
 	for name, url := range map[string]string{
-		"no answer":   "postgres://u:p@127.0.0.1:1/x?sslmode=disable",
-		"invalid URL": "postgres://u:p@127.0.0.1:port/x",
+		"no answer":   "postgres://u:Synthetic@127.0.0.1:1/x?sslmode=disable",
+		"invalid URL": "postgres://u:Synthetic%Secret@127.0.0.1:1/x?sslmode=disable",
 	} {
 		t.Run(name, func(t *testing.T) {
 			// #nosec G204 -- the test starts its own binary.
@@ -31,8 +32,11 @@ func TestStartStopsWithoutTheConfiguredOutboxDatabase(t *testing.T) {
 			if _, failed := errors.AsType[*exec.ExitError](err); !failed {
 				t.Fatalf("the start went on (%v): %s", err, output)
 			}
-			if !strings.Contains(string(output), "Outbox DB") {
+			if !strings.Contains(strings.ToUpper(string(output)), "OUTBOX") {
 				t.Errorf("the log does not name the database: %s", output)
+			}
+			if strings.Contains(string(output), "Synthetic") {
+				t.Errorf("the log holds the password: %s", output)
 			}
 		})
 	}
