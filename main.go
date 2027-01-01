@@ -261,7 +261,12 @@ func healthCheckHandler(c echo.Context) error {
 }
 
 // httpErrorHandler renders every Echo error in the project's response envelope.
+// A handler or a middleware that already answered keeps its own response.
 func httpErrorHandler(err error, c echo.Context) {
+	if c.Response().Committed {
+		return
+	}
+
 	code := http.StatusInternalServerError
 	message := "Internal Server Error"
 

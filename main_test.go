@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -9,6 +10,24 @@ import (
 
 	"github.com/labstack/echo/v4"
 )
+
+// The rate limiter and the handlers answer on their own. The error handler must
+// not append a second body to such a response.
+func TestErrorHandlerKeepsAWrittenResponse(t *testing.T) {
+	e := echo.New()
+	e.HTTPErrorHandler = httpErrorHandler
+	limiter := setupRateLimiter(e)
+	e.POST("/login", func(c echo.Context) error { return c.NoContent(http.StatusOK) }, limiter)
+
+	var rec *httptest.ResponseRecorder
+	for range 6 {
+		rec = httptest.NewRecorder()
+		e.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, "/login", nil))
+	}
+	if rec.Code != http.StatusTooManyRequests || !json.Valid(rec.Body.Bytes()) {
+		t.Errorf("status = %d, want 429 with one body; body: %s", rec.Code, rec.Body)
+	}
+}
 
 // An uploaded SVG can carry a script, so every URL that reaches it must carry
 // the upload security headers. A URL without the slash after the prefix must

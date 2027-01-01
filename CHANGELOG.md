@@ -6,6 +6,9 @@
 - Upgrade axios to 1.23.0 and follow-redirects to 1.16.3 in the web UI, which closes their known vulnerabilities
 - Upgrade React Router to 7.18.8, Vite to 8.4.6 and the other npm packages with a published advisory
 
+### Security
+- Since 1.4.0 a refused request answered with an error but still did its work: a wrong old password changed the password, and a user could read, change or delete the warming rooms, scripts and templates of other users, store a webhook URL on a private address or use a foreign circle. A refusal now stops the request
+
 ### Fixed
 - A WhatsApp customer could write lines that the AI auto-reply read as earlier bot messages or as service instructions; each message now reaches Gemini as a separate turn of its real sender
 - The warming log list without a room filter showed log entries without an owner from the rooms of other users

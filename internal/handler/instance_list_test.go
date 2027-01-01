@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 	"net/http/httptest"
 	"strings"
@@ -22,8 +23,8 @@ func TestInstanceListFailsWhenTheAccessListCannotBeRead(t *testing.T) {
 	c := echo.New().NewContext(httptest.NewRequest(http.MethodGet, "/api/instances?all=true", nil), rec)
 	c.Set("user_claims", &service.Claims{UserID: 7, Role: "user"})
 
-	if err := GetAllInstances(c); err != nil {
-		t.Fatalf("handler returned %v", err)
+	if err := GetAllInstances(c); !errors.Is(err, ErrResponseWritten) {
+		t.Fatalf("handler returned %v, want ErrResponseWritten", err)
 	}
 	if rec.Code != http.StatusInternalServerError {
 		t.Errorf("status = %d, want 500; body: %s", rec.Code, rec.Body)

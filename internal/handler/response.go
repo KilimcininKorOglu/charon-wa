@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"log"
 
 	"github.com/labstack/echo/v4"
@@ -29,7 +30,12 @@ func SuccessResponse(c echo.Context, statusCode int, message string, data any) e
 	})
 }
 
-// Error response helper
+// ErrResponseWritten reports that the client already has its error response. It
+// stops the caller of a guard; the HTTP error handler writes nothing for it.
+var ErrResponseWritten = errors.New("error response already written")
+
+// ErrorResponse writes the error envelope and never returns nil, so that a
+// guard that returns its result always stops the request.
 func ErrorResponse(c echo.Context, statusCode int, message string, errorCode string, details string) error {
 	requestID := c.Response().Header().Get(echo.HeaderXRequestID)
 	if requestID == "" {
@@ -52,5 +58,8 @@ func ErrorResponse(c echo.Context, statusCode int, message string, errorCode str
 		}
 	}
 
-	return c.JSON(statusCode, response)
+	if err := c.JSON(statusCode, response); err != nil {
+		return err
+	}
+	return ErrResponseWritten
 }
