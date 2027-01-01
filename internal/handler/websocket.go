@@ -28,6 +28,18 @@ var upgrader = websocket.Upgrader{
 	},
 }
 
+// upgradeSocket opens the WebSocket of the request. The upgrader answers a refused
+// request itself, so the caller must not write a second answer.
+func upgradeSocket(c echo.Context) (*websocket.Conn, error) {
+	// The CheckOrigin of the upgrader refuses a foreign browser origin.
+	conn, err := upgrader.Upgrade(c.Response(), c.Request(), nil) // nosemgrep: go.gorilla.security.audit.websocket-missing-origin-check.websocket-missing-origin-check
+	if err != nil {
+		log.Printf("ws upgrade error: %v", err)
+		return nil, ErrResponseWritten
+	}
+	return conn, nil
+}
+
 // WebSocketHandler handles WS connections on the /ws route with cookie-based session auth
 func WebSocketHandler(hub *ws.Hub) echo.HandlerFunc {
 	return func(c echo.Context) error {
@@ -49,9 +61,8 @@ func WebSocketHandler(hub *ws.Hub) echo.HandlerFunc {
 			})
 		}
 
-		conn, err := upgrader.Upgrade(c.Response(), c.Request(), nil)
+		conn, err := upgradeSocket(c)
 		if err != nil {
-			log.Printf("ws upgrade error: %v", err)
 			return err
 		}
 

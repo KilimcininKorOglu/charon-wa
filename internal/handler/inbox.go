@@ -52,11 +52,9 @@ func ListenMessages(hub *ws.Hub) echo.HandlerFunc {
 			return ErrorResponse(c, 400, "Not logged in", "NOT_LOGGED_IN", "Please scan QR code first")
 		}
 
-		// Upgrade to WebSocket. The CheckOrigin of the shared upgrader (websocket.go)
-		// refuses a foreign browser origin.
-		conn, err := upgrader.Upgrade(c.Response(), c.Request(), nil) // nosemgrep: go.gorilla.security.audit.websocket-missing-origin-check.websocket-missing-origin-check
+		conn, err := upgradeSocket(c)
 		if err != nil {
-			return ErrorResponse(c, 500, "Failed to upgrade WebSocket", "UPGRADE_FAILED", err.Error())
+			return err
 		}
 
 		client := newListenClient(c, hub, conn, instanceID)
