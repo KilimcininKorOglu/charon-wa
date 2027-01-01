@@ -13,6 +13,7 @@
 - Upgrade React Router to 7.18.8, Vite to 8.4.6 and the other npm packages with a published advisory
 
 ### Security
+- The public health check showed the error text of the database driver, which can name internal hosts. It now says only `unhealthy`, and the log holds the reason
 - The API accepted a new password of one character. A new password now needs at least 6 characters and at most 72 bytes; existing passwords keep working
 - A small avatar or logo file that declares a huge image used more than 100 MB of memory before it was refused. Its size is now checked before the image is decoded, also for an image inside an ICO file
 - A user with the `viewer` role could still queue messages with an API key from before the role change. The enqueue routes now answer 403

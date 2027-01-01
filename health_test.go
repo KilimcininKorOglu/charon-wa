@@ -2,6 +2,8 @@ package main
 
 import (
 	"database/sql"
+	"encoding/json"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -31,6 +33,32 @@ func useUnreachableDatabase(t *testing.T) {
 			t.Errorf("close database: %v", err)
 		}
 	})
+}
+
+// Anyone can call the health check, and the error of the database driver names
+// the host. The reason belongs into the log of the server.
+func TestHealthCheckHidesTheDatabaseError(t *testing.T) {
+	useUnreachableDatabase(t)
+	var logged strings.Builder
+	log.SetOutput(&logged)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+
+	rec := httptest.NewRecorder()
+	if err := healthCheckHandler(echo.New().NewContext(httptest.NewRequest(http.MethodGet, "/health", nil), rec)); err != nil {
+		t.Fatal(err)
+	}
+	var body struct {
+		Checks map[string]string `json:"checks"`
+	}
+	if err := json.Unmarshal(rec.Body.Bytes(), &body); err != nil {
+		t.Fatal(err)
+	}
+	if rec.Code != http.StatusServiceUnavailable || body.Checks["app_db"] != "unhealthy" {
+		t.Errorf("answer = %d %q, want 503 with unhealthy only", rec.Code, body.Checks["app_db"])
+	}
+	if !strings.Contains(logged.String(), "127.0.0.1:1") {
+		t.Errorf("log = %q, want the reason", logged.String())
+	}
 }
 
 // A person who opens the site address must see the web UI. Monitors use the same

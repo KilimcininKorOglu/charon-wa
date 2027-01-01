@@ -218,13 +218,15 @@ func validateCORSOrigin(origin string) {
 }
 
 // pingDatabase records the health of one pool and reports whether it is up.
-// A nil pool is skipped and counts as healthy.
+// A nil pool is skipped and counts as healthy. The reason of a failure goes only
+// to the log, because it names the host of the database and the probe is public.
 func pingDatabase(ctx context.Context, checks map[string]string, name string, db *sql.DB) bool {
 	if db == nil {
 		return true
 	}
 	if err := db.PingContext(ctx); err != nil {
-		checks[name] = "unhealthy: " + err.Error()
+		log.Printf("health check: %s is not reachable: %v", name, err)
+		checks[name] = "unhealthy"
 		return false
 	}
 	checks[name] = "ok"
