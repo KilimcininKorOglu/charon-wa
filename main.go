@@ -240,7 +240,8 @@ func pingDatabase(ctx context.Context, checks map[string]string, name string, db
 }
 
 // linkPreviewAgents matches the programs that load a shared link to show its
-// title and picture. They accept any type and do not ask for HTML by name.
+// title and picture. The User-Agent decides, because such a program need not
+// name HTML in its Accept header.
 var linkPreviewAgents = regexp.MustCompile(`(?i)facebookexternalhit|whatsapp|twitterbot|telegrambot|linkedinbot|slackbot|discordbot`)
 
 func wantsWebUI(req *http.Request) bool {
