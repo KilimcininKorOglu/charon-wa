@@ -635,7 +635,7 @@
                 ]
               },
               "example": {
-                "groupJid": "120363420893482288@g.us",
+                "groupJid": "120363000000000001@g.us",
                 "message": "Hello group!"
               }
             }
@@ -690,7 +690,7 @@
                   "message": "Message sent to group",
                   "data": {
                     "from": "905123456789",
-                    "groupJid": "120363420893482288@g.us",
+                    "groupJid": "120363000000000001@g.us",
                     "messageId": "3EB06065BF504095E8C4EC",
                     "timestamp": 1763439114
                   }
@@ -725,7 +725,7 @@
                 "type": "object",
                 "properties": {
                   "groupJid": {
-                    "example": "120363420893482288@g.us",
+                    "example": "120363000000000001@g.us",
                     "type": "string"
                   },
                   "caption": {
@@ -809,7 +809,7 @@
                     "fileName": "OIP.jpg",
                     "fileSize": 10245,
                     "from": "905123456789",
-                    "groupJid": "120363420893482288@g.us",
+                    "groupJid": "120363000000000001@g.us",
                     "mediaType": "image",
                     "messageId": "3EB09E9DE4368B70A6F6FA",
                     "timestamp": 1763439546
@@ -861,8 +861,8 @@
                 ]
               },
               "example": {
-                "groupJid": "120363420893482288@g.us",
-                "mediaUrl": "http://192.168.0.31/main/bridging_open/load_dokumen/rss_116_030101202500025360001_1763021707.pdf?token=0283fe31407c3aed25bd12b1e4069611e6dfc6f4",
+                "groupJid": "120363000000000001@g.us",
+                "mediaUrl": "https://example.com/document.pdf",
                 "caption": "Check this out!"
               }
             }
@@ -919,7 +919,7 @@
                 ]
               },
               "example": {
-                "groupJid": "120363420893482288@g.us",
+                "groupJid": "120363000000000001@g.us",
                 "message": "Hello group!"
               }
             }
@@ -969,7 +969,7 @@
                   "success": true,
                   "message": "Message sent to group",
                   "data": {
-                    "groupJid": "120363420893482288@g.us",
+                    "groupJid": "120363000000000001@g.us",
                     "messageId": "3EB006316FFB1466D3066C",
                     "timestamp": 1763899522
                   }
@@ -1004,7 +1004,7 @@
                 "type": "object",
                 "properties": {
                   "groupJid": {
-                    "example": "120363420893482288@g.us",
+                    "example": "120363000000000001@g.us",
                     "type": "string"
                   },
                   "caption": {
@@ -1083,7 +1083,7 @@
                   "data": {
                     "fileName": "OIP.jpg",
                     "fileSize": 10245,
-                    "groupJid": "120363420893482288@g.us",
+                    "groupJid": "120363000000000001@g.us",
                     "mediaType": "image",
                     "messageId": "3EB06E1FB0F3C2D4431E54",
                     "timestamp": 1763899438
@@ -1135,7 +1135,7 @@
                 ]
               },
               "example": {
-                "groupJid": "120363420893482288@g.us",
+                "groupJid": "120363000000000001@g.us",
                 "mediaUrl": "https://www.orimi.com/pdf-test.pdf",
                 "caption": "Check this out!"
               }
@@ -1200,7 +1200,7 @@
                   "data": {
                     "fileName": "pdf-test.pdf",
                     "fileSize": 20597,
-                    "groupJid": "120363420893482288@g.us",
+                    "groupJid": "120363000000000001@g.us",
                     "mediaType": "document",
                     "messageId": "3EB07A9C6916CF01A6C27B",
                     "timestamp": 1763899494
@@ -1303,19 +1303,19 @@
                     "groups": [
                       {
                         "createdAt": 1755590945,
-                        "jid": "120363420893482288@g.us",
-                        "name": "VERIFIKATOR LEVEL 1",
-                        "ownerJid": "146226926342245@lid",
+                        "jid": "120363000000000001@g.us",
+                        "name": "Example Group 1",
+                        "ownerJid": "100000000000001@lid",
                         "participants": 10,
-                        "topic": "VERIFIKATOR LEVEL 1\n\n#120363420893482288"
+                        "topic": "Example Group 1\n\n#120363000000000001"
                       },
                       {
                         "createdAt": 1755657295,
-                        "jid": "120363420448858074@g.us",
-                        "name": "VERIFIKATOR LEVEL 2",
-                        "ownerJid": "146226926342245@lid",
+                        "jid": "120363000000000002@g.us",
+                        "name": "Example Group 2",
+                        "ownerJid": "100000000000001@lid",
                         "participants": 11,
-                        "topic": "VERIFIKATOR LEVEL 2\n\n#120363420448858074"
+                        "topic": "Example Group 2\n\n#120363000000000002"
                       }
                     ],
                     "total": 2
@@ -1838,7 +1838,7 @@
       "post": {
         "summary": "Set Config",
         "deprecated": false,
-        "description": "StartFragment\\`secret\\` (optional):\n\n\\- If provided, SUDEVWA will use this value as the HMAC signing secret for this instance (overwriting any existing secret).  \n\\- If omitted or empty:  \n\\- If the instance does not have a secret yet, SUDEVWA will generate a strong random secret and return it in the response.  \n\\- If the instance already has a secret, the existing secret will be reused.  \n\\- The active secret is always returned in the response. Store it securely and use it to verify the \\`X-SUDEVWA-Signature\\` header on your webhook server.EndFragment",
+        "description": "StartFragment\\`secret\\` (optional):\n\n\\- If provided, Charon will use this value as the HMAC signing secret for this instance (overwriting any existing secret).  \n\\- If omitted or empty:  \n\\- If the instance does not have a secret yet, Charon will generate a strong random secret and return it in the response.  \n\\- If the instance already has a secret, the existing secret will be reused.  \n\\- The active secret is always returned in the response. Store it securely and use it to verify the \\`X-Charon-Signature\\` header on your webhook server.EndFragment",
         "tags": [
           "Webhook"
         ],
@@ -1861,7 +1861,7 @@
                   "secret"
                 ]
               },
-              "example": "{\r\n  \"url\": \"https://webhook.site/49bfe44e-8be7-44b0-9328-43dbe0c6f74d\",\r\n  \"secret\": \"5513de0882c755985f4bb358e5cf027cb10e48a23a377cf77888e310b74aef21\" //optional\r\n}"
+              "example": "{\r\n  \"url\": \"https://example.com/webhook\",\r\n  \"secret\": \"your-webhook-secret\" //optional\r\n}"
             }
           }
         },
@@ -1910,8 +1910,8 @@
                   "message": "Webhook config updated",
                   "data": {
                     "instanceId": "977e91f99825ade54bed8d16cc019d18",
-                    "secret": "5513de0882c755985f4bb358e5cf027cb10e48a23a377cf77888e310b74aef21",
-                    "webhookUrl": "https://webhook.site/49bfe44e-8be7-44b0-9328-43dbe0c6f74d"
+                    "secret": "your-webhook-secret",
+                    "webhookUrl": "https://example.com/webhook"
                   }
                 }
               }
@@ -4231,9 +4231,9 @@
                     "isBusiness": false,
                     "isGroup": false,
                     "jid": "905545@s.whatsapp.net",
-                    "name": "Rsud Raja Ahmad Tabib 414",
+                    "name": "Example Contact",
                     "phoneNumber": "905123456789",
-                    "profilePicture": "https://pps.whatsapp.net/v/t61.2464834057965368_n.jpg?ccb=11-4&oh=01_Q5Aa3gHCbvrsjp19uAK2UBHATs364jkuNvHWLAgsvBuUkFvNXQ&o",
+                    "profilePicture": "https://example.com/profile.jpg",
                     "pushName": "",
                     "verifiedName": null
                   }
@@ -5078,11 +5078,11 @@
                     "format": "binary"
                   },
                   "company_name": {
-                    "example": "Suharyadi Developer Whatsapp",
+                    "example": "Example Company",
                     "type": "string"
                   },
                   "company_address": {
-                    "example": "Perumahan Rajawali",
+                    "example": "1 Example Street",
                     "type": "string"
                   },
                   "company_phone": {
@@ -5090,11 +5090,11 @@
                     "type": "string"
                   },
                   "company_email": {
-                    "example": "sudevwa@gmail.com",
+                    "example": "info@example.com",
                     "type": "string"
                   },
                   "company_website": {
-                    "example": "www.sudevwa.com",
+                    "example": "www.example.com",
                     "type": "string"
                   },
                   "company_description": {
@@ -5102,7 +5102,7 @@
                     "type": "string"
                   },
                   "company_short_name": {
-                    "example": "Sudevwa",
+                    "example": "Example",
                     "type": "string"
                   }
                 },
@@ -5232,7 +5232,7 @@
                   "webhook_secret"
                 ]
               },
-              "example": "{\r\n  \"worker_name\": \"Test Blast\",\r\n  \"circle\": \"one\",\r\n//   \"application\": \"marketing\", // for single application\r\n  \"application\": \"marketing, sales, support\", //for multi application\r\n  \"message_type\": \"direct\",\r\n  \"interval_min_seconds\": 5,\r\n  \"interval_max_seconds\": 15,\r\n  \"enabled\": true,\r\n  \"allow_media\": false,\r\n  \"webhook_url\": \"https://webhook.site/374a1472-6858-43b5-908f-36dddfd41c95\",\r\n  \"webhook_secret\": \"sudevwa-ganteng\"\r\n}"
+              "example": "{\r\n  \"worker_name\": \"Test Blast\",\r\n  \"circle\": \"one\",\r\n//   \"application\": \"marketing\", // for single application\r\n  \"application\": \"marketing, sales, support\", //for multi application\r\n  \"message_type\": \"direct\",\r\n  \"interval_min_seconds\": 5,\r\n  \"interval_max_seconds\": 15,\r\n  \"enabled\": true,\r\n  \"allow_media\": false,\r\n  \"webhook_url\": \"https://example.com/webhook\",\r\n  \"webhook_secret\": \"your-webhook-secret\"\r\n}"
             }
           }
         },
@@ -5603,8 +5603,8 @@
                 "interval_max_seconds": 15,
                 "enabled": true,
                 "allow_media": false,
-                "webhook_url": "https://webhook.site/374a1472-6858-43b5-908f-36dddfd41c95",
-                "webhook_secret": "bebas-isi-apa-saja"
+                "webhook_url": "https://example.com/webhook",
+                "webhook_secret": "your-webhook-secret"
               }
             }
           }
@@ -6447,7 +6447,7 @@
                       {
                         "jid": "905123456789@s.whatsapp.net",
                         "phoneNumber": "905545",
-                        "name": "Mama Shankara",
+                        "name": "Example Contact",
                         "isGroup": false
                       }
                     ],
