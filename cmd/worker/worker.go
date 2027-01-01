@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -38,6 +39,8 @@ type WorkerInstance struct {
 	cancel  context.CancelFunc
 	counter int // Round-robin counter
 	wg      sync.WaitGroup
+
+	waitReason string // why the last message went back to the queue
 }
 
 func NewWorkerInstance(config WorkerConfig, client *CharonClient) *WorkerInstance {
@@ -124,14 +127,40 @@ func (w *WorkerInstance) applicationFilter() []string {
 	return applications
 }
 
+// outcomeTimeout limits the write that stores what happened to a message. The
+// write never uses the worker's own context, so a stopped worker still stores it.
+const outcomeTimeout = 5 * time.Second
+
+// markFailed marks a message failed for good and fires the webhook.
+func (w *WorkerInstance) markFailed(msg *OutboxMessage, errMsg string) {
+	ctx, cancel := context.WithTimeout(context.Background(), outcomeTimeout)
+	defer cancel()
+	if err := UpdateOutboxFailed(ctx, msg.ID, errMsg); err != nil {
+		w.logf("CRITICAL: Failed to update status to failed for ID %d: %v", msg.ID, err)
+	}
+	go w.sendWebhook(msg, 2, "failed", "", errMsg)
+}
+
 // failOutbox marks a message failed, logs the reason, and records a worker event.
-// It always runs on a background context so a cancelled worker still persists
-// the outcome.
-func (w *WorkerInstance) failOutbox(msgID int64, level, errMsg string) {
+func (w *WorkerInstance) failOutbox(msg *OutboxMessage, level, errMsg string) {
 	w.logf("%s", helper.SanitizeLogValue(errMsg))
 	LogWorkerEvent(w.config.ID, w.config.WorkerName, level, errMsg)
-	if err := UpdateOutboxFailed(context.Background(), msgID, errMsg); err != nil {
-		w.logf("CRITICAL: Failed to update status to failed for ID %d: %v", msgID, err)
+	w.markFailed(msg, errMsg)
+}
+
+// postpone returns a message to the queue after a temporary problem. The reason
+// is reported when it changes, not at every attempt.
+func (w *WorkerInstance) postpone(msg *OutboxMessage, reason string) {
+	if reason != w.waitReason {
+		w.waitReason = reason
+		w.logf("Waiting: %s", helper.SanitizeLogValue(reason))
+		LogWorkerEvent(w.config.ID, w.config.WorkerName, "WARN", "Messages wait in the queue: "+reason)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), outcomeTimeout)
+	defer cancel()
+	if err := RequeueOutbox(ctx, msg.ID); err != nil {
+		w.logf("Failed to requeue ID %d, the reaper will: %v", msg.ID, err)
 	}
 }
 
@@ -156,9 +185,7 @@ func (w *WorkerInstance) resolveDestination(msg *OutboxMessage) (string, bool) {
 	cleaned, err := helper.NormalizePhone(msg.Destination)
 	if err != nil {
 		w.logf("Invalid phone number format: %s (%v)", helper.SanitizeLogValue(msg.Destination), err)
-		if err := UpdateOutboxFailed(w.ctx, msg.ID, "Invalid phone number format"); err != nil {
-			w.logf("CRITICAL: Failed to update status to failed for ID %d: %v", msg.ID, err)
-		}
+		w.markFailed(msg, "Invalid phone number format")
 		return "", false
 	}
 	return cleaned, true
@@ -181,22 +208,20 @@ func (w *WorkerInstance) ownerInstances() ([]InstanceInfo, error) {
 	}), nil
 }
 
-// pickInstance returns the next usable instance by round-robin. It marks
-// the message failed and returns false when no instance is available.
-func (w *WorkerInstance) pickInstance(msgID int64) (InstanceInfo, bool) {
+// pickInstance returns the next usable instance by round-robin. Its error is
+// always temporary: the API comes back, or an instance connects.
+func (w *WorkerInstance) pickInstance() (InstanceInfo, error) {
 	instances, err := w.ownerInstances()
 	if err != nil {
-		w.failOutbox(msgID, "ERROR", fmt.Sprintf("Error fetching instances: %v", err))
-		return InstanceInfo{}, false
+		return InstanceInfo{}, fmt.Errorf("error fetching instances: %w", err)
 	}
 	if len(instances) == 0 {
-		w.failOutbox(msgID, "WARN", fmt.Sprintf("No used instances found in circle: %s", w.config.Circle))
-		return InstanceInfo{}, false
+		return InstanceInfo{}, fmt.Errorf("no connected and used instance in circle: %s", w.config.Circle)
 	}
 
 	selected := instances[w.counter%len(instances)]
 	w.counter++
-	return selected, true
+	return selected, nil
 }
 
 // dispatch sends one message through the API, choosing the media or text
@@ -221,9 +246,10 @@ func (w *WorkerInstance) dispatch(instanceID, destination string, msg *OutboxMes
 // recordSuccess persists the delivery, fires the webhook, and paces the next
 // send so a burst does not look like spam.
 func (w *WorkerInstance) recordSuccess(msg *OutboxMessage, instance InstanceInfo) {
+	w.waitReason = ""
 	w.logf("Success! Sent ID %d via instance %s (%s)", msg.ID, instance.InstanceID, instance.PhoneNumber)
 
-	dbCtx, dbCancel := context.WithTimeout(context.Background(), 5*time.Second)
+	dbCtx, dbCancel := context.WithTimeout(context.Background(), outcomeTimeout)
 	if err := UpdateOutboxSuccess(dbCtx, msg.ID, instance.PhoneNumber); err != nil {
 		w.logf("CRITICAL: Failed to update status to success for ID %d: %v", msg.ID, err)
 	}
@@ -240,24 +266,17 @@ func (w *WorkerInstance) recordSuccess(msg *OutboxMessage, instance InstanceInfo
 // recordAPIFailure persists an API-reported failure and fires the webhook.
 func (w *WorkerInstance) recordAPIFailure(msg *OutboxMessage, apiMsg string) {
 	w.logf("Failed sending ID %d: %s", msg.ID, helper.SanitizeLogValue(apiMsg))
-
-	dbCtx, dbCancel := context.WithTimeout(context.Background(), 5*time.Second)
-	if err := UpdateOutboxFailed(dbCtx, msg.ID, apiMsg); err != nil {
-		w.logf("CRITICAL: Failed to update status to failed for ID %d: %v", msg.ID, err)
-	}
-	dbCancel()
+	w.markFailed(msg, apiMsg)
 
 	// Log significant failures (like 401 or specific API errors)
 	lowered := strings.ToLower(apiMsg)
 	if strings.Contains(lowered, "unauthorized") || strings.Contains(lowered, "forbidden") {
 		LogWorkerEvent(w.config.ID, w.config.WorkerName, "ERROR", fmt.Sprintf("API Authorization Error: %s", apiMsg))
 	}
-
-	go w.sendWebhook(msg, 2, "failed", "", apiMsg)
 }
 
 // runCycle claims one pending outbox message and delivers it. Every exit path
-// leaves the message in a terminal state, never claimed-and-forgotten.
+// leaves the message sent, failed or pending, never claimed-and-forgotten.
 func (w *WorkerInstance) runCycle() {
 	msg, err := ClaimPendingOutbox(w.ctx, w.applicationFilter(), w.config.UserID)
 	if err != nil {
@@ -274,14 +293,19 @@ func (w *WorkerInstance) runCycle() {
 		return
 	}
 
-	selectedInstance, ok := w.pickInstance(msg.ID)
-	if !ok {
+	selectedInstance, err := w.pickInstance()
+	if err != nil {
+		w.postpone(msg, err.Error())
 		return
 	}
 
 	success, apiMsg, err := w.dispatch(selectedInstance.InstanceID, destination, msg)
+	if errors.Is(err, errNotSent) {
+		w.postpone(msg, err.Error())
+		return
+	}
 	if err != nil {
-		w.failOutbox(msg.ID, "ERROR", fmt.Sprintf("Error calling API (Instance %s): %v", selectedInstance.InstanceID, err))
+		w.failOutbox(msg, "ERROR", fmt.Sprintf("Error calling API (Instance %s): %v", selectedInstance.InstanceID, err))
 		return
 	}
 

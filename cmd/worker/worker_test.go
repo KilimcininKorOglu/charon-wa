@@ -84,7 +84,7 @@ func TestWorkerUsesOnlyInstancesOfTheConfigOwner(t *testing.T) {
 		w := NewWorkerInstance(WorkerConfig{UserID: owner, Circle: "sales"}, client)
 		var used []string
 		for range 4 {
-			if inst, ok := w.pickInstance(1); ok && !slices.Contains(used, inst.InstanceID) {
+			if inst, err := w.pickInstance(); err == nil && !slices.Contains(used, inst.InstanceID) {
 				used = append(used, inst.InstanceID)
 			}
 		}

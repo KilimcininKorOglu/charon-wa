@@ -4,10 +4,13 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
+	"slices"
 	"sync"
 	"time"
 )
@@ -22,6 +25,9 @@ var sharedHTTPClient = &http.Client{
 // before it calls the API again.
 const instancesCacheTTL = 1 * time.Minute
 
+// instancePageSize is the largest page that GET /api/instances returns.
+const instancePageSize = 500
+
 type InstanceInfo struct {
 	InstanceID  string `json:"instanceId"`
 	PhoneNumber string `json:"phoneNumber"`
@@ -33,7 +39,7 @@ type instanceEntry struct {
 	PhoneNumber string `json:"phoneNumber"`
 	Used        bool   `json:"used"`
 	Circle      string `json:"circle"`
-	Status      string `json:"status"`
+	IsConnected bool   `json:"isConnected"`
 }
 
 type CharonClient struct {
@@ -52,6 +58,7 @@ type APIResponse struct {
 	Data    struct {
 		Instances []instanceEntry `json:"instances"`
 	} `json:"data"`
+	Error json.RawMessage `json:"error"`
 }
 
 func NewCharonClient(baseURL, apiKey string) *CharonClient {
@@ -78,7 +85,42 @@ func (c *CharonClient) do(req *http.Request) (*http.Response, error) {
 	return sharedHTTPClient.Do(req)
 }
 
-// postJSON posts payload to path and returns the decoded success flag and message.
+// errNotSent marks a failure after which the message certainly did not leave, so
+// sending it again cannot deliver it twice. A timeout is not such a failure.
+var errNotSent = errors.New("message not sent")
+
+// disconnectedCodes are the API error codes of an instance without a live
+// WhatsApp connection (handler.requireConnectedSession).
+var disconnectedCodes = []string{"SESSION_NOT_FOUND", "NOT_CONNECTED", "CONNECTION_LOST", "NOT_LOGGED_IN"}
+
+// transportError marks an error as errNotSent when no connection was made.
+func transportError(err error) error {
+	if opErr, ok := errors.AsType[*net.OpError](err); ok && opErr.Op == "dial" {
+		return fmt.Errorf("%w: %w", errNotSent, err)
+	}
+	return err
+}
+
+// refusedStatus reports a status with which the API or its proxy refuses a
+// request before it does any work.
+func refusedStatus(status int) bool {
+	return status == http.StatusUnauthorized || status == http.StatusTooManyRequests || status == http.StatusServiceUnavailable
+}
+
+// errorCode returns error.code of an API answer, or an empty string.
+func (r APIResponse) errorCode() string {
+	var detail struct {
+		Code string `json:"code"`
+	}
+	// Some answers carry a plain text as error, which has no code.
+	if err := json.Unmarshal(r.Error, &detail); err != nil {
+		return ""
+	}
+	return detail.Code
+}
+
+// postJSON posts payload to path and returns the decoded success flag and
+// message. The error wraps errNotSent when the message can be sent again.
 func (c *CharonClient) postJSON(ctx context.Context, path string, payload map[string]string) (bool, string, error) {
 	body, err := json.Marshal(payload)
 	if err != nil {
@@ -95,9 +137,13 @@ func (c *CharonClient) postJSON(ctx context.Context, path string, payload map[st
 
 	resp, err := c.do(req)
 	if err != nil {
-		return false, "", err
+		return false, "", transportError(err)
 	}
 	defer func() { _ = resp.Body.Close() }()
+
+	if refusedStatus(resp.StatusCode) {
+		return false, "", fmt.Errorf("%w: API answered %s", errNotSent, resp.Status)
+	}
 
 	raw, err := io.ReadAll(resp.Body)
 	if err != nil {
@@ -108,8 +154,20 @@ func (c *CharonClient) postJSON(ctx context.Context, path string, payload map[st
 	if err := json.Unmarshal(raw, &res); err != nil {
 		return false, string(raw), err
 	}
+	if !res.Success && slices.Contains(disconnectedCodes, res.errorCode()) {
+		c.forgetInstances()
+		return false, "", fmt.Errorf("%w: %s", errNotSent, res.Message)
+	}
 
 	return res.Success, res.Message, nil
+}
+
+// forgetInstances drops the cached list after an instance in it turned out to
+// be disconnected.
+func (c *CharonClient) forgetInstances() {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.allInstancesCache = nil
 }
 
 // cachedInstances returns the instances of one circle from the cache. The second
@@ -124,11 +182,11 @@ func (c *CharonClient) cachedInstances(circle string) ([]InstanceInfo, bool) {
 	return filterInstancesByCircle(c.allInstancesCache, circle), true
 }
 
-// filterInstancesByCircle keeps the in-use instances of one circle.
+// filterInstancesByCircle keeps the connected, in-use instances of one circle.
 func filterInstancesByCircle(all []instanceEntry, circle string) []InstanceInfo {
 	var instances []InstanceInfo
 	for _, inst := range all {
-		if inst.Used && inst.Circle == circle {
+		if inst.Used && inst.IsConnected && inst.Circle == circle {
 			instances = append(instances, InstanceInfo{
 				InstanceID:  inst.InstanceID,
 				PhoneNumber: inst.PhoneNumber,
@@ -143,9 +201,33 @@ func (c *CharonClient) GetInstances(ctx context.Context, circle string) ([]Insta
 		return instances, nil
 	}
 
+	var all []instanceEntry
+	for page := 1; ; page++ {
+		entries, err := c.fetchInstancePage(ctx, page)
+		if err != nil {
+			return nil, err
+		}
+		all = append(all, entries...)
+		if len(entries) < instancePageSize {
+			break
+		}
+	}
+
+	c.mu.Lock()
+	c.allInstancesCache = all
+	c.cacheExpiry = time.Now().Add(instancesCacheTTL)
+	c.mu.Unlock()
+
+	return filterInstancesByCircle(all, circle), nil
+}
+
+// fetchInstancePage reads one page of the API's instance list. Any answer other
+// than 200 is an error, because its empty list does not mean "no instances".
+func (c *CharonClient) fetchInstancePage(ctx context.Context, page int) ([]instanceEntry, error) {
+	target := fmt.Sprintf("%s/api/instances?all=true&limit=%d&page=%d", c.BaseURL, instancePageSize, page)
 	// See CharonClient.do for why the target host cannot be influenced here.
 	// #nosec G704
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.BaseURL+"/api/instances?all=true", nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, target, nil)
 	if err != nil {
 		return nil, err
 	}
@@ -156,17 +238,14 @@ func (c *CharonClient) GetInstances(ctx context.Context, circle string) ([]Insta
 	}
 	defer func() { _ = resp.Body.Close() }()
 
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("instance list: API answered %s", resp.Status)
+	}
 	var res APIResponse
 	if err := json.NewDecoder(resp.Body).Decode(&res); err != nil {
 		return nil, err
 	}
-
-	c.mu.Lock()
-	c.allInstancesCache = res.Data.Instances
-	c.cacheExpiry = time.Now().Add(instancesCacheTTL)
-	c.mu.Unlock()
-
-	return filterInstancesByCircle(res.Data.Instances, circle), nil
+	return res.Data.Instances, nil
 }
 
 func (c *CharonClient) SendMessage(ctx context.Context, instanceID, to, message string) (bool, string, error) {

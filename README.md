@@ -123,7 +123,7 @@ REST API for WhatsApp Web automation, multi-instance management, and real-time m
 2. Atomically claims one message (`status = 3`)
 3. Fetches the instances of the configured circle that the config owner has access to
 4. Sends message via WhatsApp API
-5. Updates status to success (`1`) or failed (`2`)
+5. Updates status to success (`1`) or failed (`2`), or returns the message to pending (`0`) when the API is unavailable or no instance of the circle is connected
 6. Sleeps for configured interval (with random jitter if `interval_max` set)
 7. Repeats
 

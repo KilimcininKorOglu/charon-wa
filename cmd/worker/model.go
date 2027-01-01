@@ -194,6 +194,16 @@ func UpdateOutboxSuccess(ctx context.Context, id int64, fromNumber string) error
 	return nil
 }
 
+// RequeueOutbox returns a claimed message to pending, so that the next cycle
+// sends it again.
+func RequeueOutbox(ctx context.Context, id int64) error {
+	_, err := OutboxDB.ExecContext(ctx, `
+		UPDATE outbox SET status = 0, claimed_at = NULL
+		WHERE id_outbox = $1 AND status = 3
+	`, id)
+	return err
+}
+
 func UpdateOutboxFailed(ctx context.Context, id int64, errorMsg string) error {
 	query := `
 		UPDATE outbox
