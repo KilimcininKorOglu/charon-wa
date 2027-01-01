@@ -926,7 +926,7 @@ Content-Type: application/json
 | `message`     | yes      | Message body                                                        |
 | `application` | yes      | Application name the worker config routes on                        |
 | `table_id`    | no       | Free-form correlation id echoed back in the worker webhook callback |
-| `file`        | no       | Media URL sent with the message                                     |
+| `file`        | no       | Media URL sent with the message; needs `allow_media` in the config  |
 | `type`        | no       | Message type, stored as `1` when omitted or `0`                     |
 | `priority`    | no       | Stored and returned, but does not affect dispatch order             |
 

@@ -224,12 +224,17 @@ func (w *WorkerInstance) pickInstance() (InstanceInfo, error) {
 	return selected, nil
 }
 
-// dispatch sends one message through the API, choosing the media or text
-// endpoint and the group or direct variant from the worker configuration.
+// hasFile reports whether the message carries a media URL.
+func (m *OutboxMessage) hasFile() bool {
+	return m.File.String != ""
+}
+
+// dispatch sends one message through the API. The message chooses the media or
+// text endpoint, and the worker configuration the group or direct variant.
 func (w *WorkerInstance) dispatch(instanceID, destination string, msg *OutboxMessage) (bool, string, error) {
 	isGroup := w.config.MessageType == "group"
 
-	if w.config.AllowMedia && msg.File.Valid && msg.File.String != "" {
+	if msg.hasFile() {
 		// Media Message (File with Caption from Messages)
 		if isGroup {
 			return w.client.SendGroupMediaURL(w.ctx, instanceID, destination, msg.File.String, msg.Messages)
@@ -287,6 +292,12 @@ func (w *WorkerInstance) runCycle() {
 	}
 
 	w.logf("Processing message ID: %d to %s", msg.ID, helper.SanitizeLogValue(msg.Destination))
+
+	// The text alone must not go out as if the whole message were delivered.
+	if msg.hasFile() && !w.config.AllowMedia {
+		w.failOutbox(msg, "WARN", "The message has a file, and media is not allowed in this worker config")
+		return
+	}
 
 	destination, ok := w.resolveDestination(msg)
 	if !ok {
