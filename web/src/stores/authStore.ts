@@ -10,6 +10,7 @@ interface AuthState {
   sessionChecked: boolean
 
   login: (username: string, password: string) => Promise<void>
+  /** Rejects, and keeps the user signed in, when the server did not end the session. */
   logout: () => Promise<void>
   fetchProfile: () => Promise<void>
   setUser: (user: User) => void
@@ -31,11 +32,7 @@ export const useAuthStore = create<AuthState>((set) => ({
   },
 
   logout: async () => {
-    try {
-      await api.post("/logout")
-    } catch {
-      // Ignore logout errors
-    }
+    await api.post("/logout")
     globalWs.disconnect()
     set({ user: null, isAuthenticated: false })
   },

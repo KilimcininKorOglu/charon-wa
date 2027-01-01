@@ -557,9 +557,8 @@ func setupCORS(e *echo.Echo) {
 	})
 }
 
-// setupRateLimiter installs the global rate limiter and returns the stricter
-// limiter reserved for the authentication endpoints.
-func setupRateLimiter(e *echo.Echo) echo.MiddlewareFunc {
+// setupRateLimiter installs the global rate limiter.
+func setupRateLimiter(e *echo.Echo) {
 	rateLimit := helper.GetEnvAsInt("RATE_LIMIT_PER_SECOND", 10)
 	rateBurst := helper.GetEnvAsInt("RATE_LIMIT_BURST", 10)
 	rateWindow := helper.GetEnvAsInt("RATE_LIMIT_WINDOW_MINUTES", 3)
@@ -574,8 +573,11 @@ func setupRateLimiter(e *echo.Echo) echo.MiddlewareFunc {
 		),
 		DenyHandler: rateLimitDenyHandler(rateBurst, rateWindow*60),
 	}))
+}
 
-	// Stricter rate limit for auth endpoints (5 requests per minute per IP)
+// newAuthLimiter returns a stricter limiter for one authentication endpoint: 5
+// requests per minute per IP.
+func newAuthLimiter() echo.MiddlewareFunc {
 	return middleware.RateLimiterWithConfig(middleware.RateLimiterConfig{
 		Store: middleware.NewRateLimiterMemoryStoreWithConfig(
 			middleware.RateLimiterMemoryStoreConfig{
@@ -588,9 +590,15 @@ func setupRateLimiter(e *echo.Echo) echo.MiddlewareFunc {
 	})
 }
 
-// setupMiddleware installs the global middleware chain in order and returns the
-// auth-endpoint rate limiter for the caller to attach to /login and /logout.
-func setupMiddleware(e *echo.Echo) echo.MiddlewareFunc {
+// registerAuthRoutes adds the public routes. Each has a limiter of its own, so
+// failed logins from an address do not stop a logout there.
+func registerAuthRoutes(e *echo.Echo) {
+	e.POST("/login", handler.LoginUser, newAuthLimiter())
+	e.POST("/logout", handler.LogoutUser, newAuthLimiter())
+}
+
+// setupMiddleware installs the global middleware chain in order.
+func setupMiddleware(e *echo.Echo) {
 	e.Use(middleware.RequestID())
 	e.Use(middleware.RequestLoggerWithConfig(middleware.RequestLoggerConfig{
 		LogRequestID:     true,
@@ -623,7 +631,7 @@ func setupMiddleware(e *echo.Echo) echo.MiddlewareFunc {
 	}))
 
 	setupCORS(e)
-	return setupRateLimiter(e)
+	setupRateLimiter(e)
 }
 
 func main() {
@@ -665,15 +673,14 @@ func main() {
 		e.IPExtractor = echo.ExtractIPDirect()
 	}
 
-	authLimiter := setupMiddleware(e)
+	setupMiddleware(e)
 
 	// =====================================================
 	// PUBLIC ROUTES (No authentication required)
 	// =====================================================
 
 	// New user authentication endpoints
-	e.POST("/login", handler.LoginUser, authLimiter)
-	e.POST("/logout", handler.LogoutUser, authLimiter)
+	registerAuthRoutes(e)
 
 	// Static file serving for uploaded files — with security headers to prevent MIME sniffing
 	e.Use(uploadSecurityHeaders)

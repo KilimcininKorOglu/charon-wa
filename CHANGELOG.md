@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- The web UI showed the login page although the server had refused the logout, so a reload signed the user in again. It now says that the user is still signed in, and failed logins no longer use up the limit of the logout
 - Generated script lines no longer come from the private templates of other users, and a template needs at least one line
 - The text that a person writes under a document now arrives in `message` of the webhook, the live messages and the auto-reply. Before, it was empty
 - The worker failed a message for good when WhatsApp did not answer the check of its number, for example during a large campaign. It now pauses for one minute and tries again, up to 10 times

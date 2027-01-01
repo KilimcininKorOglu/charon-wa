@@ -224,7 +224,7 @@ The old names `PHONE_COUNTRY_CODE` and `ALLOW_9_DIGIT_PHONE_NUMBER` still work b
 | `MAX_AVATAR_SIZE_MB`        | `1`     | Largest avatar or logo upload                          |
 | `ALLOWED_AVATAR_TYPES`      | all     | Allowed avatar and logo types: `jpg,jpeg,png,webp,ico` |
 
-A request body can have at most 100 MB. `POST /login` and `POST /logout` have their own limit of 5 requests per minute for each address.
+A request body can have at most 100 MB. `POST /login` and `POST /logout` each have a limit of 5 requests per minute for each address.
 
 `UPLOAD_DIR` (default `./uploads`) changes only where new avatars are written. The server always reads `./uploads`, so keep the default.
 

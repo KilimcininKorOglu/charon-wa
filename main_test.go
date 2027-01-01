@@ -16,8 +16,7 @@ import (
 func TestErrorHandlerKeepsAWrittenResponse(t *testing.T) {
 	e := echo.New()
 	e.HTTPErrorHandler = httpErrorHandler
-	limiter := setupRateLimiter(e)
-	e.POST("/login", func(c echo.Context) error { return c.NoContent(http.StatusOK) }, limiter)
+	e.POST("/login", func(c echo.Context) error { return c.NoContent(http.StatusOK) }, newAuthLimiter())
 
 	var rec *httptest.ResponseRecorder
 	for range 6 {
@@ -26,6 +25,33 @@ func TestErrorHandlerKeepsAWrittenResponse(t *testing.T) {
 	}
 	if rec.Code != http.StatusTooManyRequests || !json.Valid(rec.Body.Bytes()) {
 		t.Errorf("status = %d, want 429 with one body; body: %s", rec.Code, rec.Body)
+	}
+}
+
+// A few wrong passwords, or colleagues behind the same address, must not keep a
+// user signed in on a shared computer. Each route still has its own limit.
+func TestLoginsDoNotUseUpTheLogout(t *testing.T) {
+	e := echo.New()
+	registerAuthRoutes(e)
+	post := func(path string) int {
+		rec := httptest.NewRecorder()
+		e.ServeHTTP(rec, httptest.NewRequest(http.MethodPost, path, nil))
+		return rec.Code
+	}
+	for range 6 {
+		post("/login")
+	}
+	if code := post("/login"); code != http.StatusTooManyRequests {
+		t.Errorf("login after 6 logins = %d, want 429", code)
+	}
+	if code := post("/logout"); code != http.StatusOK {
+		t.Errorf("logout after 7 logins = %d, want 200", code)
+	}
+	for range 5 {
+		post("/logout")
+	}
+	if code := post("/logout"); code != http.StatusTooManyRequests {
+		t.Errorf("logout after 6 logouts = %d, want 429", code)
 	}
 }
 
