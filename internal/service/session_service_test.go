@@ -2,52 +2,53 @@ package service
 
 import (
 	"context"
-	"database/sql"
-	"database/sql/driver"
-	"errors"
-	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"charon/database"
+	"charon/internal/dbtest"
+	"charon/internal/ws"
 )
 
-// statementRecorder is a database/sql stub that reports each executed
-// statement. The first one fails, as during a short database outage.
-type statementRecorder struct {
-	statements chan string
-	failed     bool
+// socketRecorder stands in for the hub. It holds open sockets and removes those that
+// the service closes.
+type socketRecorder struct {
+	ws.RealtimePublisher
+	mu   sync.Mutex
+	open map[string]bool // session IDs
 }
 
-func (r *statementRecorder) Connect(context.Context) (driver.Conn, error) { return r, nil }
-func (r *statementRecorder) Driver() driver.Driver                        { return nil }
-func (r *statementRecorder) Close() error                                 { return nil }
-func (r *statementRecorder) Prepare(string) (driver.Stmt, error) {
-	return nil, errors.New("prepare is not supported by the stub")
-}
-func (r *statementRecorder) Begin() (driver.Tx, error) {
-	return nil, errors.New("transactions are not supported by the stub")
-}
-
-func (r *statementRecorder) ExecContext(_ context.Context, query string, _ []driver.NamedValue) (driver.Result, error) {
-	// The same runs also delete old login failures, which have a test of their own.
-	if strings.Contains(query, "login_failures") {
-		return driver.RowsAffected(0), nil
+func (r *socketRecorder) Disconnect(match func(*ws.Client) bool) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for sessionID := range r.open {
+		if match(&ws.Client{SessionID: sessionID}) {
+			delete(r.open, sessionID)
+		}
 	}
-	r.statements <- query
-	if !r.failed {
-		r.failed = true
-		return nil, errors.New("database is unavailable")
-	}
-	return driver.RowsAffected(3), nil
 }
 
-// Expired sessions are deleted at startup and then on every interval, also
-// after a failed run. A session that has not expired must never match.
+func (r *socketRecorder) isOpen(sessionID string) bool {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.open[sessionID]
+}
+
+// Expired sessions are deleted at startup and then on every interval, also after a
+// failed run. Their sockets close with them, because a socket checks its login only
+// when it opens. A session that has not expired keeps its row and its socket.
 func TestSessionCleanupRunsAtStartupAndRepeats(t *testing.T) {
-	recorder := &statementRecorder{statements: make(chan string)}
-	previous := database.AppDB
-	database.AppDB = sql.OpenDB(recorder)
+	dbtest.UseSchema(t)
+	dbtest.MustExec(t, `
+		INSERT INTO users (id, username, email, password_hash, role) VALUES (7, 'u', 'u@example.com', 'x', 'user');
+		INSERT INTO sessions (session_id, user_id, username, role, expires_at) VALUES
+			('first', 7, 'u', 'user', NOW() - INTERVAL '1 second'), ('later', 7, 'u', 'user', NOW() + INTERVAL '1 day'), ('live', 7, 'u', 'user', NOW() + INTERVAL '1 day');
+		ALTER TABLE sessions RENAME TO unreachable`)
+	// The empty ID is a socket that an API key opened.
+	sockets := &socketRecorder{open: map[string]bool{"first": true, "later": true, "live": true, "": true}}
+	previous := Realtime
+	Realtime = sockets
 
 	ctx, cancel := context.WithCancel(context.Background())
 	finished := make(chan struct{})
@@ -55,38 +56,32 @@ func TestSessionCleanupRunsAtStartupAndRepeats(t *testing.T) {
 		defer close(finished)
 		runSessionCleanup(ctx, 20*time.Millisecond)
 	}()
+	t.Cleanup(func() { // before the database closes
+		cancel()
+		<-finished
+		Realtime = previous
+	})
 
-	for run := 1; run <= 3; run++ {
-		select {
-		case statement := <-recorder.statements:
-			got := strings.Join(strings.Fields(statement), " ")
-			if got != "DELETE FROM sessions WHERE expires_at < NOW()" {
-				t.Errorf("run %d executed %q", run, got)
-			}
-		case <-time.After(5 * time.Second):
-			t.Fatalf("cleanup run %d did not happen", run)
+	time.Sleep(100 * time.Millisecond) // the first runs fail
+	dbtest.MustExec(t, `ALTER TABLE unreachable RENAME TO sessions`)
+	waitForRow(t, database.AppDB, `SELECT CASE WHEN COUNT(*) = 2 THEN 1 ELSE 0 END FROM sessions`)
+	dbtest.MustExec(t, `UPDATE sessions SET expires_at = NOW() - INTERVAL '1 second' WHERE session_id = 'later'`)
+	waitForRow(t, database.AppDB, `SELECT CASE WHEN COUNT(*) = 1 THEN 1 ELSE 0 END FROM sessions`)
+	time.Sleep(100 * time.Millisecond)
+
+	for sessionID, want := range map[string]bool{"first": false, "later": false, "live": true, "": true} {
+		if got := sockets.isOpen(sessionID); got != want {
+			t.Errorf("socket of session %q open = %v, want %v", sessionID, got, want)
 		}
+	}
+	if n := countRows(t, `SELECT COUNT(*) FROM sessions WHERE session_id = 'live'`); n != 1 {
+		t.Error("the live session is gone")
 	}
 
 	cancel()
-	waitForStop(t, recorder, finished)
-	if err := database.AppDB.Close(); err != nil {
-		t.Errorf("close stub database: %v", err)
-	}
-	database.AppDB = previous
-}
-
-// waitForStop drains a run that started before the cancellation.
-func waitForStop(t *testing.T, recorder *statementRecorder, finished chan struct{}) {
-	t.Helper()
-	deadline := time.After(5 * time.Second)
-	for {
-		select {
-		case <-finished:
-			return
-		case <-recorder.statements:
-		case <-deadline:
-			t.Fatal("cleanup kept running after the cancellation")
-		}
+	select {
+	case <-finished:
+	case <-time.After(5 * time.Second):
+		t.Fatal("cleanup kept running after the cancellation")
 	}
 }

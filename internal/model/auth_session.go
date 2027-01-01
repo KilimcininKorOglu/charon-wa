@@ -144,11 +144,20 @@ func DeleteAllUserAuthSessions(userID int64) error {
 }
 
 // CleanupExpiredAuthSessions removes expired sessions
-func CleanupExpiredAuthSessions() (int64, error) {
-	db := database.AppDB
-	result, err := db.Exec(`DELETE FROM sessions WHERE expires_at < NOW()`)
+func CleanupExpiredAuthSessions() ([]string, error) {
+	rows, err := database.AppDB.Query(`DELETE FROM sessions WHERE expires_at < NOW() RETURNING session_id`)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
-	return result.RowsAffected()
+	defer func() { _ = rows.Close() }()
+
+	var deleted []string
+	for rows.Next() {
+		var sessionID string
+		if err := rows.Scan(&sessionID); err != nil {
+			return nil, err
+		}
+		deleted = append(deleted, sessionID)
+	}
+	return deleted, rows.Err()
 }

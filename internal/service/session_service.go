@@ -4,6 +4,7 @@ import (
 	"context"
 	"log"
 	"os"
+	"slices"
 	"time"
 
 	"charon/internal/model"
@@ -54,8 +55,9 @@ func DestroyAllUserSessions(userID int64) error {
 	return err
 }
 
-// sessionCleanupInterval controls how often expired sessions are deleted.
-const sessionCleanupInterval = time.Hour
+// sessionCleanupInterval controls how often expired sessions are deleted. An open
+// WebSocket outlives its session by at most this time.
+const sessionCleanupInterval = time.Minute
 
 // StartSessionCleanup launches a background goroutine that deletes expired
 // sessions now and then once per interval. Call it once at startup, after the
@@ -65,7 +67,8 @@ func StartSessionCleanup() {
 	log.Printf("🧹 Session cleanup started (interval: %v)", sessionCleanupInterval)
 }
 
-// runSessionCleanup deletes expired sessions until ctx is cancelled. A failed
+// runSessionCleanup deletes expired sessions and closes their WebSockets until ctx is
+// cancelled, because a WebSocket checks its login only when it opens. A failed
 // run is logged and the next one tries again.
 func runSessionCleanup(ctx context.Context, interval time.Duration) {
 	ticker := time.NewTicker(interval)
@@ -75,8 +78,9 @@ func runSessionCleanup(ctx context.Context, interval time.Duration) {
 		deleted, err := model.CleanupExpiredAuthSessions()
 		if err != nil {
 			log.Printf("Failed to delete expired sessions: %v", err)
-		} else if deleted > 0 {
-			log.Printf("Deleted %d expired sessions", deleted)
+		} else if len(deleted) > 0 {
+			CloseSockets(func(client *ws.Client) bool { return slices.Contains(deleted, client.SessionID) })
+			log.Printf("Deleted %d expired sessions", len(deleted))
 		}
 		if err := model.CleanupLoginFailures(); err != nil {
 			log.Printf("Failed to delete old login failures: %v", err)
