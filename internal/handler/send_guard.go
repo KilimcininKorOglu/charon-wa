@@ -5,6 +5,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"log"
+	"net/http"
+	"time"
 
 	"charon/internal/helper"
 	"charon/internal/model"
@@ -14,6 +17,20 @@ import (
 	"go.mau.fi/whatsmeow"
 	"go.mau.fi/whatsmeow/types"
 )
+
+// slowSendTimeout is the time for the upload, the typing delay and the send. The
+// outbox worker waits five minutes for the whole request.
+const slowSendTimeout = 4 * time.Minute
+
+// allowSlowSend gives the answer of a send more time than the WriteTimeout of the
+// server. Without it the client gets no answer for a message that was delivered,
+// and can send it again.
+func allowSlowSend(c echo.Context) {
+	deadline := time.Now().Add(slowSendTimeout)
+	if err := http.NewResponseController(c.Response()).SetWriteDeadline(deadline); err != nil {
+		log.Printf("Could not extend the time for the answer of a send: %v", err)
+	}
+}
 
 // resolveSenderInstance maps a sender phone number to its active instance and
 // verifies the caller may use it. The second result is a written ErrorResponse
@@ -139,6 +156,7 @@ func downloadRemoteMedia(c echo.Context, mediaURL, declaredType string) (fileDat
 func uploadAndSendMedia(c echo.Context, session *model.Session, recipient types.JID,
 	fileData []byte, mediaType, filename, caption string) (*whatsmeow.SendResponse, error) {
 
+	allowSlowSend(c)
 	uploaded, err := session.Client.Upload(context.Background(), fileData, toWhatsmeowMediaType(mediaType))
 	if err != nil {
 		return nil, ErrorResponse(c, 500, "Failed to upload media", "UPLOAD_FAILED",

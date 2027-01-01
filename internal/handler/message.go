@@ -57,6 +57,7 @@ func SendMessage(c echo.Context) error {
 // sendTextMessage applies the typing delay and sends a plain text message. The
 // second result is a written ErrorResponse for the caller to propagate.
 func sendTextMessage(c echo.Context, session *model.Session, recipient types.JID, text string) (*whatsmeow.SendResponse, error) {
+	allowSlowSend(c)
 	helper.ApplyTypingDelay(session.Client, recipient, len(text))
 
 	msg := &waE2E.Message{Conversation: &text}

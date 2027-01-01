@@ -15,10 +15,19 @@ import (
 	"time"
 )
 
-// sharedHTTPClient is reused across all outbound API calls so we pool
-// TCP connections and every request shares a bounded total timeout.
+// sharedHTTPClient reads from the API. Both clients use the default transport,
+// so they share one pool of connections.
 var sharedHTTPClient = &http.Client{
 	Timeout: 30 * time.Second,
+}
+
+// sendHTTPClient sends messages through the API. The API can need more than a
+// minute for one message: it downloads the file, simulates the typing and only
+// then sends. A worker that stops waiting earlier reports a delivered message as
+// failed. The limit stays below the age at which the reaper returns a message to
+// the queue (10 minutes), or the message would be sent twice.
+var sendHTTPClient = &http.Client{
+	Timeout: 5 * time.Minute,
 }
 
 // instancesCacheTTL is how long GetInstances serves the cached instance list
@@ -72,17 +81,17 @@ func (c *CharonClient) setAuthHeader(req *http.Request) {
 	req.Header.Set("X-API-Key", c.APIKey)
 }
 
-// do sends req and returns the response. Every outbound call in this file goes
-// through it, so the SSRF justification lives in one place.
+// do sends req with the given client and returns the response. Every outbound
+// call in this file goes through it, so the SSRF justification lives in one place.
 //
 // The host and scheme come from c.BaseURL, which main reads once from
 // OUTBOX_API_BASEURL at startup. Callers only append a path this file builds,
 // and every path segment they interpolate is escaped, so no request data can
 // redirect the call to another host.
-func (c *CharonClient) do(req *http.Request) (*http.Response, error) {
+func (c *CharonClient) do(client *http.Client, req *http.Request) (*http.Response, error) {
 	c.setAuthHeader(req)
 	// #nosec G704
-	return sharedHTTPClient.Do(req)
+	return client.Do(req)
 }
 
 // errNotSent marks a failure after which the message certainly did not leave, so
@@ -135,7 +144,7 @@ func (c *CharonClient) postJSON(ctx context.Context, path string, payload map[st
 	}
 	req.Header.Set("Content-Type", "application/json")
 
-	resp, err := c.do(req)
+	resp, err := c.do(sendHTTPClient, req)
 	if err != nil {
 		return false, "", transportError(err)
 	}
@@ -232,7 +241,7 @@ func (c *CharonClient) fetchInstancePage(ctx context.Context, page int) ([]insta
 		return nil, err
 	}
 
-	resp, err := c.do(req)
+	resp, err := c.do(sharedHTTPClient, req)
 	if err != nil {
 		return nil, err
 	}
