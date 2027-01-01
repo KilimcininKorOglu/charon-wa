@@ -181,6 +181,7 @@ func UpdateUser(c echo.Context) error {
 		if err := service.DestroyAllUserSessions(userID); err != nil {
 			log.Printf("⚠️ Failed to revoke sessions for user %d: %v", userID, err)
 		}
+		service.PauseRoomsWithoutAccess()
 	}
 
 	return SuccessResponse(c, http.StatusOK, "User updated", user.ToResponse())
@@ -209,6 +210,7 @@ func DeleteUser(c echo.Context) error {
 	if err := service.DestroyAllUserSessions(userID); err != nil {
 		log.Printf("⚠️ Failed to revoke sessions for user %d: %v", userID, err)
 	}
+	service.PauseRoomsWithoutAccess()
 
 	return SuccessResponse(c, http.StatusOK, "User deleted", nil)
 }
@@ -279,6 +281,7 @@ func RevokeInstance(c echo.Context) error {
 	service.CloseSockets(func(client *ws.Client) bool {
 		return int64(client.UserID) == userID && client.InstanceID == instanceID && !client.IsAdmin
 	})
+	service.PauseRoomsWithoutAccess()
 
 	return SuccessResponse(c, http.StatusOK, "Instance access revoked", nil)
 }

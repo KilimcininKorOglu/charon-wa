@@ -47,12 +47,14 @@ func roomValidationRules() []errorRule {
 		{substring: "script not found", status: http.StatusNotFound, message: "Script not found", code: "SCRIPT_NOT_FOUND"},
 		numberInUseRule,
 		roomNotFoundRule,
+		instanceAccessRule,
 	}
 }
 
 var (
-	roomNotFoundRule = errorRule{sentinel: warmingService.ErrRoomNotFound, status: http.StatusNotFound, message: "Room not found", code: "NOT_FOUND"}
-	numberInUseRule  = errorRule{sentinel: warmingModel.ErrNumberInUse, status: http.StatusConflict, message: "Another active room already uses this number", code: "NUMBER_IN_USE"}
+	instanceAccessRule = errorRule{sentinel: warmingService.ErrRoomInstanceAccess, status: http.StatusForbidden, message: "The owner of the room has no access to its WhatsApp account", code: "FORBIDDEN"}
+	roomNotFoundRule   = errorRule{sentinel: warmingService.ErrRoomNotFound, status: http.StatusNotFound, message: "Room not found", code: "NOT_FOUND"}
+	numberInUseRule    = errorRule{sentinel: warmingModel.ErrNumberInUse, status: http.StatusConflict, message: "Another active room already uses this number", code: "NUMBER_IN_USE"}
 )
 
 // GetAllWarmingRooms handles GET /warming/rooms
@@ -198,6 +200,7 @@ func UpdateRoomStatus(c echo.Context) error {
 		return mapServiceError(c, err, []errorRule{
 			roomNotFoundRule,
 			numberInUseRule,
+			instanceAccessRule,
 			{substring: "invalid status", status: http.StatusBadRequest, code: "INVALID_STATUS"},
 			{substring: "already in", status: http.StatusConflict, code: "ALREADY_IN_STATUS"},
 		}, "Failed to update room status", "UPDATE_STATUS_FAILED")
@@ -225,7 +228,7 @@ func RestartWarmingRoom(c echo.Context) error {
 
 	err := warmingService.RestartRoomService(id)
 	if err != nil {
-		return mapServiceError(c, err, []errorRule{roomNotFoundRule, numberInUseRule}, "Failed to restart room", "RESTART_FAILED")
+		return mapServiceError(c, err, []errorRule{roomNotFoundRule, numberInUseRule, instanceAccessRule}, "Failed to restart room", "RESTART_FAILED")
 	}
 
 	// Reset auto-reply cooldown so the restarted room starts fresh.

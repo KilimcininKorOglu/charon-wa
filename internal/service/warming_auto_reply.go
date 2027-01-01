@@ -30,6 +30,20 @@ func CleanupReplyTime(roomID string) {
 	lastReplyTime.Delete(roomID)
 }
 
+// PauseRoomsWithoutAccess pauses the active warming rooms whose owner may no
+// longer use their instances. Call it after a change that takes access away. A
+// failure is only logged, because such a room does not send in any case.
+func PauseRoomsWithoutAccess() {
+	paused, err := warmingModel.PauseRoomsWithoutAccess()
+	if err != nil {
+		log.Printf("Warning: %v", err)
+		return
+	}
+	if paused > 0 {
+		log.Printf("Paused %d warming room(s) whose owner may not use the WhatsApp account", paused)
+	}
+}
+
 func HandleIncomingMessage(instanceID, sender, messageText string, chatJID types.JID, messageID, senderID string) error {
 	if !config.WarmingAutoReplyEnabled {
 		return nil

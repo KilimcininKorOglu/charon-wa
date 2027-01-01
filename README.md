@@ -654,6 +654,7 @@ A room runs a conversation. There are two types:
 - AI answers need `AI_ENABLED=true` and `aiEnabled` in the room. The room can have its own model, instructions, temperature and token limit. With `fallbackToScript` it uses the script when the AI gives no answer.
 - A `BOT_VS_BOT` room waits `intervalMinSeconds` to `intervalMaxSeconds` between two lines (5 and 15 by default). A `HUMAN_VS_BOT` room waits `replyDelayMin` to `replyDelayMax` before an answer (10 and 60 by default).
 - A `BOT_VS_BOT` room pauses when the account that must send is not connected.
+- A room runs with the rights of its owner. It pauses when the owner loses access to one of its WhatsApp accounts, becomes a viewer, or is deactivated or deleted. Until the owner has access again, nobody can start or change it, and the answer is `403`.
 
 **Script lines.** A line belongs to `ACTOR_A` (the sender account of the room) or `ACTOR_B`. Write variants as `{Hello|Hi|Hey}`, also inside each other. These variables are replaced when the line is sent:
 

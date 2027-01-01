@@ -23,6 +23,7 @@ func seedHumanRoom(t *testing.T) {
 	dbtest.MustExec(t, `
 		INSERT INTO users (id, username, email, password_hash, role) VALUES (7, 'u7', 'u7@example.com', 'x', 'user');
 		INSERT INTO instances (instance_id) VALUES ('of-7'), ('of-8');
+		INSERT INTO user_instances (user_id, instance_id) VALUES (7, 'of-7');
 		INSERT INTO warming_scripts (id, title, created_by) VALUES (1, 's', 7);
 		INSERT INTO warming_script_lines (script_id, sequence_order, actor_role, message_content)
 			VALUES (1, 1, 'ACTOR_A', 'one'), (1, 5, 'ACTOR_A', 'five');

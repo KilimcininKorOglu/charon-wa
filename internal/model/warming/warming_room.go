@@ -660,7 +660,9 @@ func UnlockRoom(conn *sql.Conn, roomID uuid.UUID) {
 
 // GetActiveRoomsForWorker retrieves rooms ready for execution
 func GetActiveRoomsForWorker(limit int) ([]WarmingRoom, error) {
-	query := `
+	// The joined text is a constant of this package.
+	// nosemgrep: go.lang.security.audit.database.string-formatted-query.string-formatted-query
+	const query = `
 		SELECT id, name, sender_instance_id, receiver_instance_id, script_id,
 		       current_sequence, status, interval_min_seconds, interval_max_seconds, send_real_message,
 		       room_type, whitelisted_number, reply_delay_min, reply_delay_max,
@@ -671,6 +673,7 @@ func GetActiveRoomsForWorker(limit int) ([]WarmingRoom, error) {
 		WHERE status = 'ACTIVE' 
 		  AND room_type != 'HUMAN_VS_BOT'
 		  AND next_run_at <= NOW()
+		  AND ` + ownerMayUseInstances + `
 		ORDER BY next_run_at ASC
 		LIMIT $1
 	`
@@ -789,6 +792,7 @@ func GetActiveHumanRoom(instanceID, senderNumber string) (*WarmingRoom, error) {
 		  AND status = 'ACTIVE'
 		  AND whitelisted_number = $1
 		  AND sender_instance_id = $2
+		  AND ` + ownerMayUseInstances + `
 		LIMIT 1
 	`
 

@@ -20,6 +20,7 @@
 - Upgrade React Router to 7.18.8, Vite to 8.4.6 and the other npm packages with a published advisory
 
 ### Security
+- A warming room kept using a WhatsApp account after its owner lost access to it, became a viewer, or was deactivated or deleted. Such a room now pauses at once and cannot be started or changed. The first start of this version also pauses the active rooms that are already in this state, including rooms without an owner
 - A link from the web UI to another site told that site the address of the panel. The browser now sends this address only to the panel itself (`Referrer-Policy: same-origin`)
 - The outbox worker read the whole error answer of a webhook receiver into memory, so a receiver with a huge answer could exhaust it. It now reads at most 4 KiB
 - The public health check showed the error text of the database driver, which can name internal hosts. It now says only `unhealthy`, and the log holds the reason

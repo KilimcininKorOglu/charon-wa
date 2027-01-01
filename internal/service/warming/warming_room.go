@@ -22,6 +22,7 @@ var (
 	ErrRoomAlreadyActive    = errors.New("room is already active")
 	ErrRoomNotActive        = errors.New("room is not active")
 	ErrRoomSameInstance     = errors.New("sender and receiver cannot be the same instance")
+	ErrRoomInstanceAccess   = errors.New("no permission to use the instances of the room")
 )
 
 // Gemini/AI safety bounds: temperatures outside 0..2 produce degenerate output
@@ -74,8 +75,26 @@ func validateRoomInstance(instanceID, role string, userID int64, isAdmin bool) e
 	if isAdmin {
 		return nil
 	}
-	if _, err := model.CheckUserInstancePermission(userID, instanceID); err != nil {
-		return fmt.Errorf("no permission to use %s instance: %s", role, instanceID)
+	_, err = model.CheckUserInstancePermission(userID, instanceID)
+	if errors.Is(err, model.ErrNoPermission) {
+		return fmt.Errorf("%w: %s %s", ErrRoomInstanceAccess, role, instanceID)
+	}
+	if err != nil {
+		return fmt.Errorf("failed to check the access to the %s instance: %w", role, err)
+	}
+	return nil
+}
+
+// requireOwnerAccess refuses a room whose owner may no longer use its instances.
+// A room runs with the rights of its owner, so the caller does not matter here,
+// not even an admin.
+func requireOwnerAccess(id string) error {
+	allowed, err := warmingModel.OwnerMayUseInstances(id)
+	if err != nil {
+		return fmt.Errorf("service: %w", err)
+	}
+	if !allowed {
+		return ErrRoomInstanceAccess
 	}
 	return nil
 }
@@ -381,6 +400,9 @@ func UpdateWarmingRoomService(id string, req *warmingModel.UpdateWarmingRoomRequ
 	if err := validateUpdateRoomRequest(id, req, userID, isAdmin); err != nil {
 		return err
 	}
+	if err := requireOwnerAccess(id); err != nil {
+		return err
+	}
 
 	// Clamp AI parameters to safe bounds before persisting.
 	if req.AITemperature != nil {
@@ -445,6 +467,9 @@ func UpdateRoomStatusService(id string, newStatus string) error {
 	// Calculate next_run_at for ACTIVE status
 	var nextRunAt *time.Time
 	if newStatus == "ACTIVE" {
+		if err := requireOwnerAccess(id); err != nil {
+			return err
+		}
 		nextRun := time.Now().Add(time.Duration(room.IntervalMinSeconds) * time.Second)
 		nextRunAt = &nextRun
 	}
@@ -470,6 +495,10 @@ func RestartRoomService(id string) error {
 			return ErrRoomNotFound
 		}
 		return fmt.Errorf("failed to verify room: %w", err)
+	}
+
+	if err := requireOwnerAccess(id); err != nil {
+		return err
 	}
 
 	// Restart room

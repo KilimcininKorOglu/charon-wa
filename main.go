@@ -160,6 +160,8 @@ func bootstrapRuntime() {
 		log.Printf("Warning: Failed to seed admin user: %v", err)
 	}
 
+	service.PauseRoomsWithoutAccess()
+
 	log.Println("Loading existing devices...")
 	if err := service.LoadAllDevices(); err != nil {
 		log.Printf("Warning: Failed to load devices: %v", err)
