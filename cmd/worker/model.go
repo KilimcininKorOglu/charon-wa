@@ -203,6 +203,20 @@ func RequeueOutbox(ctx context.Context, id int64) error {
 	return err
 }
 
+// RetryOutbox returns a claimed message to the queue and counts the attempt. It
+// reports false, and changes nothing, when this was the last allowed attempt.
+func RetryOutbox(ctx context.Context, id int64, attempts int) (bool, error) {
+	res, err := OutboxDB.ExecContext(ctx, `
+		UPDATE outbox SET status = 0, claimed_at = NULL, error_count = COALESCE(error_count, 0) + 1
+		WHERE id_outbox = $1 AND status = 3 AND COALESCE(error_count, 0) < $2 - 1
+	`, id, attempts)
+	if err != nil {
+		return false, err
+	}
+	rows, err := res.RowsAffected()
+	return rows > 0, err
+}
+
 func UpdateOutboxFailed(ctx context.Context, id int64, errorMsg string) error {
 	query := `
 		UPDATE outbox

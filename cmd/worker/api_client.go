@@ -98,6 +98,11 @@ func (c *CharonClient) do(client *http.Client, req *http.Request) (*http.Respons
 // sending it again cannot deliver it twice. A timeout is not such a failure.
 var errNotSent = errors.New("message not sent")
 
+// errNumberNotChecked marks a message whose number WhatsApp did not check. It was
+// not sent, but the check of one number can fail every time, so the attempts have
+// a limit.
+var errNumberNotChecked = fmt.Errorf("%w: WhatsApp did not check the number", errNotSent)
+
 // disconnectedCodes are the API error codes of an instance without a live
 // WhatsApp connection (handler.requireConnectedSession).
 var disconnectedCodes = []string{"SESSION_NOT_FOUND", "NOT_CONNECTED", "CONNECTION_LOST", "NOT_LOGGED_IN"}
@@ -163,12 +168,24 @@ func (c *CharonClient) postJSON(ctx context.Context, path string, payload map[st
 	if err := json.Unmarshal(raw, &res); err != nil {
 		return false, string(raw), err
 	}
-	if !res.Success && slices.Contains(disconnectedCodes, res.errorCode()) {
-		c.forgetInstances()
-		return false, "", fmt.Errorf("%w: %s", errNotSent, res.Message)
+	if !res.Success {
+		return false, res.Message, c.refusalError(res)
 	}
+	return true, res.Message, nil
+}
 
-	return res.Success, res.Message, nil
+// refusalError returns the error for a refusal before the send, or nil when the
+// message may not be sent again.
+func (c *CharonClient) refusalError(res APIResponse) error {
+	code := res.errorCode()
+	if code == "VERIFICATION_FAILED" {
+		return errNumberNotChecked
+	}
+	if slices.Contains(disconnectedCodes, code) {
+		c.forgetInstances()
+		return fmt.Errorf("%w: %s", errNotSent, res.Message)
+	}
+	return nil
 }
 
 // forgetInstances drops the cached list after an instance in it turned out to

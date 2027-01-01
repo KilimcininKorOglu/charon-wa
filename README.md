@@ -640,6 +640,7 @@ How a worker sends:
 2. It selects the next connected account of the circle that has `used` turned on and that is assigned to the owner. This holds for an admin too: an account that an admin creates is assigned to them, and the Users page assigns other accounts.
 3. It sends the message through the API and stores the result.
 4. When the API does not answer or no account is connected, the message returns to the queue and waits without a time limit.
+5. When WhatsApp does not answer the check whether the number is registered, the worker pauses for one minute and tries the message again. After 10 attempts the message fails.
 
 A message that stays in `processing` for 10 minutes, for example after a crash, returns to the queue.
 

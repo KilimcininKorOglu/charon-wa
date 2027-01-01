@@ -40,7 +40,8 @@ type WorkerInstance struct {
 	counter int           // Round-robin counter
 	done    chan struct{} // closed when Start returns
 
-	waitReason string // why the last message went back to the queue
+	waitReason string    // why the last message went back to the queue
+	pauseUntil time.Time // no message is claimed before this time
 }
 
 func NewWorkerInstance(config WorkerConfig, client *CharonClient) *WorkerInstance {
@@ -167,6 +168,33 @@ func (w *WorkerInstance) postpone(msg *OutboxMessage, reason string) {
 	}
 }
 
+const (
+	// maxNumberChecks is how often a message is tried when WhatsApp does not check
+	// its number. Without a limit one message could hold back the queue for good.
+	maxNumberChecks = 10
+	// numberCheckPause is the wait after such an attempt. WhatsApp limits the
+	// checks of an account for a while, and more requests would prolong that.
+	numberCheckPause = time.Minute
+)
+
+// retryNumberCheck returns the message to the queue and pauses the worker, or
+// fails the message after its last attempt.
+func (w *WorkerInstance) retryNumberCheck(msg *OutboxMessage) {
+	ctx, cancel := context.WithTimeout(context.Background(), outcomeTimeout)
+	defer cancel()
+	again, err := RetryOutbox(ctx, msg.ID, maxNumberChecks)
+	if err != nil {
+		w.logf("Failed to requeue ID %d, the reaper will: %v", msg.ID, err)
+		return
+	}
+	if !again {
+		w.failOutbox(msg, "ERROR", fmt.Sprintf("WhatsApp did not check the number in %d attempts", maxNumberChecks))
+		return
+	}
+	w.logf("WhatsApp did not check the number of ID %d, next attempt in %s", msg.ID, numberCheckPause)
+	w.pauseUntil = time.Now().Add(numberCheckPause)
+}
+
 // normalizeGroupDestination appends the group suffix when it is missing.
 func (w *WorkerInstance) normalizeGroupDestination(destination string) string {
 	if strings.Contains(destination, "@") {
@@ -290,6 +318,10 @@ func (w *WorkerInstance) recordAPIFailure(msg *OutboxMessage, apiMsg string) {
 // runCycle claims one pending outbox message and delivers it. Every exit path
 // leaves the message sent, failed or pending, never claimed-and-forgotten.
 func (w *WorkerInstance) runCycle() {
+	if time.Now().Before(w.pauseUntil) {
+		return
+	}
+
 	msg, err := ClaimPendingOutbox(w.ctx, w.applicationFilter(), w.config.UserID)
 	if err != nil {
 		if err != sql.ErrNoRows {
@@ -318,20 +350,26 @@ func (w *WorkerInstance) runCycle() {
 	}
 
 	success, apiMsg, err := w.dispatch(selectedInstance.InstanceID, destination, msg)
-	if errors.Is(err, errNotSent) {
-		w.postpone(msg, err.Error())
-		return
-	}
-	if err != nil {
-		w.failOutbox(msg, "ERROR", fmt.Sprintf("Error calling API (Instance %s): %v", selectedInstance.InstanceID, err))
-		return
-	}
-
-	if success {
+	switch {
+	case err != nil:
+		w.recordError(msg, selectedInstance, err)
+	case success:
 		w.recordSuccess(msg, selectedInstance)
-		return
+	default:
+		w.recordAPIFailure(msg, apiMsg)
 	}
-	w.recordAPIFailure(msg, apiMsg)
+}
+
+// recordError decides whether a message without an answer can be sent again.
+func (w *WorkerInstance) recordError(msg *OutboxMessage, instance InstanceInfo, err error) {
+	switch {
+	case errors.Is(err, errNumberNotChecked):
+		w.retryNumberCheck(msg)
+	case errors.Is(err, errNotSent):
+		w.postpone(msg, err.Error())
+	default:
+		w.failOutbox(msg, "ERROR", fmt.Sprintf("Error calling API (Instance %s): %v", instance.InstanceID, err))
+	}
 }
 
 // maxLoggedAnswer limits how many bytes of a webhook error answer are read. The
