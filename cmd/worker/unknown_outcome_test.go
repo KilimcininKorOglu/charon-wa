@@ -57,7 +57,7 @@ func errorTexts(t *testing.T) (string, <-chan string) {
 }
 
 // The owner of a message and the receiver of the webhook have no business with the
-// internal address of the API. The operator still finds it in the worker events.
+// internal address of the API. The operator still finds it in the log.
 func TestMessageErrorNamesNoInternalAddress(t *testing.T) {
 	previous := sendHTTPClient
 	sendHTTPClient = &http.Client{Timeout: 200 * time.Millisecond}
@@ -75,23 +75,25 @@ func TestMessageErrorNamesNoInternalAddress(t *testing.T) {
 				INSERT INTO outbox (destination, messages, application, client_id) VALUES ('+919000000000', 'm', 'crm', 7)`); err != nil {
 				t.Fatal(err)
 			}
+			logged := captureLog(t)
 			NewWorkerInstance(WorkerConfig{
 				UserID: 7, Circle: "sales", Application: "*", MessageType: "direct",
 				WebhookURL: sql.NullString{String: callbackURL, Valid: true},
 			}, NewCharonClient(api.URL, "key")).runCycle()
 
 			var status int
-			var stored, event string
-			if err := OutboxDB.QueryRow(`SELECT status, msg_error, (SELECT message FROM worker_system_logs) FROM outbox`).Scan(&status, &stored, &event); err != nil {
+			var stored string
+			if err := OutboxDB.QueryRow(`SELECT status, msg_error FROM outbox`).Scan(&status, &stored); err != nil {
 				t.Fatal(err)
 			}
-			for where, text := range map[string]string{"stored": stored, "webhook": <-texts} {
+			callback := <-texts
+			for where, text := range map[string]string{"stored": stored, "webhook": callback} {
 				if text == "" || strings.Contains(text, "127.0.0.1") || strings.Contains(text, "invalid character") {
 					t.Errorf("%s error = %q, want a text without internal details", where, text)
 				}
 			}
-			if status != 2 || !strings.Contains(event, "of-7") {
-				t.Errorf("status = %d, event = %q, want 2 and the details for the operator", status, event)
+			if status != 2 || !strings.Contains(logged.String(), "Error calling API (Instance of-7)") {
+				t.Errorf("status = %d, log = %q, want 2 and the details for the operator", status, logged)
 			}
 		})
 	}

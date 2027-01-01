@@ -76,7 +76,6 @@ func (w *WorkerInstance) Start() {
 	defer close(w.done)
 
 	w.logf("Worker started")
-	LogWorkerEvent(w.config.ID, w.config.WorkerName, "INFO", "Worker started")
 
 	for {
 		select {
@@ -111,7 +110,6 @@ func (w *WorkerInstance) Start() {
 // that already runs goes on, and the worker closes done after it stored the
 // result.
 func (w *WorkerInstance) Stop() {
-	LogWorkerEvent(w.config.ID, w.config.WorkerName, "INFO", "Worker stopping")
 	w.cancel()
 }
 
@@ -176,16 +174,10 @@ func (w *WorkerInstance) markFailed(msg *OutboxMessage, errMsg string) {
 	w.sendWebhook(msg, 2, "failed", "", errMsg)
 }
 
-// failOutbox marks a message failed, logs the reason, and records a worker event.
-func (w *WorkerInstance) failOutbox(msg *OutboxMessage, level, errMsg string) {
-	w.logFailure(level, errMsg)
+// failOutbox marks a message failed and logs the reason.
+func (w *WorkerInstance) failOutbox(msg *OutboxMessage, errMsg string) {
+	w.logf("%s", helper.SanitizeLogValue(errMsg))
 	w.markFailed(msg, errMsg)
-}
-
-// logFailure logs why a message failed and records a worker event.
-func (w *WorkerInstance) logFailure(level, details string) {
-	w.logf("%s", helper.SanitizeLogValue(details))
-	LogWorkerEvent(w.config.ID, w.config.WorkerName, level, details)
 }
 
 // unknownOutcome describes a call to the API that ended without a valid answer. The
@@ -203,8 +195,7 @@ func unknownOutcome(err error) string {
 func (w *WorkerInstance) postpone(msg *OutboxMessage, reason string) {
 	if reason != w.waitReason {
 		w.waitReason = reason
-		w.logf("Waiting: %s", helper.SanitizeLogValue(reason))
-		LogWorkerEvent(w.config.ID, w.config.WorkerName, "WARN", "Messages wait in the queue: "+reason)
+		w.logf("Messages wait in the queue: %s", helper.SanitizeLogValue(reason))
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), outcomeTimeout)
@@ -234,7 +225,7 @@ func (w *WorkerInstance) retryNumberCheck(msg *OutboxMessage) {
 		return
 	}
 	if !again {
-		w.failOutbox(msg, "ERROR", fmt.Sprintf("WhatsApp did not check the number in %d attempts", maxNumberChecks))
+		w.failOutbox(msg, fmt.Sprintf("WhatsApp did not check the number in %d attempts", maxNumberChecks))
 		return
 	}
 	w.logf("WhatsApp did not check the number of ID %d, next attempt in %s", msg.ID, numberCheckPause)
@@ -349,12 +340,6 @@ func (w *WorkerInstance) recordSuccess(msg *OutboxMessage, instance InstanceInfo
 func (w *WorkerInstance) recordAPIFailure(msg *OutboxMessage, apiMsg string) {
 	w.logf("Failed sending ID %d: %s", msg.ID, helper.SanitizeLogValue(apiMsg))
 	w.markFailed(msg, apiMsg)
-
-	// Log significant failures (like 401 or specific API errors)
-	lowered := strings.ToLower(apiMsg)
-	if strings.Contains(lowered, "unauthorized") || strings.Contains(lowered, "forbidden") {
-		LogWorkerEvent(w.config.ID, w.config.WorkerName, "ERROR", fmt.Sprintf("API Authorization Error: %s", apiMsg))
-	}
 }
 
 // claimMessage claims the next message for this worker. A worker that may not send
@@ -395,7 +380,7 @@ func (w *WorkerInstance) runCycle() {
 
 	// The text alone must not go out as if the whole message were delivered.
 	if msg.hasFile() && !w.config.AllowMedia {
-		w.failOutbox(msg, "WARN", "The message has a file, and media is not allowed in this worker config")
+		w.failOutbox(msg, "The message has a file, and media is not allowed in this worker config")
 		return
 	}
 
@@ -429,7 +414,7 @@ func (w *WorkerInstance) recordError(msg *OutboxMessage, instance InstanceInfo, 
 	case errors.Is(err, errNotSent):
 		w.postpone(msg, err.Error())
 	default:
-		w.logFailure("ERROR", fmt.Sprintf("Error calling API (Instance %s): %v", instance.InstanceID, err))
+		w.logf("Error calling API (Instance %s): %s", instance.InstanceID, helper.SanitizeLogValue(err.Error()))
 		w.markFailed(msg, unknownOutcome(err))
 	}
 }

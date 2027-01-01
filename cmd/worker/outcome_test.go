@@ -187,16 +187,13 @@ func TestWaitReasonIsReportedOnce(t *testing.T) {
 	}
 	api := serveAPI(t, answer{http.StatusOK, disconnectedList}, answer{})
 	w := NewWorkerInstance(WorkerConfig{UserID: 7, Circle: "sales", Application: "*", MessageType: "direct"}, NewCharonClient(api.URL, "key"))
+	logged := captureLog(t)
 	for range 3 {
 		w.runCycle()
 	}
 
-	var events int
-	if err := ConfigDB.QueryRow(`SELECT COUNT(*) FROM worker_system_logs`).Scan(&events); err != nil {
-		t.Fatal(err)
-	}
-	if events != 1 {
-		t.Errorf("%d worker events, want 1", events)
+	if lines := strings.Count(logged.String(), "no connected and used instance in circle: sales"); lines != 1 {
+		t.Errorf("the log names the reason %d times, want 1: %q", lines, logged)
 	}
 }
 

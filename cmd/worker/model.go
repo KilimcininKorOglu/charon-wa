@@ -4,7 +4,6 @@ import (
 	"context"
 	"database/sql"
 	"errors"
-	"log"
 	"time"
 
 	"github.com/lib/pq"
@@ -265,19 +264,4 @@ func UpdateOutboxFailed(ctx context.Context, id int64, errorMsg string) error {
 		return err
 	}
 	return requireRow(res)
-}
-
-func LogWorkerEvent(workerID int, workerName, level, message string) {
-	query := `
-		INSERT INTO worker_system_logs (worker_id, worker_name, level, message)
-		VALUES ($1, $2, $3, $4)
-	`
-	var wID any
-	if workerID > 0 {
-		wID = workerID
-	}
-	_, err := ConfigDB.Exec(query, wID, workerName, level, message)
-	if err != nil {
-		log.Printf("CRITICAL: Failed to write system log to DB: %v", err)
-	}
 }

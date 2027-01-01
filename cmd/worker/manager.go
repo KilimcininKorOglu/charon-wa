@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"sync"
 	"time"
@@ -75,9 +74,7 @@ func (m *WorkerManager) reloadConfigs() {
 
 	configs, err := FetchWorkerConfigs(m.ctx)
 	if err != nil {
-		msg := fmt.Sprintf("Error fetching worker configs: %v", err)
-		log.Print(msg)
-		LogWorkerEvent(0, "SYSTEM", "ERROR", msg)
+		log.Printf("Error fetching worker configs: %v", err)
 		return
 	}
 

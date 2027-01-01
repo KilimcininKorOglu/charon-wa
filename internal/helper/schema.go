@@ -610,18 +610,9 @@ func InitCustomSchema() {
 	tryExec(db, `ALTER TABLE outbox_worker_config ALTER COLUMN circle TYPE VARCHAR(255)`,
 		"Could not widen the circle of outbox_worker_config", "Circle of outbox_worker_config holds 255 characters")
 
-	// 3. Worker System Logs Table
-	workerSystemLogsSchema := `
-		CREATE TABLE IF NOT EXISTS worker_system_logs (
-			id SERIAL PRIMARY KEY,
-			worker_id INTEGER, -- Optional, links to outbox_worker_config
-			worker_name VARCHAR(100) NOT NULL,
-			level VARCHAR(10) NOT NULL, -- INFO, WARN, ERROR
-			message TEXT NOT NULL,
-			created_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
-		);
-	`
-	tryExec(db, workerSystemLogsSchema, "Could not create worker_system_logs table structure", "Worker system logs table ensured")
+	// Nothing read this table and it only grew. The log of the worker has the same lines.
+	tryExec(db, `DROP TABLE IF EXISTS worker_system_logs`,
+		"Could not drop the unused table worker_system_logs", "Unused table worker_system_logs removed")
 
 	log.Println("✅ Worker blast outbox configuration schema finalized")
 
@@ -653,29 +644,12 @@ func InitCustomSchema() {
 			EXCEPTION
 				WHEN duplicate_column THEN RAISE NOTICE 'column interval_max_seconds already exists, skipping';
 			END;
-			BEGIN
-				ALTER TABLE worker_system_logs ADD COLUMN worker_id INTEGER;
-			EXCEPTION
-				WHEN duplicate_column THEN RAISE NOTICE 'column worker_id already exists, skipping';
-			END;
 		END $$;
 	`
 	if _, err := db.Exec(addColumnLogic); err != nil {
 		log.Printf("⚠️ Warning: Could not add missing columns: %v", err)
 	} else {
 		log.Println("✅ Missing columns checked/added")
-
-		// Create indices only AFTER columns are guaranteed to exist
-		indexLogic := `
-			CREATE INDEX IF NOT EXISTS idx_worker_system_logs_worker_id ON worker_system_logs(worker_id);
-			CREATE INDEX IF NOT EXISTS idx_worker_system_logs_worker_name ON worker_system_logs(worker_name);
-			CREATE INDEX IF NOT EXISTS idx_worker_system_logs_created_at ON worker_system_logs(created_at);
-		`
-		if _, err := db.Exec(indexLogic); err != nil {
-			log.Printf("⚠️ Warning: Could not create indices for worker_system_logs: %v", err)
-		} else {
-			log.Println("✅ Worker system logs indices ensured")
-		}
 	}
 
 	// Expand application column to TEXT for multi-application support

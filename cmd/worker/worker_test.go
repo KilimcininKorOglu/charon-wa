@@ -41,7 +41,6 @@ func useWorkerDatabase(t *testing.T) {
 		CREATE TEMP TABLE user_instances (user_id INT, instance_id TEXT);
 		CREATE TEMP TABLE webhook_deliveries (id BIGSERIAL, kind TEXT, source TEXT, body TEXT, attempts INT DEFAULT 0, held_until TIMESTAMPTZ);
 		CREATE TEMP TABLE outbox_worker_config (id INT, worker_name TEXT, webhook_url TEXT, webhook_secret TEXT, user_id INT, application TEXT, message_type TEXT DEFAULT 'direct', enabled BOOLEAN DEFAULT true, allow_media BOOLEAN DEFAULT false);
-		CREATE TEMP TABLE worker_system_logs (worker_id INT, worker_name TEXT, level TEXT, message TEXT);
 		CREATE TEMP TABLE outbox (
 			id_outbox BIGSERIAL, destination TEXT, messages TEXT, status INT DEFAULT 0, application TEXT,
 			table_id TEXT, file TEXT, client_id INT, from_number TEXT, msg_error TEXT, error_count INT DEFAULT 0,
