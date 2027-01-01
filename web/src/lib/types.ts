@@ -40,6 +40,8 @@ export interface Instance {
   jid: string
   phoneNumber: string
   isConnected: boolean
+  /** Receiver of the incoming messages. Empty without a webhook and for a viewer. */
+  webhookUrl: string
 }
 
 // Warming

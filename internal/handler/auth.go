@@ -399,7 +399,11 @@ func GetAllInstances(c echo.Context) error {
 
 	instances := make([]model.InstanceResp, 0, len(dbInstances))
 	for _, inst := range dbInstances {
-		instances = append(instances, instanceRespWithSession(inst, sessions))
+		resp := instanceRespWithSession(inst, sessions)
+		if userClaims.Role == "viewer" {
+			resp.WebhookURL = "" // it can hold a token, and a viewer may not set it
+		}
+		instances = append(instances, resp)
 	}
 
 	return SuccessResponse(c, http.StatusOK, "Instances retrieved", map[string]any{

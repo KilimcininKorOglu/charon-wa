@@ -13,9 +13,11 @@ import (
 	"github.com/labstack/echo/v4"
 )
 
+// WebhookConfigRequest sets the webhook of an instance. An empty URL removes the
+// webhook, and a missing one is an error.
 type WebhookConfigRequest struct {
-	URL    string `json:"url"`
-	Secret string `json:"secret"`
+	URL    *string `json:"url"`
+	Secret string  `json:"secret"`
 }
 
 // bindWebhookConfigRequest reads and validates the request body. The returned
@@ -27,13 +29,16 @@ func bindWebhookConfigRequest(c echo.Context) (WebhookConfigRequest, error) {
 			"Invalid request body", "INVALID_REQUEST", err.Error())
 	}
 
-	if req.URL == "" {
+	if req.URL == nil {
 		return req, ErrorResponse(c, http.StatusBadRequest,
 			"Field 'url' is required", "VALIDATION_ERROR", "")
 	}
+	if *req.URL == "" {
+		return req, nil
+	}
 
 	// Validate webhook URL (scheme + no private IPs)
-	if err := helper.ValidateExternalURL(req.URL); err != nil {
+	if err := helper.ValidateExternalURL(*req.URL); err != nil {
 		return req, ErrorResponse(c, http.StatusBadRequest,
 			"Invalid webhook URL", "INVALID_URL", err.Error())
 	}
@@ -79,14 +84,17 @@ func SetWebhookConfig(c echo.Context) error {
 			"Instance not found", "INSTANCE_NOT_FOUND", "")
 	}
 
-	effectiveSecret, err := resolveWebhookSecret(req.Secret, inst.WebhookSecret.String)
-	if err != nil {
-		return ErrorResponse(c, http.StatusInternalServerError,
-			"Failed to generate webhook secret", "WEBHOOK_SECRET_GENERATION_FAILED", err.Error())
+	effectiveSecret := "" // a removed webhook keeps no secret
+	if *req.URL != "" {
+		effectiveSecret, err = resolveWebhookSecret(req.Secret, inst.WebhookSecret.String)
+		if err != nil {
+			return ErrorResponse(c, http.StatusInternalServerError,
+				"Failed to generate webhook secret", "WEBHOOK_SECRET_GENERATION_FAILED", err.Error())
+		}
 	}
 
 	// Update DB with url + effectiveSecret
-	if err := model.UpdateInstanceWebhook(instanceID, req.URL, effectiveSecret); err != nil {
+	if err := model.UpdateInstanceWebhook(instanceID, *req.URL, effectiveSecret); err != nil {
 		if err.Error() == "instance_not_found" {
 			return ErrorResponse(c, http.StatusNotFound,
 				"Instance not found", "INSTANCE_NOT_FOUND", "")
@@ -101,7 +109,7 @@ func SetWebhookConfig(c echo.Context) error {
 
 	return SuccessResponse(c, http.StatusOK, "Webhook config updated", map[string]any{
 		"instanceId": instanceID,
-		"webhookUrl": req.URL,
+		"webhookUrl": *req.URL,
 		"secret":     effectiveSecret, // user must store this securely
 	})
 }

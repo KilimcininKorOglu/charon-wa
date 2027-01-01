@@ -65,6 +65,7 @@ type InstanceResp struct {
 	Used              bool      `json:"used"`
 	Description       string    `json:"description"`
 	CreatedBy         int64     `json:"createdBy,omitempty"`
+	WebhookURL        string    `json:"webhookUrl"`
 }
 
 var ErrNoActiveInstance = errors.New("no active instance for this phone number")
@@ -247,7 +248,8 @@ func ListInstances(filter InstanceFilter) ([]Instance, int, error) {
             COALESCE(circle, ''),
             used,
             description,
-            created_by
+            created_by,
+            webhook_url
         FROM instances` + instanceFilterSQL + `
         ORDER BY
             CASE WHEN circle = 'one' THEN 0 ELSE 1 END,
@@ -292,6 +294,7 @@ func ListInstances(filter InstanceFilter) ([]Instance, int, error) {
 			&inst.Used,
 			&inst.Description,
 			&inst.CreatedBy,
+			&inst.WebhookURL,
 		)
 
 		if err != nil {
@@ -522,6 +525,7 @@ func ToResponse(inst Instance) InstanceResp {
 		Description:     inst.Description.String,
 		Used:            inst.Used,
 		CreatedBy:       inst.CreatedBy.Int64,
+		WebhookURL:      inst.WebhookURL.String,
 	}
 }
 

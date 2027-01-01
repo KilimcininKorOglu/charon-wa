@@ -165,7 +165,7 @@
       "get": {
         "summary": "Check All Instance Status",
         "deprecated": false,
-        "description": "",
+        "description": "Each instance has \\`webhookUrl\\`, the receiver of its incoming messages. It is empty without a webhook and for a viewer.",
         "tags": [
           "Auth Instance"
         ],
@@ -1838,7 +1838,7 @@
       "post": {
         "summary": "Set Config",
         "deprecated": false,
-        "description": "StartFragment\\`secret\\` (optional):\n\n\\- If provided, Charon will use this value as the HMAC signing secret for this instance (overwriting any existing secret).  \n\\- If omitted or empty:  \n\\- If the instance does not have a secret yet, Charon will generate a strong random secret and return it in the response.  \n\\- If the instance already has a secret, the existing secret will be reused.  \n\\- The active secret is always returned in the response. Store it securely and use it to verify the \\`X-Charon-Signature\\` header on your webhook server.EndFragment",
+        "description": "An empty \\`url\\` removes the webhook and its secret.\n\n\\`secret\\` (optional):\n\n\\- If provided, Charon will use this value as the HMAC signing secret for this instance (overwriting any existing secret).  \n\\- If omitted or empty:  \n\\- If the instance does not have a secret yet, Charon will generate a strong random secret and return it in the response.  \n\\- If the instance already has a secret, the existing secret will be reused.  \n\\- The active secret is always returned in the response. Store it securely and use it to verify the \\`X-Charon-Signature\\` header on your webhook server.",
         "tags": [
           "Webhook"
         ],
@@ -1857,8 +1857,7 @@
                   }
                 },
                 "required": [
-                  "url",
-                  "secret"
+                  "url"
                 ]
               },
               "example": "{\r\n  \"url\": \"https://example.com/webhook\",\r\n  \"secret\": \"your-webhook-secret\" //optional\r\n}"

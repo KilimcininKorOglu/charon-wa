@@ -11,7 +11,6 @@ import {
   RefreshCw,
   X,
   Save,
-  Webhook,
   Smartphone,
 } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
@@ -21,6 +20,7 @@ import { globalWs } from "../../lib/ws"
 import { formatPhoneDisplay } from "../../lib/phone"
 import type { ApiResponse, Instance, DeviceInfo, WsEvent } from "../../lib/types"
 import toast from "react-hot-toast"
+import { WebhookForm } from "./WebhookForm"
 
 /** The events after which the API sends no further QR code. */
 const PAIRING_END_EVENTS = new Set(["QR_SUCCESS", "QR_TIMEOUT", "QR_CANCELLED", "INSTANCE_ERROR"])
@@ -39,9 +39,6 @@ export function InstancesPage() {
   const [deviceInfo, setDeviceInfo] = useState<DeviceInfo | null>(null)
   const [editForm, setEditForm] = useState({ circle: "", description: "", used: false })
   const [saving, setSaving] = useState(false)
-  const [webhookUrl, setWebhookUrl] = useState("")
-  const [webhookSecret, setWebhookSecret] = useState("")
-  const [savingWebhook, setSavingWebhook] = useState(false)
   const [refreshingStatus, setRefreshingStatus] = useState(false)
 
   const fetchInstances = useCallback(async () => {
@@ -82,8 +79,6 @@ export function InstancesPage() {
     setSelected(inst)
     setEditForm({ circle: inst.circle || "", description: inst.description || "", used: inst.used })
     setDeviceInfo(null)
-    setWebhookUrl("")
-    setWebhookSecret("")
     if (inst.isConnected) {
       try {
         const res = await api.get<ApiResponse<DeviceInfo>>(`/api/info-device/${inst.instanceId}`)
@@ -139,19 +134,10 @@ export function InstancesPage() {
     } catch { toast.error("Failed to update") } finally { setSaving(false) }
   }
 
-  const handleSaveWebhook = async () => {
-    if (!selected) return
-    setSavingWebhook(true)
-    try {
-      const res = await api.post<ApiResponse<{ secret: string }>>(`/api/instances/${selected.instanceId}/webhook-setconfig`, {
-        url: webhookUrl,
-        secret: webhookSecret || undefined,
-      })
-      if (res.data.success && res.data.data) {
-        setWebhookSecret(res.data.data.secret)
-        toast.success("Webhook configured")
-      } else { toast.error(res.data.message) }
-    } catch { toast.error("Failed to set webhook") } finally { setSavingWebhook(false) }
+  const handleWebhookChange = (instanceId: string, webhookUrl: string) => {
+    const update = (inst: Instance) => inst.instanceId === instanceId ? { ...inst, webhookUrl } : inst
+    setInstances((prev) => prev.map(update))
+    setSelected((prev) => prev && update(prev))
   }
 
   const refreshStatus = async () => {
@@ -239,6 +225,7 @@ export function InstancesPage() {
                     <div className="flex items-center gap-2 mt-0.5">
                       {statusBadge(inst)}
                       {inst.circle && <Badge variant="muted">{inst.circle}</Badge>}
+                      {inst.webhookUrl && <Badge variant="info">Webhook</Badge>}
                       {inst.phoneNumber && <span className="text-xs text-cyber-green-muted" title={inst.phoneNumber}>{formatPhoneDisplay(inst.phoneNumber)}</span>}
                     </div>
                   </div>
@@ -327,18 +314,7 @@ export function InstancesPage() {
               </Button>
             </div>
 
-            {/* Webhook Config */}
-            <div className="space-y-3">
-              <div className="flex items-center gap-1.5">
-                <Webhook size={12} className="text-cyber-green-dim" />
-                <h4 className="text-xs font-bold text-cyber-green-dim uppercase tracking-wider">Webhook</h4>
-              </div>
-              <Input label="Webhook URL" value={webhookUrl} onChange={(e) => setWebhookUrl(e.target.value)} placeholder="https://your-app.com/webhook" />
-              <Input label="Secret (optional)" value={webhookSecret} onChange={(e) => setWebhookSecret(e.target.value)} placeholder="Auto-generated if empty" />
-              <Button size="sm" variant="outline" onClick={handleSaveWebhook} loading={savingWebhook} disabled={!webhookUrl}>
-                <Webhook size={12} className="mr-1" /> Configure
-              </Button>
-            </div>
+            <WebhookForm key={selected.instanceId} instance={selected} onChange={handleWebhookChange} />
           </Card>
         </div>
       )}
