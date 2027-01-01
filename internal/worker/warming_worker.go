@@ -24,7 +24,7 @@ import (
 func StartWarmingWorker(ctx context.Context, hub ws.RealtimePublisher) {
 	log.Println("🤖 Warming Worker started")
 
-	interval := helper.GetEnvAsInt("WARMING_WORKER_INTERVAL_SECONDS", 5)
+	interval := helper.GetEnvAsPositiveInt("WARMING_WORKER_INTERVAL_SECONDS", 5)
 	ticker := time.NewTicker(time.Duration(interval) * time.Second)
 	defer ticker.Stop()
 
