@@ -297,6 +297,19 @@ func InitCustomSchema() {
 		seedInitialTemplates(db)
 	}
 
+	// Older versions installed templates without messageType, which the API requires in
+	// every line of an update.
+	tryExec(db, `
+		UPDATE warming_templates t SET structure = (
+			SELECT jsonb_agg('{"messageType": "STATEMENT"}' || line ORDER BY position)
+			FROM jsonb_array_elements(t.structure) WITH ORDINALITY AS lines(line, position)
+		)
+		WHERE EXISTS (
+			SELECT 1 FROM jsonb_array_elements(CASE jsonb_typeof(t.structure) WHEN 'array' THEN t.structure ELSE '[]' END) line
+			WHERE jsonb_typeof(line) = 'object' AND NOT line ? 'messageType'
+		)
+	`, "Could not complete the lines of old warming templates", "Lines of old warming templates checked")
+
 	// Add AI configuration fields to warming_rooms (if not exists)
 	tryExec(db, `
 		ALTER TABLE warming_rooms 
@@ -741,6 +754,7 @@ func InitCustomSchema() {
 func seedInitialTemplates(db *sql.DB) {
 	type templateLine struct {
 		ActorRole      string   `json:"actorRole"`
+		MessageType    string   `json:"messageType"`
 		MessageOptions []string `json:"messageOptions"`
 	}
 
@@ -855,6 +869,9 @@ func seedInitialTemplates(db *sql.DB) {
 	}
 
 	for _, tmpl := range templates {
+		for i := range tmpl.Lines {
+			tmpl.Lines[i].MessageType = "STATEMENT"
+		}
 		structureJSON, err := json.Marshal(tmpl.Lines)
 		if err != nil {
 			log.Printf("Failed to marshal template %s: %v", tmpl.Name, err)
