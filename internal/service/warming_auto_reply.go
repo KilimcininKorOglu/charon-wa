@@ -185,7 +185,7 @@ func getAIReply(room *warmingModel.WarmingRoom) (string, error) {
 	}
 
 	// Generate AI reply
-	reply, err := ai.GenerateReply(systemPrompt, history, temperature, maxTokens)
+	reply, err := ai.GenerateReply(room.AIModel, systemPrompt, history, temperature, maxTokens)
 	if err != nil {
 		return "", fmt.Errorf("AI generation failed: %w", err)
 	}

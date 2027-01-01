@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 ### Changed
+- A warming room now uses its own AI model. Before, every room used `GEMINI_DEFAULT_MODEL`, which now applies only to a room without a model. Check the model of each room, because its price can differ
 - An outbox message with a file now fails when its worker config does not allow media. Before, the worker sent the text without the file and reported the message as sent
 - `webhook_url` of a worker config is now a text in the API answers and not an object with `String` and `Valid`. A client that reads `webhook_url.String` must read `webhook_url`
 - Upgrade axios to 1.23.0 and follow-redirects to 1.16.3 in the web UI, which closes their known vulnerabilities

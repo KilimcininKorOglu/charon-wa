@@ -2,11 +2,16 @@ package service
 
 import (
 	"database/sql"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"strings"
 	"testing"
 	"time"
 
 	"charon/config"
 	"charon/internal/dbtest"
+	warmingModel "charon/internal/model/warming"
 
 	"go.mau.fi/whatsmeow/types"
 )
@@ -84,6 +89,36 @@ func TestAutoReplySendsEachLineOnceAndFinishes(t *testing.T) {
 	}
 	if replies != 2 {
 		t.Errorf("%d replies, want each of the 2 lines once", replies)
+	}
+}
+
+// The user chooses the model of a room, and each model has its own price. A room
+// without one uses GEMINI_DEFAULT_MODEL.
+func TestAIReplyUsesTheModelOfTheRoom(t *testing.T) {
+	dbtest.UseSchema(t)
+	var path string
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		path = r.URL.Path
+		w.Header().Set("Content-Type", "application/json")
+		if _, err := io.WriteString(w, `{"candidates":[{"content":{"role":"model","parts":[{"text":"ok"}]}}]}`); err != nil {
+			t.Errorf("write response: %v", err)
+		}
+	}))
+	t.Cleanup(server.Close)
+	t.Setenv("GOOGLE_GEMINI_BASE_URL", server.URL)
+	previousKey, previousModel := config.GeminiAPIKey, config.GeminiDefaultModel
+	config.GeminiAPIKey, config.GeminiDefaultModel = "test-key", "default-model"
+	t.Cleanup(func() { config.GeminiAPIKey, config.GeminiDefaultModel = previousKey, previousModel })
+
+	for model, want := range map[string]string{
+		"room-model": "/models/room-model:", "models/room-model": "/models/room-model:", "": "/models/default-model:",
+	} {
+		if _, err := getAIReply(&warmingModel.WarmingRoom{AIModel: model}); err != nil {
+			t.Fatalf("model %q: %v", model, err)
+		}
+		if !strings.Contains(path, want) {
+			t.Errorf("model %q: request to %s, want %s", model, path, want)
+		}
 	}
 }
 

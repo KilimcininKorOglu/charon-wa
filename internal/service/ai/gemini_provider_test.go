@@ -46,7 +46,7 @@ func captureRequest(t *testing.T, history []ConversationMessage) geminiRequest {
 	config.GeminiAPIKey, config.GeminiDefaultModel = "test-key", "test-model"
 	defer func() { config.GeminiAPIKey, config.GeminiDefaultModel = previousKey, previousModel }()
 
-	reply, err := GenerateReply("PERSONA", history, 0.7, 100)
+	reply, err := GenerateReply("", "PERSONA", history, 0.7, 100)
 	if err != nil {
 		t.Fatalf("GenerateReply: %v", err)
 	}

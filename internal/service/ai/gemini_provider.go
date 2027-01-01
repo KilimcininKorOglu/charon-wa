@@ -1,6 +1,7 @@
 package ai
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"log"
@@ -119,8 +120,9 @@ func extractReply(result *genai.GenerateContentResponse) (string, error) {
 	return strings.TrimSpace(responseText), nil
 }
 
-// GenerateReply generates an AI response using Gemini (Official SDK)
-func GenerateReply(systemPrompt string, conversationHistory []ConversationMessage, temperature float64, maxTokens int) (string, error) {
+// GenerateReply generates an AI response using Gemini (Official SDK). An empty
+// model selects GEMINI_DEFAULT_MODEL.
+func GenerateReply(model, systemPrompt string, conversationHistory []ConversationMessage, temperature float64, maxTokens int) (string, error) {
 	// Validate API key
 	if config.GeminiAPIKey == "" {
 		return "", fmt.Errorf("gemini API key not configured")
@@ -145,7 +147,7 @@ func GenerateReply(systemPrompt string, conversationHistory []ConversationMessag
 	temp := float32(temperature)
 	result, err := client.Models.GenerateContent(
 		ctx,
-		strings.TrimPrefix(config.GeminiDefaultModel, "models/"),
+		strings.TrimPrefix(cmp.Or(model, config.GeminiDefaultModel), "models/"),
 		buildContents(conversationHistory),
 		&genai.GenerateContentConfig{
 			SystemInstruction: &genai.Content{
