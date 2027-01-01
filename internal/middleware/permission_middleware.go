@@ -110,11 +110,8 @@ func verifyPhoneNumber(c echo.Context, userID int64) error {
 	if phoneNumber == "" {
 		return errNoTarget
 	}
-	inst, err := model.GetActiveInstanceByPhoneNumber(phoneNumber)
+	inst, err := model.GetActiveInstanceByPhoneNumber(phoneNumber, &userID)
 	if err != nil {
-		return err
-	}
-	if _, err := model.CheckUserInstancePermission(userID, inst.InstanceID); err != nil {
 		return err
 	}
 	// The handlers reuse it instead of a second query.

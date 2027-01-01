@@ -13,7 +13,6 @@ import (
 
 	"charon/internal/helper"
 	"charon/internal/model"
-	"charon/internal/service"
 
 	"github.com/labstack/echo/v4"
 	"go.mau.fi/whatsmeow"
@@ -63,27 +62,20 @@ func receiveUpload(c echo.Context) error {
 	return ErrorResponse(c, 400, "The upload is incomplete or not readable", "UPLOAD_INCOMPLETE", err.Error())
 }
 
-// resolveSenderInstance maps a sender phone number to its active instance and
-// verifies the caller may use it. The second result is a written ErrorResponse
-// for the caller to propagate.
+// resolveSenderInstance maps a sender phone number to its active instance among those
+// that the caller may use. The second result is a written ErrorResponse for the caller
+// to propagate.
 func resolveSenderInstance(c echo.Context, phoneNumber string) (*model.Instance, error) {
-	inst, err := model.GetActiveInstanceByPhoneNumber(phoneNumber)
+	var owner *int64
+	if claims := getClaims(c); claims != nil && claims.Role != "admin" {
+		owner = &claims.UserID
+	}
+	inst, err := model.GetActiveInstanceByPhoneNumber(phoneNumber, owner)
 	if err != nil {
 		if errors.Is(err, model.ErrNoActiveInstance) {
 			return nil, ErrorResponse(c, 404, "No active instance for this phone number", "NO_ACTIVE_INSTANCE", "Please login / scan QR for this number")
 		}
 		return nil, ErrorResponse(c, 500, "Failed to get instance for this phone number", "DB_ERROR", err.Error())
-	}
-
-	userClaims, _ := c.Get("user_claims").(*service.Claims)
-	if userClaims != nil && userClaims.Role != "admin" {
-		_, err := model.CheckUserInstancePermission(userClaims.UserID, inst.InstanceID)
-		if errors.Is(err, model.ErrNoPermission) {
-			return nil, ErrorResponse(c, 403, "Insufficient permission to use this phone number", "FORBIDDEN", "")
-		}
-		if err != nil {
-			return nil, ErrorResponse(c, 500, "Failed to check the permission for this phone number", "DB_ERROR", err.Error())
-		}
 	}
 
 	return inst, nil

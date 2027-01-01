@@ -78,11 +78,15 @@ var ErrNoActiveInstance = errors.New("no active instance for this phone number")
 // The raw input is tried afterwards, because a row written before the
 // normalisation backfill, or a LID, is not canonical and would otherwise stop
 // resolving.
-func GetActiveInstanceByPhoneNumber(phoneNumber string) (*Instance, error) {
+//
+// userID limits the search to the instances assigned to this user, and nil searches
+// all. Several users can link the same number, so the latest instance of all can
+// belong to somebody else.
+func GetActiveInstanceByPhoneNumber(phoneNumber string, userID *int64) (*Instance, error) {
 	lastErr := ErrNoActiveInstance
 
 	for _, candidate := range phoneLookupCandidates(phoneNumber) {
-		inst, err := getActiveInstanceByExactPhone(candidate)
+		inst, err := getActiveInstanceByExactPhone(candidate, userID)
 		if err == nil {
 			return inst, nil
 		}
@@ -107,7 +111,7 @@ func phoneLookupCandidates(raw string) []string {
 	return []string{normalized, trimmed}
 }
 
-func getActiveInstanceByExactPhone(phoneNumber string) (*Instance, error) {
+func getActiveInstanceByExactPhone(phoneNumber string, userID *int64) (*Instance, error) {
 	query := `
         SELECT
             id,
@@ -133,12 +137,15 @@ func getActiveInstanceByExactPhone(phoneNumber string) (*Instance, error) {
         WHERE phone_number = $1
           AND status = 'online'
           AND is_connected = true
+          AND ($2::bigint IS NULL OR EXISTS (
+                SELECT 1 FROM user_instances ui
+                WHERE ui.user_id = $2 AND ui.instance_id = instances.instance_id))
         ORDER BY connected_at DESC, created_at DESC
         LIMIT 1
     `
 
 	inst := &Instance{}
-	err := database.AppDB.QueryRow(query, phoneNumber).Scan(
+	err := database.AppDB.QueryRow(query, phoneNumber, userID).Scan(
 		&inst.ID,
 		&inst.InstanceID,
 		&inst.PhoneNumber,

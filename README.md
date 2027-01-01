@@ -502,7 +502,7 @@ The Instances page of the web UI does all of this for you.
 | POST   | `/api/by-number/:phoneNumber/media-file` | Send an uploaded file                              |
 | POST   | `/api/by-number/:phoneNumber/media-url`  | Send a file from a URL                             |
 
-In the `by-number` routes `:phoneNumber` is the number of the sender.
+In the `by-number` routes `:phoneNumber` is the number of the sender. Charon uses your online instance with this number, also when another user linked the same phone.
 
 **Text**
 
