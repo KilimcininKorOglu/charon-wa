@@ -7040,7 +7040,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Role not permitted (viewer cannot create keys)"
+            "description": "Role not permitted (viewer cannot create keys), or a request with an API key (`SESSION_REQUIRED`)"
           }
         },
         "deprecated": false
@@ -7121,7 +7121,7 @@
             "description": "Unauthorized"
           },
           "403": {
-            "description": "Role not permitted"
+            "description": "The request has an API key and no session (`SESSION_REQUIRED`)"
           },
           "404": {
             "description": "Key not found or not owned by caller"

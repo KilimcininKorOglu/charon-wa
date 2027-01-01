@@ -387,7 +387,7 @@ The API server serves the built web UI from `web/dist`.
 
 ## Authentication
 
-The `/api` routes accept a session cookie or an API key, with one exception: the two enqueue routes of the outbox accept only an API key. The WebSocket `/ws` accepts only the cookie.
+The `/api` routes accept a session cookie or an API key, with two exceptions: the two enqueue routes of the outbox accept only an API key, and the creation and deletion of API keys need a session. The WebSocket `/ws` accepts only the cookie.
 
 ### Sessions
 
@@ -408,7 +408,7 @@ curl -b cookies.txt http://localhost:2121/api/me
 
 ### API keys
 
-Send the key in the header `X-API-Key`. A key has the role and the instance access of its owner on every `/api` route, so treat it like a password. Charon stores only its SHA-256 hash and shows the key once, when you create it. An invalid key gets `401`. A `503` means that the key could not be checked, so send the request again later.
+Send the key in the header `X-API-Key`. A key has the role and the instance access of its owner on the other `/api` routes, so treat it like a password. Charon stores only its SHA-256 hash and shows the key once, when you create it. An invalid key gets `401`. A `503` means that the key could not be checked, so send the request again later.
 
 An optional `application` binds the key to one application name of the outbox. It does not limit the other routes.
 
