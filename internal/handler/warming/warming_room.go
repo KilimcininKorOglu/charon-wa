@@ -48,6 +48,7 @@ func roomValidationRules() []errorRule {
 		numberInUseRule,
 		roomNotFoundRule,
 		instanceAccessRule,
+		{sentinel: warmingService.ErrRoomInstanceNotFound, status: http.StatusNotFound, code: "INSTANCE_NOT_FOUND"},
 	}
 }
 

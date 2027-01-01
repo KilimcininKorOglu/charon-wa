@@ -28,19 +28,18 @@ var validTemplateMessageTypes = map[string]bool{
 // validateTemplateLine checks one structure entry. The line number is 1-based
 // so the message matches what the operator sees.
 func validateTemplateLine(lineNumber int, line TemplateLine) error {
-	if line.ActorRole != "ACTOR_A" && line.ActorRole != "ACTOR_B" {
-		return fmt.Errorf("line %d: actorRole must be ACTOR_A or ACTOR_B", lineNumber)
+	problem := ""
+	switch {
+	case line.ActorRole != "ACTOR_A" && line.ActorRole != "ACTOR_B":
+		problem = "actorRole must be ACTOR_A or ACTOR_B"
+	case len(line.MessageOptions) == 0:
+		problem = "messageOptions cannot be empty"
+	case !validTemplateMessageTypes[line.MessageType]:
+		problem = "messageType must be QUESTION, ANSWER, ANSWER_AND_QUESTION, STATEMENT or GREETING"
+	default:
+		return nil
 	}
-	if len(line.MessageOptions) == 0 {
-		return fmt.Errorf("line %d: messageOptions cannot be empty", lineNumber)
-	}
-	if strings.TrimSpace(line.MessageType) == "" {
-		return fmt.Errorf("line %d: messageType is required (QUESTION, ANSWER, ANSWER_AND_QUESTION, or STATEMENT)", lineNumber)
-	}
-	if !validTemplateMessageTypes[line.MessageType] {
-		return fmt.Errorf("line %d: messageType must be QUESTION, ANSWER, ANSWER_AND_QUESTION, STATEMENT, or GREETING", lineNumber)
-	}
-	return nil
+	return InvalidInput(fmt.Sprintf("line %d: %s", lineNumber, problem))
 }
 
 // validateTemplatePayload validates the request fields shared by create and

@@ -1,6 +1,7 @@
 package warming
 
 import (
+	"database/sql"
 	"errors"
 	"fmt"
 	"log"
@@ -23,7 +24,14 @@ var (
 	ErrRoomNotActive        = errors.New("room is not active")
 	ErrRoomSameInstance     = errors.New("sender and receiver cannot be the same instance")
 	ErrRoomInstanceAccess   = errors.New("no permission to use the instances of the room")
+	ErrRoomInstanceNotFound = errors.New("WhatsApp account not found")
 )
+
+// InvalidInput tells the client which value of its request is wrong. The text
+// goes into the answer, so it never holds an error of the database.
+type InvalidInput string
+
+func (e InvalidInput) Error() string { return string(e) }
 
 // Gemini/AI safety bounds: temperatures outside 0..2 produce degenerate output
 // and token budgets outside 1..4096 either waste quota or drop completions.
@@ -57,25 +65,37 @@ func clampMaxTokens(v int) int {
 // validateRoomType rejects any room type the executor cannot run.
 func validateRoomType(roomType string) error {
 	if roomType != "BOT_VS_BOT" && roomType != "HUMAN_VS_BOT" {
-		return errors.New("invalid room_type: must be 'BOT_VS_BOT' or 'HUMAN_VS_BOT'")
+		return InvalidInput("roomType must be BOT_VS_BOT or HUMAN_VS_BOT")
 	}
 	return nil
 }
 
 // validateRoomInstance checks that an instance exists, is online, and that the
 // caller may use it. role names the instance in the error text ("sender"/"receiver").
+// The access comes first, so the answer tells nothing about a foreign instance.
 func validateRoomInstance(instanceID, role string, userID int64, isAdmin bool) error {
+	if err := requireInstancePermission(instanceID, role, userID, isAdmin); err != nil {
+		return err
+	}
 	instance, err := model.GetInstanceByInstanceID(instanceID)
+	if errors.Is(err, sql.ErrNoRows) {
+		return fmt.Errorf("%w: %s %s", ErrRoomInstanceNotFound, role, instanceID)
+	}
 	if err != nil {
-		return fmt.Errorf("%s instance not found: %s", role, instanceID)
+		return fmt.Errorf("failed to read the %s instance: %w", role, err)
 	}
 	if instance.Status != "online" {
-		return fmt.Errorf("%s instance '%s' is not online (status: %s)", role, instanceID, instance.Status)
+		return InvalidInput(fmt.Sprintf("The %s WhatsApp account %s is not online", role, instanceID))
 	}
+	return nil
+}
+
+// requireInstancePermission refuses an instance that the caller may not use.
+func requireInstancePermission(instanceID, role string, userID int64, isAdmin bool) error {
 	if isAdmin {
 		return nil
 	}
-	_, err = model.CheckUserInstancePermission(userID, instanceID)
+	_, err := model.CheckUserInstancePermission(userID, instanceID)
 	if errors.Is(err, model.ErrNoPermission) {
 		return fmt.Errorf("%w: %s %s", ErrRoomInstanceAccess, role, instanceID)
 	}
@@ -109,7 +129,7 @@ func normalizeReplyDelays(minDelay, maxDelay *int) error {
 		*maxDelay = 60
 	}
 	if *maxDelay < *minDelay {
-		return errors.New("reply_delay_max must be >= reply_delay_min")
+		return InvalidInput("replyDelayMax must be at least replyDelayMin")
 	}
 	return nil
 }
@@ -197,7 +217,7 @@ func normalizeWhitelistedNumber(number *string) error {
 		return nil
 	}
 
-	return fmt.Errorf("invalid whitelisted_number: %w", err)
+	return InvalidInput(fmt.Sprintf("whitelistedNumber is not valid: %v", err))
 }
 
 func isAllDigits(s string) bool {
@@ -220,7 +240,7 @@ func validateHumanVsBotRoom(req *warmingModel.CreateWarmingRoomRequest, userID i
 		return ErrRoomSenderRequired
 	}
 	if strings.TrimSpace(req.WhitelistedNumber) == "" {
-		return errors.New("whitelisted_number is required for HUMAN_VS_BOT")
+		return InvalidInput("whitelistedNumber is required for HUMAN_VS_BOT")
 	}
 	if err := normalizeWhitelistedNumber(&req.WhitelistedNumber); err != nil {
 		return err
@@ -343,7 +363,7 @@ func resolveUpdateRoomType(id, requested string) (string, error) {
 	}
 
 	if requested != "" && requested != existingRoom.RoomType {
-		return "", errors.New("room_type cannot be changed after creation. Please create a new room instead")
+		return "", InvalidInput("roomType cannot be changed after creation. Create a new room instead")
 	}
 	return existingRoom.RoomType, nil
 }
@@ -353,7 +373,7 @@ func resolveUpdateRoomType(id, requested string) (string, error) {
 // normalise the whitelisted number the same way.
 func validateHumanVsBotUpdate(req *warmingModel.UpdateWarmingRoomRequest) error {
 	if strings.TrimSpace(req.WhitelistedNumber) == "" {
-		return errors.New("whitelisted_number is required for HUMAN_VS_BOT")
+		return InvalidInput("whitelistedNumber is required for HUMAN_VS_BOT")
 	}
 	if err := normalizeWhitelistedNumber(&req.WhitelistedNumber); err != nil {
 		return err

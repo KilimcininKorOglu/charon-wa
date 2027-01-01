@@ -9,6 +9,7 @@ import (
 
 	"charon/internal/handler"
 	warmingModel "charon/internal/model/warming"
+	warmingService "charon/internal/service/warming"
 
 	"github.com/labstack/echo/v4"
 )
@@ -86,8 +87,9 @@ type errorRule struct {
 	code      string
 }
 
-// mapServiceError renders the first matching rule, falling back to a 500 with
-// fallbackMessage. Details always stay in the server log.
+// mapServiceError renders the first matching rule. Without one, an InvalidInput is
+// a 400 with its reason, and every other error a 500 with fallbackMessage. Details
+// always stay in the server log.
 func mapServiceError(c echo.Context, err error, rules []errorRule, fallbackMessage, fallbackCode string) error {
 	for _, rule := range rules {
 		if !matchesRule(err, rule) {
@@ -98,6 +100,9 @@ func mapServiceError(c echo.Context, err error, rules []errorRule, fallbackMessa
 			message = err.Error()
 		}
 		return handler.ErrorResponse(c, rule.status, message, rule.code, "")
+	}
+	if invalid, ok := errors.AsType[warmingService.InvalidInput](err); ok {
+		return handler.ErrorResponse(c, http.StatusBadRequest, invalid.Error(), "VALIDATION_ERROR", "")
 	}
 	return handler.ErrorResponse(c, http.StatusInternalServerError, fallbackMessage, fallbackCode, err.Error())
 }

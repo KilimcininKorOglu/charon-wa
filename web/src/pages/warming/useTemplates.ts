@@ -48,7 +48,7 @@ export function useTemplates() {
     try {
       await api.put(`/api/warming/templates/${selectedTemplate.id}`, { ...editTemplate, structure })
       toast.success("Template updated"); fetchTemplates()
-    } catch { toast.error("Failed to update") } finally { setSaving(false) }
+    } catch (err) { toast.error(apiFailure(err, "Failed to update the template").message) } finally { setSaving(false) }
   }
 
   return {

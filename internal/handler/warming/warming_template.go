@@ -4,7 +4,6 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
-	"strings"
 
 	"charon/internal/handler"
 	warmingModel "charon/internal/model/warming"
@@ -28,23 +27,7 @@ func CreateWarmingTemplate(c echo.Context) error {
 
 	template, err := warmingService.CreateWarmingTemplateService(&req, userID)
 	if err != nil {
-		if errors.Is(err, warmingService.ErrTemplateCategoryRequired) {
-			return handler.ErrorResponse(c, http.StatusBadRequest, err.Error(), "CATEGORY_REQUIRED", "")
-		}
-		if errors.Is(err, warmingService.ErrTemplateNameRequired) {
-			return handler.ErrorResponse(c, http.StatusBadRequest, err.Error(), "NAME_REQUIRED", "")
-		}
-		if errors.Is(err, warmingService.ErrTemplateStructureInvalid) {
-			return handler.ErrorResponse(c, http.StatusBadRequest, err.Error(), "STRUCTURE_INVALID", "")
-		}
-		if strings.Contains(err.Error(), "actorRole") || strings.Contains(err.Error(), "messageOptions") {
-			return handler.ErrorResponse(c, http.StatusBadRequest, err.Error(), "VALIDATION_ERROR", "")
-		}
-		if strings.Contains(err.Error(), "already exists") {
-			return handler.ErrorResponse(c, http.StatusConflict, err.Error(), "DUPLICATE_TEMPLATE", "")
-		}
-
-		return handler.ErrorResponse(c, http.StatusInternalServerError, "Failed to create template", "CREATE_FAILED", err.Error())
+		return mapServiceError(c, err, templateErrorRules(), "Failed to create template", "CREATE_FAILED")
 	}
 
 	resp := warmingModel.ToWarmingTemplateResponse(*template)
@@ -161,8 +144,6 @@ func templateErrorRules() []errorRule {
 		{sentinel: warmingService.ErrTemplateNameRequired, status: http.StatusBadRequest, code: "NAME_REQUIRED"},
 		{sentinel: warmingService.ErrTemplateStructureInvalid, status: http.StatusBadRequest, code: "STRUCTURE_INVALID"},
 		{sentinel: warmingService.ErrTemplateNotFound, status: http.StatusNotFound, message: "Template not found", code: "NOT_FOUND"},
-		{substring: "actorRole", status: http.StatusBadRequest, code: "VALIDATION_ERROR"},
-		{substring: "messageOptions", status: http.StatusBadRequest, code: "VALIDATION_ERROR"},
 		{substring: "already exists", status: http.StatusConflict, code: "DUPLICATE_TEMPLATE"},
 	}
 }
