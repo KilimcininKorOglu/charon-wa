@@ -4,7 +4,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
+	"unicode/utf8"
 
 	warmingModel "charon/internal/model/warming"
 )
@@ -34,6 +36,8 @@ func validateTemplateLine(lineNumber int, line TemplateLine) error {
 		problem = "actorRole must be ACTOR_A or ACTOR_B"
 	case len(line.MessageOptions) == 0:
 		problem = "messageOptions cannot be empty"
+	case slices.ContainsFunc(line.MessageOptions, func(text string) bool { return utf8.RuneCountInString(text) > maxMessageChars }):
+		problem = fmt.Sprintf("a message option can have at most %d characters", maxMessageChars)
 	case !validTemplateMessageTypes[line.MessageType]:
 		problem = "messageType must be QUESTION, ANSWER, ANSWER_AND_QUESTION, STATEMENT or GREETING"
 	default:

@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- One very long script line with many `{a|b}` groups could stop the warming of all users for minutes. A line and a template option can now have at most 65536 characters, and the groups are replaced in milliseconds. A closing brace without an opening one no longer stops the replacement of the groups after it
 - An auto-reply room whose `whitelistedNumber` is a hidden WhatsApp ID sent its answers to a wrong address. They now go to the chat of the person
 - An account that was logged out while it was offline came back after the next restart. The logout now always deletes the keys of the account. `confirmed` is `false` in the answer when WhatsApp did not answer, so remove the linked device on the phone too
 - A refused instance creation, for example above `MAX_INSTANCES_PER_USER`, no longer leaves a WhatsApp session in the memory of the API

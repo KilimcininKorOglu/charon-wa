@@ -661,7 +661,7 @@ A room runs a conversation. There are two types:
 - A `BOT_VS_BOT` room pauses when the account that must send is not connected.
 - A room runs with the rights of its owner. It pauses when the owner loses access to one of its WhatsApp accounts, becomes a viewer, or is deactivated or deleted. Until the owner has access again, nobody can start or change it, and the answer is `403`.
 
-**Script lines.** A line belongs to `ACTOR_A` (the sender account of the room) or `ACTOR_B`. Write variants as `{Hello|Hi|Hey}`, also inside each other. These variables are replaced when the line is sent:
+**Script lines.** A line belongs to `ACTOR_A` (the sender account of the room) or `ACTOR_B`. A line has at most 65536 characters, as a WhatsApp message. Write variants as `{Hello|Hi|Hey}`, also inside each other. These variables are replaced when the line is sent:
 
 | Variable          | Example                                           |
 |:------------------|:--------------------------------------------------|

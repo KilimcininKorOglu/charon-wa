@@ -8,30 +8,70 @@ import (
 	"time"
 )
 
+// RenderSpintax fills in the variables and replaces each group {a|b} by one of its
+// options. An option can hold other groups. A brace without a partner is text. The
+// time grows with the length of the text, because every user shares the worker that
+// renders the lines.
 func RenderSpintax(text string) string {
-	result := RenderDynamicVariables(text)
+	text = RenderDynamicVariables(text)
+	var out strings.Builder
+	renderGroups(&out, text, spintaxGroups(text), 0, len(text))
+	return out.String()
+}
 
-	for {
-		// Find first closing brace
-		end := strings.Index(result, "}")
-		if end == -1 {
+// spintaxGroups finds the groups of the text. The key is the position of the
+// opening brace. The value holds the positions of the separators of the group and,
+// as the last one, of its closing brace.
+func spintaxGroups(text string) map[int][]int {
+	groups := map[int][]int{}
+	var open []int
+	for i := range len(text) {
+		switch text[i] {
+		case '{':
+			open = append(open, i)
+		case '|', '}':
+			if len(open) == 0 {
+				continue
+			}
+			start := open[len(open)-1]
+			groups[start] = append(groups[start], i)
+			if text[i] == '}' {
+				open = open[:len(open)-1]
+			}
+		}
+	}
+	for _, start := range open { // never closed
+		delete(groups, start)
+	}
+	return groups
+}
+
+// renderGroups writes text[from:to] and only the chosen option of each group.
+func renderGroups(out *strings.Builder, text string, groups map[int][]int, from, to int) {
+	for from < to {
+		next := strings.IndexByte(text[from:to], '{')
+		if next < 0 {
 			break
 		}
-		// Find the matching opening brace (innermost pair)
-		start := strings.LastIndex(result[:end], "{")
-		if start == -1 {
-			break
+		start := from + next
+		ends, isGroup := groups[start]
+		if !isGroup {
+			out.WriteString(text[from : start+1])
+			from = start + 1
+			continue
 		}
-
-		spintax := result[start+1 : end]
-		options := strings.Split(spintax, "|")
+		out.WriteString(text[from:start])
 		// Spintax picks message wording, never a secret.
 		// #nosec G404
-		chosen := options[rand.Intn(len(options))]
-
-		result = result[:start] + chosen + result[end+1:]
+		choice := rand.Intn(len(ends))
+		optionStart := start + 1
+		if choice > 0 {
+			optionStart = ends[choice-1] + 1
+		}
+		renderGroups(out, text, groups, optionStart, ends[choice])
+		from = ends[len(ends)-1] + 1
 	}
-	return result
+	out.WriteString(text[from:to])
 }
 
 func RenderDynamicVariables(text string) string {

@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"unicode/utf8"
 
 	warmingModel "charon/internal/model/warming"
 )
@@ -19,6 +20,9 @@ var (
 // defaultTypingDurationSec is used when the request carries no usable value.
 const defaultTypingDurationSec = 3
 
+// maxMessageChars is the longest text that WhatsApp accepts in a message.
+const maxMessageChars = 65536
+
 // validateScriptLinePayload checks the request fields shared by create and
 // update.
 func validateScriptLinePayload(sequenceOrder int, actorRole, messageContent string) error {
@@ -30,6 +34,9 @@ func validateScriptLinePayload(sequenceOrder int, actorRole, messageContent stri
 	}
 	if strings.TrimSpace(messageContent) == "" {
 		return ErrScriptLineMessageContentRequired
+	}
+	if utf8.RuneCountInString(messageContent) > maxMessageChars {
+		return InvalidInput(fmt.Sprintf("messageContent can have at most %d characters", maxMessageChars))
 	}
 	return nil
 }
