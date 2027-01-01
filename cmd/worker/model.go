@@ -171,7 +171,7 @@ func ClaimPendingOutbox(ctx context.Context, filter claimFilter) (*OutboxMessage
 			  AND ($2::int = 0 OR client_id = $2::int)
 			  AND (COALESCE(cardinality($3::text[]), 0) = 0 OR application = ANY($3::text[]))
 			  AND (COALESCE(file, '') = '' OR NOT ($4 OR COALESCE(application = ANY($5::text[]), false)))
-			ORDER BY insertDateTime ASC
+			ORDER BY insertDateTime ASC, id_outbox ASC
 			LIMIT 1
 			FOR UPDATE SKIP LOCKED
 		)

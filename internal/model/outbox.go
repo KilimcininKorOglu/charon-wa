@@ -193,12 +193,13 @@ func ListOutboxMessages(ctx context.Context, filter OutboxFilter) ([]OutboxMessa
 	}
 
 	limit, offset := outboxPageBounds(filter)
+	// The messages of a batch share their time, so the ID keeps the pages stable.
 	// whereClause is safe here for the reason given above the count query.
 	// #nosec G201
 	dataQuery := fmt.Sprintf(
 		`SELECT id_outbox, COALESCE(type, 1), from_number, COALESCE(client_id, 0), destination, messages,
 		        status, priority, application, sendingDateTime, insertDateTime, table_id, file, error_count, msg_error
-		 FROM outbox %s ORDER BY insertDateTime DESC LIMIT $%d OFFSET $%d`,
+		 FROM outbox %s ORDER BY insertDateTime DESC, id_outbox DESC LIMIT $%d OFFSET $%d`,
 		whereClause, idx, idx+1)
 	args = append(args, limit, offset)
 

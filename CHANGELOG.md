@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- The messages of a batch leave in the order of the request, and the outbox list shows each message once over its pages
 - The phone fields use the default country of the user right after the login. Before, they needed a reload of the page
 - When the request for the default country of the phone fields failed once, all fields kept the wrong country until the page was loaded again
 - An account that lost its connection again a few seconds after a reconnect stayed listed as online
