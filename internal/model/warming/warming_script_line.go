@@ -276,16 +276,21 @@ func setLineSequence(tx *sql.Tx, scriptID, lineID int64, sequence int) error {
 
 // GetNextAvailableScriptLine retrieves next available script line after current sequence (for worker)
 func GetNextAvailableScriptLine(scriptID int64, currentSequence int) (*WarmingScriptLine, error) {
+	return GetNextScriptLineOf("", scriptID, currentSequence)
+}
+
+// GetNextScriptLineOf returns the next line of one role. An empty role stands for both.
+func GetNextScriptLineOf(actorRole string, scriptID int64, currentSequence int) (*WarmingScriptLine, error) {
 	query := `
 		SELECT id, script_id, sequence_order, actor_role, message_content, typing_duration_sec, created_at
 		FROM warming_script_lines
-		WHERE script_id = $1 AND sequence_order > $2
+		WHERE script_id = $1 AND sequence_order > $2 AND $3 IN ('', actor_role)
 		ORDER BY sequence_order ASC
 		LIMIT 1
 	`
 
 	line := &WarmingScriptLine{}
-	err := database.AppDB.QueryRow(query, scriptID, currentSequence).Scan(
+	err := database.AppDB.QueryRow(query, scriptID, currentSequence, actorRole).Scan(
 		&line.ID,
 		&line.ScriptID,
 		&line.SequenceOrder,

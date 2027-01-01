@@ -311,10 +311,11 @@ func getScriptReply(room *warmingModel.WarmingRoom) (autoReply, error) {
 	return reply, err
 }
 
-// nextScriptReply renders the next line of the script. The error wraps sql.ErrNoRows
-// when no line is left. The order of the lines has gaps after one is deleted.
+// nextScriptReply renders the next line that belongs to the bot. The person takes the
+// part of ACTOR_B. The error wraps sql.ErrNoRows when no line is left. The order of
+// the lines has gaps after one is deleted.
 func nextScriptReply(room *warmingModel.WarmingRoom) (autoReply, error) {
-	line, err := warmingModel.GetNextAvailableScriptLine(room.ScriptID, room.CurrentSequence)
+	line, err := warmingModel.GetNextScriptLineOf("ACTOR_A", room.ScriptID, room.CurrentSequence)
 	if err != nil {
 		return autoReply{}, fmt.Errorf("failed to get script line: %w", err)
 	}

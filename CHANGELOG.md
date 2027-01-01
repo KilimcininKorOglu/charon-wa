@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- In an auto-reply room, the account also sent the script lines of the other person (`ACTOR_B`) and so answered itself. It now sends only the lines of `ACTOR_A`
 - The Messages page received no new messages after a lost connection and showed "Connecting..." without an end. It now connects again
 - A portrait photo from a phone could lie on its side as an avatar or a logo
 - A document between 95 and 100 MB was refused, and a higher `MAX_FILE_SIZE_DOCUMENT_MB` had no effect on uploads. The limit of a request now follows from the `MAX_FILE_SIZE_*_MB` settings. A reverse proxy in front of Charon can have its own limit
