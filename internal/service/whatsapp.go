@@ -323,6 +323,7 @@ func handleDisconnectedEvent(instanceID string) {
 	if err := model.UpdateInstanceOnDisconnected(instanceID); err != nil {
 		fmt.Println("Warning: failed to update instance on disconnected:", err)
 	}
+	publishOffline(instanceID, "disconnected")
 }
 
 // handlePermanentDisconnect records that WhatsApp refused or replaced the
@@ -333,7 +334,6 @@ func handlePermanentDisconnect(instanceID, reason string) {
 	}
 	fmt.Printf("⚠ WhatsApp ended the connection of instance %s and it will not reconnect: %s\n", instanceID, reason)
 	handleDisconnectedEvent(instanceID)
-	publishOffline(instanceID, "disconnected")
 }
 
 // extractMessageText pulls the text out of whichever message variant carries it.

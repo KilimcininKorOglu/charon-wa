@@ -39,6 +39,7 @@
 - The last active admin could be deactivated, and two admins could delete each other at the same moment; the next start then enabled the default `admin` account again. Every change now keeps at least one active admin, and an admin cannot deactivate their own account
 
 ### Fixed
+- The Instances page shows at once that an account lost its connection
 - The `by-number` routes use the own instance of the caller. Before, a user got 403 when another user had linked the same phone later
 - A logout or a password change that cannot end the sessions answers with an error. Before, it reported a success while the other sessions stayed valid. A failed change also keeps the old password
 - A viewer can delete the own API keys from an earlier role. Before, nobody could delete them
