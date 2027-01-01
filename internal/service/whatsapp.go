@@ -254,6 +254,22 @@ func closeLoggedOutSession(instanceID string) {
 	session.Client.Disconnect()
 }
 
+// publishLoggedOut reports the logout to the WebSocket clients. The event has no
+// phone number and no connection time when the instance cannot be read.
+func publishLoggedOut(instanceID string) {
+	inst, err := model.GetInstanceByInstanceID(instanceID)
+	if err != nil {
+		fmt.Printf("Failed to get instance by instance ID %s: %v\n", instanceID, err)
+		inst = &model.Instance{}
+	}
+	var connectedAt *time.Time
+	if inst.ConnectedAt.Valid {
+		connectedAt = &inst.ConnectedAt.Time
+	}
+	now := time.Now().UTC()
+	publishInstanceStatus(instanceID, inst.PhoneNumber.String, "logged_out", false, connectedAt, &now)
+}
+
 // handleLoggedOutEvent tears down the session after WhatsApp logged the device out.
 func handleLoggedOutEvent(instanceID string) {
 	closeLoggedOutSession(instanceID)
@@ -261,12 +277,7 @@ func handleLoggedOutEvent(instanceID string) {
 	if err := model.UpdateInstanceOnLoggedOut(instanceID); err != nil {
 		fmt.Println("Warning: failed to update instance on logged out:", err)
 	} else {
-		inst, err := model.GetInstanceByInstanceID(instanceID)
-		if err != nil {
-			fmt.Printf("Failed to get instance by instance ID %s: %v\n", instanceID, err)
-		}
-		now := time.Now().UTC()
-		publishInstanceStatus(instanceID, inst.PhoneNumber.String, "logged_out", false, &inst.ConnectedAt.Time, &now)
+		publishLoggedOut(instanceID)
 	}
 
 	// Remove session from memory
@@ -555,18 +566,17 @@ func DeleteSession(instanceID string) error {
 	loggingOutLock.Lock()
 	loggingOut[instanceID] = true
 	loggingOutLock.Unlock()
+	defer func() {
+		loggingOutLock.Lock()
+		delete(loggingOut, instanceID)
+		loggingOutLock.Unlock()
+	}()
 
 	// Get session
 	sessionsLock.Lock()
 	session, exists := sessions[instanceID]
 	if !exists {
 		sessionsLock.Unlock()
-
-		// Clean up flag
-		loggingOutLock.Lock()
-		delete(loggingOut, instanceID)
-		loggingOutLock.Unlock()
-
 		return fmt.Errorf("session not found")
 	}
 
@@ -594,37 +604,8 @@ func DeleteSession(instanceID string) error {
 	if err != nil {
 		fmt.Printf("Warning: Failed to update instance status in DB: %v\n", err)
 	} else {
-		if Realtime != nil {
-			now := time.Now().UTC()
-
-			inst, err := model.GetInstanceByInstanceID(instanceID)
-			if err != nil {
-				fmt.Printf("Failed to get instance by instance ID %s: %v\n", instanceID, err)
-			}
-
-			data := ws.InstanceStatusChangedData{
-				InstanceID:     instanceID,
-				PhoneNumber:    inst.PhoneNumber.String,
-				Status:         "logged_out",
-				IsConnected:    false,
-				ConnectedAt:    &inst.ConnectedAt.Time,
-				DisconnectedAt: &now,
-			}
-
-			evt := ws.WsEvent{
-				Event:     ws.EventInstanceStatusChanged,
-				Timestamp: now,
-				Data:      data,
-			}
-
-			Realtime.Publish(evt)
-		}
+		publishLoggedOut(instanceID)
 	}
-
-	// Clean up flag
-	loggingOutLock.Lock()
-	delete(loggingOut, instanceID)
-	loggingOutLock.Unlock()
 
 	fmt.Println("✓ Device logged out, session cleared. Instance kept in DB:", instanceID)
 	return nil
