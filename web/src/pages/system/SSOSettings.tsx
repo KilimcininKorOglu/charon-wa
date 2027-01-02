@@ -23,6 +23,8 @@ interface SSOConfig {
   default_role: string
   password_login_disabled: boolean
   redirect_url: string
+  signed_out_url: string
+  backchannel_logout_url: string
 }
 
 interface SSOForm extends SSOConfig {
@@ -51,6 +53,8 @@ function ProviderFields({ form, onChange }: FieldsProps) {
           onChange={(e) => onChange({ client_secret: e.target.value })} />
       </div>
       <CopyAddress label="Redirect Address for the Provider" url={form.redirect_url} />
+      <CopyAddress label="Redirect Address after Sign-Out" url={form.signed_out_url} />
+      <CopyAddress label="Back-Channel Logout Address" url={form.backchannel_logout_url} />
     </div>
   )
 }

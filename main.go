@@ -695,6 +695,8 @@ func registerAuthRoutes(e *echo.Echo) {
 	e.GET("/auth/sso", handler.GetSSOStatus)
 	e.GET("/auth/sso/login", handler.StartSSOLogin, newAuthLimiter())
 	e.GET(handler.SSOCallbackPath, handler.FinishSSOLogin, newAuthLimiter())
+	// All notices come from the one address of the provider, so only the global limit counts them.
+	e.POST(handler.SSOBackchannelPath, handler.SSOBackchannelLogout)
 }
 
 // largeBodies lists the routes whose request body can be larger than 1 MB: the

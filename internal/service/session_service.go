@@ -33,7 +33,13 @@ func InitSessionConfig() {
 // CreateUserSession creates a new session for a user whose login was checked. It
 // returns model.ErrInvalidCredentials when the password changed since then.
 func CreateUserSession(user *model.User, ipAddress, userAgent string) (string, error) {
-	return model.CreateAuthSession(user.ID, user.PasswordHash, ipAddress, userAgent, sessionExpiry)
+	return model.CreateAuthSession(user.ID, user.PasswordHash, ipAddress, userAgent, sessionExpiry, model.SSOSession{})
+}
+
+// CreateSSOSession is CreateUserSession for a login with SSO. The session then ends
+// together with the one at the provider.
+func CreateSSOSession(user *model.User, sso model.SSOSession, ipAddress, userAgent string) (string, error) {
+	return model.CreateAuthSession(user.ID, user.PasswordHash, ipAddress, userAgent, sessionExpiry, sso)
 }
 
 // ValidateSession validates a raw session token
@@ -49,11 +55,12 @@ func CloseSockets(match func(*ws.Client) bool) {
 	}
 }
 
-// DestroySession removes a single session and closes its WebSockets
-func DestroySession(rawToken string) error {
-	sessionID, err := model.DeleteAuthSession(rawToken)
+// DestroySession removes a single session and closes its WebSockets. It returns the
+// session at the SSO provider that it came from.
+func DestroySession(rawToken string) (model.SSOSession, error) {
+	sessionID, sso, err := model.DeleteAuthSession(rawToken)
 	CloseSockets(func(client *ws.Client) bool { return client.SessionID == sessionID })
-	return err
+	return sso, err
 }
 
 // ChangePassword stores a new password and ends every session of the user. When one

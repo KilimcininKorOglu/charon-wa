@@ -5,6 +5,7 @@
 ### Added
 - AI applications such as Claude can use Charon through two MCP servers: `/mcp/user` for WhatsApp accounts, messages and warming, and `/mcp/admin` for users, files and settings. Both are off at first, and an admin switches them on on the System page. They need an API key and give no more rights than the key has
 - Users can sign in with SSO through an OpenID Connect provider such as Google, Microsoft Entra ID, Keycloak, Authentik or Okta. An admin sets it up on the System page and switches it on and off there, without a restart. Optional settings create accounts for chosen email domains and switch the password login off for everyone except admins
+- A sign-out reaches the SSO provider and comes back: Logout in Charon also opens the sign-out page of the provider, and a sign-out at the provider ends the session in Charon at once. Register the two new addresses of the System page at the provider for this. A login from before the update stays open after a sign-out at the provider
 - Charon has its own logo and favicon: a hooded ferryman in a boat, inside a speech bubble. The login page and the menu show it
 - A link to the web UI shows a picture, a title and a description in WhatsApp and other chat apps. The picture is loaded from `BASEURL`, so set it to the public host. `GET /` therefore answers the known link preview programs with the web UI and not with the health check
 - The browser tab shows the name of the open page, for example "Messages | Charon"

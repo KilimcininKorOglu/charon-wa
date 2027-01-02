@@ -138,6 +138,13 @@ func SSOIdentity(ctx context.Context, cfg model.SSOConfig, redirectURL, code str
 	if err != nil {
 		return model.SSOIdentity{}, err
 	}
+	// Only the signed token names the session, never the user info.
+	var session struct {
+		ID string `json:"sid"`
+	}
+	if err := idToken.Claims(&session); err != nil {
+		return model.SSOIdentity{}, fmt.Errorf("read the session of the ID token: %w", err)
+	}
 	verified := claims.EmailVerified == true || claims.EmailVerified == "true"
 	return model.SSOIdentity{
 		Issuer:       idToken.Issuer,
@@ -146,6 +153,8 @@ func SSOIdentity(ctx context.Context, cfg model.SSOConfig, redirectURL, code str
 		EmailTrusted: verified || cfg.TrustEmail,
 		Username:     claims.PreferredUsername,
 		FullName:     firstRunes(helper.SanitizeLogValue(claims.Name), 100),
+		SessionID:    session.ID,
+		IDToken:      rawIDToken,
 	}, nil
 }
 

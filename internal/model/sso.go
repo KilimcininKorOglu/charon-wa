@@ -72,6 +72,8 @@ type SSOIdentity struct {
 	EmailTrusted    bool
 	Username        string // a wish for a new account
 	FullName        string
+	SessionID       string // of the session at the provider, or empty
+	IDToken         string
 }
 
 var (

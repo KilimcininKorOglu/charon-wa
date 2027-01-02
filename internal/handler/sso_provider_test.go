@@ -32,6 +32,7 @@ type fakeProvider struct {
 	mu       sync.Mutex
 	codes    map[string]fakeCode
 	userInfo map[string]any // nil when the provider has no answer there
+	signOut  string         // the published sign-out address
 }
 
 // fakeCode is a login that the person finished at the provider.
@@ -57,7 +58,7 @@ func useProvider(t *testing.T, change func(*model.SSOConfig)) *fakeProvider {
 	mux.HandleFunc("GET /.well-known/openid-configuration", func(w http.ResponseWriter, _ *http.Request) {
 		p.answer(w, http.StatusOK, map[string]any{
 			"issuer": p.URL, "authorization_endpoint": p.URL + "/authorize", "token_endpoint": p.URL + "/token",
-			"jwks_uri": p.URL + "/keys", "userinfo_endpoint": p.URL + "/userinfo",
+			"jwks_uri": p.URL + "/keys", "userinfo_endpoint": p.URL + "/userinfo", "end_session_endpoint": p.signOut,
 			"id_token_signing_alg_values_supported": []string{"RS256"},
 		})
 	})

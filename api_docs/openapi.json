@@ -4440,6 +4440,48 @@
         "operationId": "getSSOCallback"
       }
     },
+    "/auth/sso/backchannel-logout": {
+      "post": {
+        "summary": "SSO Back-Channel Logout",
+        "deprecated": false,
+        "description": "The provider reports here that a person signed out. It ends the sessions that came from the named session at the provider, or all SSO sessions of the person when the token names no session.",
+        "tags": [
+          "User"
+        ],
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/x-www-form-urlencoded": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "logout_token"
+                ],
+                "properties": {
+                  "logout_token": {
+                    "type": "string",
+                    "description": "Signed token of OpenID Connect Back-Channel Logout 1.0"
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "The token is valid. Also when no session matches"
+          },
+          "400": {
+            "description": "The token is not valid (INVALID_LOGOUT_TOKEN)"
+          },
+          "503": {
+            "description": "The sessions could not be ended, so the provider must send the request again"
+          }
+        },
+        "security": [],
+        "operationId": "postSSOBackchannelLogout"
+      }
+    },
     "/api/system/mcp": {
       "get": {
         "summary": "MCP Settings",
@@ -5164,6 +5206,16 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "data": {
+                      "type": "object",
+                      "description": "Only after a login with SSO, when the provider has a sign-out address",
+                      "properties": {
+                        "sso_logout_url": {
+                          "type": "string",
+                          "description": "Open this address in the browser to end the session at the provider"
+                        }
+                      }
                     }
                   },
                   "required": [
@@ -7758,6 +7810,16 @@
             "type": "string",
             "readOnly": true,
             "description": "Register this address at the provider"
+          },
+          "signed_out_url": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Register this address at the provider as the redirect address after sign-out"
+          },
+          "backchannel_logout_url": {
+            "type": "string",
+            "readOnly": true,
+            "description": "Register this address at the provider as the back-channel logout address"
           }
         }
       },

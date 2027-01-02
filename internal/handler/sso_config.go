@@ -29,6 +29,8 @@ func ssoConfigResponse(cfg *model.SSOConfig) map[string]any {
 		"default_role":            cmp.Or(cfg.DefaultRole, "user"),
 		"password_login_disabled": cfg.PasswordLoginDisabled,
 		"redirect_url":            ssoCallbackURL(),
+		"signed_out_url":          ssoSignedOutURL(),
+		"backchannel_logout_url":  ssoBackchannelURL(),
 	}
 }
 

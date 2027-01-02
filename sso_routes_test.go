@@ -157,6 +157,19 @@ func TestInvalidSSOSettingsAreRefused(t *testing.T) {
 	}
 }
 
+// The provider reports the sign-outs of all people from one address.
+func TestManyLogoutNoticesAreAccepted(t *testing.T) {
+	dbtest.UseSchema(t)
+	e := echo.New()
+	e.HTTPErrorHandler = httpErrorHandler
+	registerAuthRoutes(e)
+	for notice := range 12 {
+		if status := sendWith(e, http.MethodPost, "/auth/sso/backchannel-logout", "", nil); status != http.StatusBadRequest {
+			t.Fatalf("notice %d = %d, want 400 for a missing token", notice+1, status)
+		}
+	}
+}
+
 // The address of the callback holds the code of the login. It must stay out of the log
 // and out of every cache.
 func TestSSOCodeIsNotKept(t *testing.T) {

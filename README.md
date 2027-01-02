@@ -405,7 +405,7 @@ curl -b cookies.txt http://localhost:2121/api/me
 ```
 
 - Each request extends the session, up to 30 days after the login. Charon writes this to the database at most once every 5 minutes per session.
-- `POST /logout` ends the session. It needs no body.
+- `POST /logout` ends the session. It needs no body. After a login with SSO the answer can hold `sso_logout_url`, the address that ends the session at the provider.
 - Five wrong passwords from one address lock the account for that address for 15 minutes. The owner can still sign in from another address. 50 wrong passwords from all addresses in this time lock it for everybody. An IPv6 `/64` network counts as one address. The answer of a login is the same as for a wrong password. A wrong current password in a password change counts too.
 - A change of the password or the role, a deactivation and a deletion end all sessions of the user and close the open WebSockets.
 
@@ -415,13 +415,16 @@ An admin sets up SSO on the System page and can switch it on and off there. A ch
 
 1. Register Charon as a web application at your OpenID Connect provider. Use the redirect address that the System page shows, for example `https://charon.example.com/auth/sso/callback`. It comes from `BASEURL`.
 2. Enter the issuer address, the client ID and the client secret on the System page. The issuer needs HTTPS and a public address, and must match the provider exactly, also in the last slash. Examples are `https://accounts.google.com` and `https://login.microsoftonline.com/TENANT_ID/v2.0`.
-3. Switch SSO on and save. Charon refuses to switch it on when the provider does not answer.
+3. For the sign-out, also register the two other addresses of the System page at the provider: the redirect address after sign-out (`/login`) and the back-channel logout address (`/auth/sso/backchannel-logout`).
+4. Switch SSO on and save. Charon refuses to switch it on when the provider does not answer.
 
 - **First login:** Charon connects the account that has the email address of the person. Later the user ID at the provider counts, so a changed address is no problem. A connected account keeps its role and its password.
 - **Verified addresses:** The provider must mark the email address as verified. Microsoft Entra ID does not do this, so switch on "Trust unverified email addresses" for it. Use this only with a provider that your organization manages, because anyone who can set another person's address there can open that person's account.
 - **New accounts:** Without an account a person is refused. An admin can let Charon create accounts for chosen email domains, with the role `user` or `viewer`. Such an account has no password.
 - **Roles:** They come only from the Users page. Groups of the provider have no effect.
 - **Password login:** An admin can switch it off for everyone except admins. It works again for everyone while SSO is off.
+- **Sign-out in Charon:** It ends the session in Charon and then opens the sign-out page of the provider, when the provider has one. Without this step the next person at the same computer could sign in without a password.
+- **Sign-out at the provider:** The provider reports it to the back-channel address, and Charon ends the sessions of that login at once. Sessions that a password opened stay. The provider must support OpenID Connect Back-Channel Logout and must reach Charon over HTTPS.
 - **Existing sessions:** They go on when SSO is switched off or an account is removed at the provider. Deactivate the user on the Users page to end them.
 
 ### API keys
@@ -470,7 +473,7 @@ claude mcp add --transport http charon https://charon.example.com/mcp/user \
 
 ## API Overview
 
-[`api_docs/openapi.json`](api_docs/openapi.json) is an OpenAPI 3.0 description of all 74 paths. A test checks that its routes match the server.
+[`api_docs/openapi.json`](api_docs/openapi.json) is an OpenAPI 3.0 description of all 75 paths. A test checks that its routes match the server.
 
 Successful answers have the result in `data`:
 

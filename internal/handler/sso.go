@@ -122,11 +122,11 @@ func FinishSSOLogin(c echo.Context) error {
 	if reason := c.QueryParam("error"); reason != "" {
 		return refuseSSO(c, "denied", errors.New("the provider answered "+reason))
 	}
-	user, err := ssoUser(c, flow)
+	user, session, err := ssoUser(c, flow)
 	if err != nil {
 		return refuseSSO(c, ssoErrorCode(err), err)
 	}
-	rawToken, err := service.CreateUserSession(user, c.RealIP(), userAgent(c))
+	rawToken, err := service.CreateSSOSession(user, session, c.RealIP(), userAgent(c))
 	if err != nil {
 		return refuseSSO(c, ssoErrorCode(err), err)
 	}
@@ -138,22 +138,23 @@ func FinishSSOLogin(c echo.Context) error {
 	return c.Redirect(http.StatusFound, "/")
 }
 
-// ssoUser finds, connects or creates the account of the person. It reads the settings
-// again, because an admin can switch SSO off while a person is at the provider.
-func ssoUser(c echo.Context, flow service.SSOFlow) (*model.User, error) {
+// ssoUser finds, connects or creates the account of the person, and returns it with the
+// session at the provider. It reads the settings again, because an admin can switch SSO off
+// while a person is at the provider.
+func ssoUser(c echo.Context, flow service.SSOFlow) (*model.User, model.SSOSession, error) {
 	cfg, err := enabledSSOConfig()
 	if err != nil {
-		return nil, err
+		return nil, model.SSOSession{}, err
 	}
 	identity, err := service.SSOIdentity(c.Request().Context(), *cfg, ssoCallbackURL(), c.QueryParam("code"), flow)
 	if err != nil {
-		return nil, err
+		return nil, model.SSOSession{}, err
 	}
 	user, created, err := model.FindOrCreateSSOUser(identity, *cfg)
 	if err == nil && created {
 		auditSSO(c, user, "user.create", map[string]any{"user_id": user.ID, "role": user.Role})
 	}
-	return user, err
+	return user, model.SSOSession{Issuer: identity.Issuer, SessionID: identity.SessionID, IDToken: identity.IDToken}, err
 }
 
 func auditSSO(c echo.Context, user *model.User, action string, details map[string]any) {

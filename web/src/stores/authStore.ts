@@ -13,7 +13,10 @@ interface AuthState {
   sessionError: string
 
   login: (username: string, password: string) => Promise<void>
-  /** Rejects, and keeps the user signed in, when the server did not end the session. */
+  /**
+   * Shows the login page, or for a user of SSO the sign-out page of the provider. Rejects,
+   * and keeps the user signed in, when the server did not end the session.
+   */
   logout: () => Promise<void>
   /** Shows the login page after the server already ended the session. */
   endSession: () => void
@@ -38,8 +41,10 @@ export const useAuthStore = create<AuthState>((set, get) => ({
   },
 
   logout: async () => {
-    await api.post("/logout")
+    const res = await api.post<ApiResponse<{ sso_logout_url?: string }>>("/logout")
     get().endSession()
+    const target = res.data.data?.sso_logout_url
+    if (target) window.location.assign(target)
   },
 
   endSession: () => {

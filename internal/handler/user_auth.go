@@ -145,12 +145,13 @@ func LoginUser(c echo.Context) error {
 func LogoutUser(c echo.Context) error {
 	// Read session cookie, validate for audit logging, then destroy
 	cookie, err := c.Cookie("session")
+	var sso model.SSOSession
 	if err == nil && cookie.Value != "" {
 		// Attempt to read session for audit before destroying
 		session, validateErr := model.GetAuthSessionByToken(cookie.Value)
 
 		// The cookie stays after a failure, so the user can try again.
-		if err := service.DestroySession(cookie.Value); err != nil {
+		if sso, err = service.DestroySession(cookie.Value); err != nil {
 			return ErrorResponse(c, http.StatusInternalServerError, "Failed to end the session. Please try again", "LOGOUT_FAILED", err.Error())
 		}
 		if validateErr == nil && session != nil {
@@ -159,6 +160,10 @@ func LogoutUser(c echo.Context) error {
 	}
 	clearSessionCookie(c)
 
+	// Without the logout there, the next person at this computer signs in without a password.
+	if target := ssoLogoutURL(c, sso); target != "" {
+		return SuccessResponse(c, http.StatusOK, "Logged out successfully", map[string]string{"sso_logout_url": target})
+	}
 	return SuccessResponse(c, http.StatusOK, "Logged out successfully", nil)
 }
 

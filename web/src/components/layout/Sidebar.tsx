@@ -1,4 +1,4 @@
-import { NavLink, useNavigate } from "react-router-dom"
+import { NavLink } from "react-router-dom"
 import toast from "react-hot-toast"
 import { LogOut } from "lucide-react"
 import { apiFailure } from "../../lib/apiError"
@@ -7,13 +7,11 @@ import { navItems, adminItems, bottomItems } from "./navItems"
 
 export function Sidebar() {
   const { user, logout } = useAuthStore()
-  const navigate = useNavigate()
   const isAdmin = user?.role === "admin"
 
   const handleLogout = async () => {
     try {
       await logout()
-      navigate("/login")
     } catch (err) {
       toast.error(`You are still signed in. ${apiFailure(err, "The server did not answer, try again").message}`)
     }

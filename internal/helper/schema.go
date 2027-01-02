@@ -490,6 +490,9 @@ func InitCustomSchema() {
 			last_active_at TIMESTAMP WITH TIME ZONE DEFAULT NOW()
 		);
 		ALTER TABLE sessions ADD COLUMN IF NOT EXISTS absolute_expires_at TIMESTAMP WITH TIME ZONE;
+		ALTER TABLE sessions ADD COLUMN IF NOT EXISTS sso_issuer TEXT;
+		ALTER TABLE sessions ADD COLUMN IF NOT EXISTS sso_session_id TEXT;
+		ALTER TABLE sessions ADD COLUMN IF NOT EXISTS sso_id_token TEXT;
 		CREATE INDEX IF NOT EXISTS idx_sessions_session_id ON sessions(session_id);
 		CREATE INDEX IF NOT EXISTS idx_sessions_user_id ON sessions(user_id);
 		CREATE INDEX IF NOT EXISTS idx_sessions_expires_at ON sessions(expires_at);
