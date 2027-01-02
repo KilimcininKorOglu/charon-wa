@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.6.0] - 2027-01-02
 
 ### Added
 - The web UI has a light theme. It follows the setting of the operating system, so the UI is light where the system is light
