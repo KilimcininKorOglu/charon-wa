@@ -1,6 +1,9 @@
 # Changelog
 
-## [Unreleased]
+## [1.7.0] - 2027-01-02
+
+### Changed
+- `.gitignore` covers private keys and the program that `go build .` writes, and it no longer hides new source directories with the names `main`, `pkg`, `tmp` or `logs`
 
 ### Fixed
 - `docker build` no longer sends `.env.docker`, other `.env.*` files or keys in subdirectories to the build. Before, their secrets could stay in the build cache, while the finished image did not contain them
