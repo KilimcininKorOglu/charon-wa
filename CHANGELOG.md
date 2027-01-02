@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- `docker build` no longer sends `.env.docker`, other `.env.*` files or keys in subdirectories to the build. Before, their secrets could stay in the build cache, while the finished image did not contain them
+
 ## [1.6.0] - 2027-01-02
 
 ### Added
