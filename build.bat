@@ -51,35 +51,25 @@ goto %~1
     goto end
 
 :build-windows
+    where zig >nul 2>&1 || (echo ERROR: zig is required for cross-compilation. Install from https://ziglang.org/download/ && exit /b 1)
     if not exist %BUILD_DIR% mkdir %BUILD_DIR%
     set CGO_ENABLED=1
     set GOOS=windows
     set GOARCH=amd64
+    set CC=zig cc -target x86_64-windows
+    set CXX=zig c++ -target x86_64-windows
     go build -ldflags "%LDFLAGS%" -o %BUILD_DIR%\charon_windows_amd64.exe .
     go build -ldflags "%LDFLAGS%" -o %BUILD_DIR%\worker_windows_amd64.exe ./cmd/worker/
     goto end
 
+:: zig does not find the system libraries of macOS, so only a Mac can build for it.
 :build-darwin
-    where zig >nul 2>&1 || (echo ERROR: zig is required for cross-compilation. Install from https://ziglang.org/download/ && exit /b 1)
-    if not exist %BUILD_DIR% mkdir %BUILD_DIR%
-    set CGO_ENABLED=1
-    set GOOS=darwin
-    set GOARCH=amd64
-    set CC=zig cc -target x86_64-macos
-    set CXX=zig c++ -target x86_64-macos
-    go build -ldflags "%LDFLAGS%" -o %BUILD_DIR%\charon_darwin_amd64 .
-    go build -ldflags "%LDFLAGS%" -o %BUILD_DIR%\worker_darwin_amd64 ./cmd/worker/
-    set GOARCH=arm64
-    set CC=zig cc -target aarch64-macos
-    set CXX=zig c++ -target aarch64-macos
-    go build -ldflags "%LDFLAGS%" -o %BUILD_DIR%\charon_darwin_arm64 .
-    go build -ldflags "%LDFLAGS%" -o %BUILD_DIR%\worker_darwin_arm64 ./cmd/worker/
-    goto end
+    echo ERROR: the macOS build needs a Mac. Run "make build-darwin" there.
+    exit /b 1
 
 :build-all
     call :build-linux
     call :build-windows
-    call :build-darwin
     goto end
 
 :clean
@@ -112,8 +102,7 @@ goto %~1
     echo   build-worker   - Build worker only
     echo   build-linux    - Cross-compile for Linux (amd64 + arm64)
     echo   build-windows  - Cross-compile for Windows (amd64)
-    echo   build-darwin   - Cross-compile for macOS (amd64 + arm64)
-    echo   build-all      - Cross-compile for all platforms
+    echo   build-all      - Cross-compile for Linux and Windows
     echo   clean          - Remove build artifacts
     echo   run            - Build and run the API server
     echo   fmt            - Format code

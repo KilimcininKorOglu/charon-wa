@@ -1,5 +1,10 @@
 # Changelog
 
+## [Unreleased]
+
+### Fixed
+- `build.bat build-all` builds for Windows with the right compiler, and `build.bat build-darwin` says that the macOS build needs a Mac. Before, the Windows build used the compiler settings of the Linux build, and the macOS build failed without a clear reason
+
 ## [1.5.0] - 2027-01-02
 
 ### Added
