@@ -125,7 +125,7 @@ func TestOnlyPermanentProblemsFailAMessage(t *testing.T) {
 				api.Close()
 			}
 			if tc.destination == "" {
-				tc.destination = "+919000000000"
+				tc.destination = "+905550000000"
 			}
 			if _, err := ConfigDB.Exec(`
 				INSERT INTO users VALUES (7, 'user', true);
@@ -163,7 +163,7 @@ func TestMessageWithoutApplicationIsSent(t *testing.T) {
 		INSERT INTO users VALUES (7, 'user', true);
 		INSERT INTO instances VALUES ('of-7', 'sales');
 		INSERT INTO user_instances VALUES (7, 'of-7');
-		INSERT INTO outbox (destination, messages, client_id) VALUES ('+919000000000', 'm', 7)`); err != nil {
+		INSERT INTO outbox (destination, messages, client_id) VALUES ('+905550000000', 'm', 7)`); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
 	client, sends := recordSends(t)
@@ -182,7 +182,7 @@ func TestMessageWithoutApplicationIsSent(t *testing.T) {
 // reason of the wait once.
 func TestWaitReasonIsReportedOnce(t *testing.T) {
 	useWorkerDatabase(t)
-	if _, err := OutboxDB.Exec(`INSERT INTO outbox (destination, messages, application, client_id) VALUES ('+919000000000', 'm', 'crm', 7)`); err != nil {
+	if _, err := OutboxDB.Exec(`INSERT INTO outbox (destination, messages, application, client_id) VALUES ('+905550000000', 'm', 'crm', 7)`); err != nil {
 		t.Fatalf("seed message: %v", err)
 	}
 	api := serveAPI(t, answer{http.StatusOK, disconnectedList}, answer{})

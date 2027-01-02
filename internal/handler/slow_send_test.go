@@ -28,7 +28,7 @@ func TestSlowSendIsAnswered(t *testing.T) {
 	e := echo.New()
 	e.Use(middleware.Gzip()) // as in the real server
 	e.POST("/send", func(c echo.Context) error {
-		_, errResp := sendTextMessage(c, session, types.NewJID("919000000000", types.DefaultUserServer), "text")
+		_, errResp := sendTextMessage(c, session, types.NewJID("905550000000", types.DefaultUserServer), "text")
 		return errResp
 	})
 	server := httptest.NewUnstartedServer(e)

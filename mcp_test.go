@@ -316,13 +316,13 @@ func TestMCPToolsNameTheFieldsOfTheAPI(t *testing.T) {
 func TestMCPUpdateKeepsTheOtherFields(t *testing.T) {
 	m := newMCPTest(t)
 	dbtest.MustExec(t, `INSERT INTO system_settings (key, value) VALUES ('system_identity',
-		'{"company_name":"Old","company_phone":"+919000000000","company_website":"https://example.com","logo_url":"/uploads/system/logo.png"}')
+		'{"company_name":"Old","company_phone":"+905550000000","company_website":"https://example.com","logo_url":"/uploads/system/logo.png"}')
 		ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value`)
 	if result := m.call("admin", mcpserver.AdminPath, "update_company_details", map[string]any{"company_name": "New"}); result.IsError {
 		t.Fatalf("result = %+v", result)
 	}
 	if got := m.text(`SELECT concat_ws(' ', value->>'company_name', value->>'company_phone', value->>'company_website', value->>'logo_url')
-		FROM system_settings WHERE key = 'system_identity'`); got != "New +919000000000 https://example.com /uploads/system/logo.png" {
+		FROM system_settings WHERE key = 'system_identity'`); got != "New +905550000000 https://example.com /uploads/system/logo.png" {
 		t.Errorf("company = %s", got)
 	}
 

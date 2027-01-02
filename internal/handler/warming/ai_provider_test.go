@@ -15,7 +15,7 @@ func TestOnlyASupportedAIProviderIsAccepted(t *testing.T) {
 	seedInvalidInput(t)
 	requireInvalid(t, invalidCase{
 		handle:     CreateWarmingRoom,
-		body:       `{"name":"r","senderInstanceId":"on","scriptId":5,"roomType":"HUMAN_VS_BOT","whitelistedNumber":"+919000000013","aiEnabled":true,"aiProvider":"openai"}`,
+		body:       `{"name":"r","senderInstanceId":"on","scriptId":5,"roomType":"HUMAN_VS_BOT","whitelistedNumber":"+905550000013","aiEnabled":true,"aiProvider":"openai"}`,
 		wantStatus: http.StatusBadRequest, wantText: "aiProvider",
 	})
 	if status := updateRoom(t, `{"aiProvider":"openai"}`); status != http.StatusBadRequest {

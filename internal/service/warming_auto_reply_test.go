@@ -17,7 +17,7 @@ import (
 )
 
 // seedHumanRoom stores a user, an instance and an active dry-run room that
-// answers 919000000000 from that instance with lines 1 and 5 of a script.
+// answers 905550000000 from that instance with lines 1 and 5 of a script.
 func seedHumanRoom(t *testing.T) {
 	t.Helper()
 	dbtest.MustExec(t, `
@@ -29,7 +29,7 @@ func seedHumanRoom(t *testing.T) {
 			VALUES (1, 1, 'ACTOR_A', 'one'), (1, 5, 'ACTOR_A', 'five');
 		INSERT INTO warming_rooms (name, sender_instance_id, receiver_instance_id, script_id, status,
 			send_real_message, room_type, whitelisted_number, reply_delay_min, reply_delay_max, created_by)
-			VALUES ('r', 'of-7', '', 1, 'ACTIVE', false, 'HUMAN_VS_BOT', '919000000000', 0, 0, 7);`)
+			VALUES ('r', 'of-7', '', 1, 'ACTIVE', false, 'HUMAN_VS_BOT', '905550000000', 0, 0, 7);`)
 }
 
 // enableAutoReply turns the auto-reply on until the test ends.
@@ -48,7 +48,7 @@ func TestAutoReplyIgnoresMessagesToOtherInstances(t *testing.T) {
 	seedHumanRoom(t)
 
 	for _, instance := range []string{"of-8", "of-7"} {
-		if err := HandleIncomingMessage(instance, "919000000000", "to "+instance, types.JID{}, "m", "s"); err != nil {
+		if err := HandleIncomingMessage(instance, "905550000000", "to "+instance, types.JID{}, "m", "s"); err != nil {
 			t.Fatalf("message to %s: %v", instance, err)
 		}
 	}
@@ -72,7 +72,7 @@ func TestAutoReplySendsEachLineOnceAndFinishes(t *testing.T) {
 	seedHumanRoom(t)
 	message := func() {
 		t.Helper()
-		if err := HandleIncomingMessage("of-7", "919000000000", "hi", types.JID{}, "m", "s"); err != nil {
+		if err := HandleIncomingMessage("of-7", "905550000000", "hi", types.JID{}, "m", "s"); err != nil {
 			t.Fatal(err)
 		}
 	}

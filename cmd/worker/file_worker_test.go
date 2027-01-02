@@ -25,7 +25,7 @@ func runWithoutFiles(t *testing.T, other otherConfig) (status int, reason string
 		INSERT INTO instances VALUES ('of-7', 'sales');
 		INSERT INTO user_instances VALUES (7, 'of-7');
 		INSERT INTO outbox (id_outbox, destination, messages, application, client_id, file) VALUES
-			(1, '+919000000000', 'with file', 'crm', 7, 'https://example.com/invoice.pdf'), (2, '+919000000000', 'text', 'crm', 7, NULL);
+			(1, '+905550000000', 'with file', 'crm', 7, 'https://example.com/invoice.pdf'), (2, '+905550000000', 'text', 'crm', 7, NULL);
 		UPDATE outbox SET insertDateTime = NOW() - INTERVAL '1 minute' WHERE id_outbox = 1`); err != nil {
 		t.Fatal(err)
 	}

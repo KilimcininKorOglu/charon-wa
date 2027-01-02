@@ -41,7 +41,7 @@ func captureOutput(t *testing.T, run func()) string {
 // seedOnlineAccount stores a connected instance and its session.
 func seedOnlineAccount(t *testing.T, instanceID string) *model.Session {
 	t.Helper()
-	dbtest.MustExec(t, `INSERT INTO instances (instance_id, phone_number, status, is_connected) VALUES ($1, '919000000000', 'online', true)`, instanceID)
+	dbtest.MustExec(t, `INSERT INTO instances (instance_id, phone_number, status, is_connected) VALUES ($1, '905550000000', 'online', true)`, instanceID)
 	session := &model.Session{Client: whatsmeow.NewClient(&store.Device{}, nil), IsConnected: true}
 	sessionsLock.Lock()
 	sessions[instanceID] = session

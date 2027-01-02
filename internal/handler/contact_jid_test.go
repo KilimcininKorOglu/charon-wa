@@ -13,10 +13,10 @@ import (
 // like a real one.
 func TestContactJIDNeedsAUser(t *testing.T) {
 	for raw, valid := range map[string]bool{
-		"919000000000@s.whatsapp.net": true,
+		"905550000000@s.whatsapp.net": true,
 		"222@lid":                     true,
 		"1234567890123456@g.us":       true,
-		"919000000000":                false,
+		"905550000000":                false,
 		"@s.whatsapp.net":             false,
 		"s.whatsapp.net":              false,
 		"a.b.c@s.whatsapp.net":        false,

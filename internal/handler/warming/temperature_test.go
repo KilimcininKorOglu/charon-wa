@@ -48,10 +48,10 @@ func useDefaultTemperature(t *testing.T, value float64) {
 func TestTemperatureZeroIsKept(t *testing.T) {
 	seedInvalidInput(t)
 	useDefaultTemperature(t, 0.9)
-	if got := createdTemperature(t, "+919000000011", `,"aiTemperature":0`); got != 0.0 {
+	if got := createdTemperature(t, "+905550000011", `,"aiTemperature":0`); got != 0.0 {
 		t.Errorf("temperature 0: answer = %v, want 0", got)
 	}
-	if got := createdTemperature(t, "+919000000012", ""); got != 0.9 {
+	if got := createdTemperature(t, "+905550000012", ""); got != 0.9 {
 		t.Errorf("no temperature: answer = %v, want the default 0.9", got)
 	}
 }

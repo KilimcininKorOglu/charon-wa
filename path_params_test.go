@@ -25,9 +25,9 @@ func TestEncodedPathParametersAreDecoded(t *testing.T) {
 	for path, want := range map[string]string{
 		"a/1@s.whatsapp.net":     "a 1@s.whatsapp.net",
 		"a/1%40s.whatsapp.net":   "a 1@s.whatsapp.net",
-		"a/+919000000000":        "a +919000000000",
-		"a/%2B919000000000":      "a +919000000000",
-		"a%2Fb/%2B919000000000":  "a/b +919000000000",
+		"a/+905550000000":        "a +905550000000",
+		"a/%2B905550000000":      "a +905550000000",
+		"a%2Fb/%2B905550000000":  "a/b +905550000000",
 		"a/100%2525%40lid":       "a 100%25@lid", // decoded once only
 		"a/%C5%9F%40example.com": "a ş@example.com",
 	} {

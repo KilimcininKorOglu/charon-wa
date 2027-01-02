@@ -36,7 +36,7 @@ func TestViewerCannotQueueMessages(t *testing.T) {
 		e.ServeHTTP(rec, req)
 		return rec.Code
 	}
-	const message = `{"destination":"+919000000000","message":"m","application":"crm"}`
+	const message = `{"destination":"+905550000000","message":"m","application":"crm"}`
 
 	for _, step := range []struct {
 		role    string

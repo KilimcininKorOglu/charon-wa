@@ -21,10 +21,10 @@ func TestRoomWithATakenNumberIsAConflict(t *testing.T) {
 	const active, stopped = "00000000-0000-0000-0000-000000000001", "00000000-0000-0000-0000-000000000002"
 	dbtest.MustExec(t, `INSERT INTO warming_rooms
 		(id, name, sender_instance_id, receiver_instance_id, script_id, status, room_type, whitelisted_number, created_by) VALUES
-		($1, 'r1', 'a', '', 5, 'ACTIVE', 'HUMAN_VS_BOT', '919000000000', 1),
-		($2, 'r2', 'a', '', 5, 'STOPPED', 'HUMAN_VS_BOT', '919000000000', 1)`, active, stopped)
+		($1, 'r1', 'a', '', 5, 'ACTIVE', 'HUMAN_VS_BOT', '905550000000', 1),
+		($2, 'r2', 'a', '', 5, 'STOPPED', 'HUMAN_VS_BOT', '905550000000', 1)`, active, stopped)
 
-	const room = `{"name":"r2","senderInstanceId":"a","scriptId":5,"roomType":"HUMAN_VS_BOT","whitelistedNumber":"+919000000000","intervalMinSeconds":5,"intervalMaxSeconds":9,"replyDelayMin":1,"replyDelayMax":2}`
+	const room = `{"name":"r2","senderInstanceId":"a","scriptId":5,"roomType":"HUMAN_VS_BOT","whitelistedNumber":"+905550000000","intervalMinSeconds":5,"intervalMaxSeconds":9,"replyDelayMin":1,"replyDelayMax":2}`
 	for name, tc := range map[string]struct {
 		handler echo.HandlerFunc
 		body    string

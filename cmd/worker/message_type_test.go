@@ -29,7 +29,7 @@ func claimAll(t *testing.T, group bool) []string {
 // Neither may take a message of the other, because it cannot deliver it.
 func TestWorkerClaimsOnlyItsMessageType(t *testing.T) {
 	groups := []string{"120363000000000000", "120363000000000000@g.us", "905550000000-1600000000", "905550000000-1600000000@g.us"}
-	persons := []string{"+90 555-000-00 00", "+919000000000", "0555 000 00 00", "1-5550000000", "905550000000"}
+	persons := []string{"+90 555-000-00 00", "+905550000000", "0555 000 00 00", "1-5550000000", "905550000000"}
 	for name, group := range map[string]bool{"persons": false, "groups": true} {
 		t.Run(name, func(t *testing.T) {
 			useWorkerDatabase(t)

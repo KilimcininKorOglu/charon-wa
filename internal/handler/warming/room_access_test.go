@@ -37,7 +37,7 @@ func seedRoomsOfOwners(t *testing.T) {
 		INSERT INTO warming_rooms (id, name, sender_instance_id, receiver_instance_id, script_id, status, room_type, next_run_at, created_by)
 			SELECT ('00000000-0000-0000-0000-00000000000' || id)::uuid, username, 'a', 'b', id, 'ACTIVE', 'BOT_VS_BOT', NOW(), id FROM users;
 		INSERT INTO warming_rooms (id, name, sender_instance_id, receiver_instance_id, script_id, status, room_type, whitelisted_number, created_by)
-			SELECT ('00000000-0000-0000-0001-00000000000' || id)::uuid, username, 'a', '', id, 'ACTIVE', 'HUMAN_VS_BOT', '91900000000' || id, id FROM users;
+			SELECT ('00000000-0000-0000-0001-00000000000' || id)::uuid, username, 'a', '', id, 'ACTIVE', 'HUMAN_VS_BOT', '90555000000' || id, id FROM users;
 		DELETE FROM users WHERE id = 7;`)
 }
 
@@ -87,7 +87,7 @@ func TestRoomRunsOnlyWithTheAccessOfItsOwner(t *testing.T) {
 
 	var answering []string
 	for id := 1; id <= 7; id++ {
-		room, err := warmingModel.GetActiveHumanRoom("a", fmt.Sprintf("91900000000%d", id))
+		room, err := warmingModel.GetActiveHumanRoom("a", fmt.Sprintf("90555000000%d", id))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -131,8 +131,8 @@ func TestRoomWithoutAccessCannotBeStartedOrChanged(t *testing.T) {
 	}{
 		"start":   {UpdateRoomStatus, `{"status":"ACTIVE"}`},
 		"restart": {RestartWarmingRoom, ""},
-		"update":  {UpdateWarmingRoom, `{"name":"new","scriptId":4,"whitelistedNumber":"+919000000099"}`},
-		"create":  {CreateWarmingRoom, `{"name":"new","senderInstanceId":"a","scriptId":4,"roomType":"HUMAN_VS_BOT","whitelistedNumber":"+919000000099"}`},
+		"update":  {UpdateWarmingRoom, `{"name":"new","scriptId":4,"whitelistedNumber":"+905550000099"}`},
+		"create":  {CreateWarmingRoom, `{"name":"new","senderInstanceId":"a","scriptId":4,"roomType":"HUMAN_VS_BOT","whitelistedNumber":"+905550000099"}`},
 	}
 	for name, call := range calls {
 		if rec := roomCall(t, call.handler, 4, "user", room, call.body); rec.Code != http.StatusForbidden {

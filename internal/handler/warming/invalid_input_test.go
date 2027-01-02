@@ -28,7 +28,7 @@ func seedInvalidInput(t *testing.T) {
 		INSERT INTO user_instances (user_id, instance_id) VALUES (2, 'on'), (2, 'off');
 		INSERT INTO warming_scripts (id, title, category, created_by) VALUES (5, 's', 'casual', 2);
 		INSERT INTO warming_rooms (id, name, sender_instance_id, receiver_instance_id, script_id, status, room_type, whitelisted_number, created_by)
-			VALUES ('00000000-0000-0000-0000-000000000001', 'r', 'on', '', 5, 'STOPPED', 'HUMAN_VS_BOT', '919000000000', 2);
+			VALUES ('00000000-0000-0000-0000-000000000001', 'r', 'on', '', 5, 'STOPPED', 'HUMAN_VS_BOT', '905550000000', 2);
 		INSERT INTO warming_templates (id, category, name, structure, created_by) VALUES (900, 'c', 'n', '[]', 2);`)
 }
 
@@ -84,7 +84,7 @@ func TestInvalidRoomAnswersWithTheReason(t *testing.T) {
 	human := func(sender, rest string) string {
 		return `{"name":"n","senderInstanceId":"` + sender + `","scriptId":5,"roomType":"HUMAN_VS_BOT"` + rest + `}`
 	}
-	const number = `,"whitelistedNumber":"+919000000001"`
+	const number = `,"whitelistedNumber":"+905550000001"`
 	for name, tc := range map[string]invalidCase{
 		"offline account":      {CreateWarmingRoom, "", human("off", number), false, 400, "not online"},
 		"unknown account":      {CreateWarmingRoom, "", human("nope", number), true, 404, "not found"},

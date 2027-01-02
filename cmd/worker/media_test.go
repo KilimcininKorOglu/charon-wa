@@ -49,7 +49,7 @@ func deliverFile(t *testing.T, config WorkerConfig, client *CharonClient) (int, 
 		INSERT INTO user_instances VALUES (7, 'of-7');`); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
-	destination := "+919000000000"
+	destination := "+905550000000"
 	if config.MessageType == "group" {
 		destination = "120363000000000000@g.us"
 	}

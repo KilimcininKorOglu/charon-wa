@@ -12,7 +12,7 @@ func TestBatchLeavesInItsOrder(t *testing.T) {
 	useWorkerDatabase(t)
 	// The rows lie in the table in another order than their IDs.
 	if _, err := OutboxDB.Exec(`INSERT INTO outbox (id_outbox, destination, messages, client_id, insertDateTime)
-		SELECT id, '919000000000', 'm', 7, '2026-01-01' FROM unnest(ARRAY[3, 1, 4, 2]) id`); err != nil {
+		SELECT id, '905550000000', 'm', 7, '2026-01-01' FROM unnest(ARRAY[3, 1, 4, 2]) id`); err != nil {
 		t.Fatal(err)
 	}
 	var claimed []int

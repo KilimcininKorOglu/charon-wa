@@ -38,7 +38,7 @@ func TestFailedAccessCheckIsNoMissingPermission(t *testing.T) {
 	dbtest.UseSchema(t)
 	dbtest.MustExec(t, `
 		INSERT INTO users (id, username, email, password_hash, role) VALUES (7, 'u7', 'u7@example.com', 'x', 'user');
-		INSERT INTO instances (instance_id, phone_number, status, is_connected) VALUES ('mine', '919000000001', 'online', true), ('foreign', '919000000002', 'online', true);
+		INSERT INTO instances (instance_id, phone_number, status, is_connected) VALUES ('mine', '905550000001', 'online', true), ('foreign', '905550000002', 'online', true);
 		INSERT INTO user_instances (user_id, instance_id) VALUES (7, 'mine')`)
 	instance, number := RequireInstanceAccess(), RequirePhoneNumberAccess()
 
@@ -60,10 +60,10 @@ func TestFailedAccessCheckIsNoMissingPermission(t *testing.T) {
 		"foreign instance": {instance, "user", "instanceId", "foreign", 403},
 		"no instance":      {instance, "user", "instanceId", "", 400},
 		"viewer":           {instance, "viewer", "instanceId", "mine", 403},
-		"own number":       {number, "user", "phoneNumber", "919000000001", 200},
-		"foreign number":   {number, "user", "phoneNumber", "919000000002", 403},
-		"unknown number":   {number, "user", "phoneNumber", "919000000003", 403},
-		"admin":            {number, "admin", "phoneNumber", "919000000002", 200},
+		"own number":       {number, "user", "phoneNumber", "905550000001", 200},
+		"foreign number":   {number, "user", "phoneNumber", "905550000002", 403},
+		"unknown number":   {number, "user", "phoneNumber", "905550000003", 403},
+		"admin":            {number, "admin", "phoneNumber", "905550000002", 200},
 	})
 
 	closed, err := sql.Open("postgres", "")
@@ -82,7 +82,7 @@ func TestFailedAccessCheckIsNoMissingPermission(t *testing.T) {
 	}()
 	check(map[string]request{
 		"instance without a database": {instance, "user", "instanceId", "mine", 500},
-		"number without a database":   {number, "user", "phoneNumber", "919000000001", 500},
+		"number without a database":   {number, "user", "phoneNumber", "905550000001", 500},
 	})
 	if lines := strings.Count(logged.String(), "request-1"); lines != 2 {
 		t.Errorf("%d log lines name the request, want 2: %q", lines, logged)

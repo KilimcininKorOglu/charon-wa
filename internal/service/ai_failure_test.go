@@ -71,7 +71,7 @@ func TestFailedAIReplyIsInTheLogOfTheRoom(t *testing.T) {
 // reached them is no part of it, and neither are the messages of a person whose
 // number the room had before.
 func TestAIReadsOnlyTheConversationWithThePerson(t *testing.T) {
-	const earlier = "919000000001"
+	const earlier = "905550000001"
 	var body string
 	useAI(t, "test-key", func(w http.ResponseWriter, r *http.Request) {
 		data, err := io.ReadAll(r.Body)

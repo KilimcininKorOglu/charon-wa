@@ -58,7 +58,7 @@ func TestDatabaseFailureIsNotAMissingRecord(t *testing.T) {
 	dbtest.UseSchema(t)
 	dbtest.MustExec(t, `
 		INSERT INTO users (id, username, email, password_hash, role) VALUES (7, 'u7', 'u7@example.com', 'x', 'user'), (8, 'u8', 'u8@example.com', 'x', 'user');
-		INSERT INTO outbox (id_outbox, destination, messages, client_id) VALUES (1, '919000000000', 'm', 7), (2, '919000000000', 'm', 8);
+		INSERT INTO outbox (id_outbox, destination, messages, client_id) VALUES (1, '905550000000', 'm', 7), (2, '905550000000', 'm', 8);
 		INSERT INTO api_keys (id, user_id, name, key_hash, key_prefix) VALUES (1, 7, 'k', 'h1', 'hwa_1'), (2, 8, 'k', 'h2', 'hwa_2')`)
 	useDatabases(t, database.AppDB, database.AppDB)
 	handlers := map[string]echo.HandlerFunc{"message": GetOutboxStatus, "API key": DeleteAPIKey}

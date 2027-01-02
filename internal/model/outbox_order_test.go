@@ -19,7 +19,7 @@ func TestOutboxPagesKeepTheOrderOfABatch(t *testing.T) {
 	t.Cleanup(func() { database.OutboxDB = previous })
 	// The rows lie in the table in another order than their IDs.
 	dbtest.MustExec(t, `INSERT INTO outbox (id_outbox, destination, messages, insertDateTime)
-		SELECT id, '919000000000', 'm', '2026-01-01' FROM unnest(ARRAY[4, 1, 6, 3, 2, 5]) id`)
+		SELECT id, '905550000000', 'm', '2026-01-01' FROM unnest(ARRAY[4, 1, 6, 3, 2, 5]) id`)
 
 	var listed []int64
 	for page := 1; page <= 3; page++ {

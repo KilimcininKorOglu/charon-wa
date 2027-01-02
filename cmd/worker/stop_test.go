@@ -48,8 +48,8 @@ func seedCampaigns(t *testing.T) {
 		INSERT INTO instances VALUES ('of-7', 'sales');
 		INSERT INTO user_instances VALUES (7, 'of-7');
 		INSERT INTO outbox (destination, messages, application, client_id, insertDateTime) VALUES
-			('+919000000000', 'a1', 'a', 7, '2027-01-01'), ('+919000000000', 'a2', 'a', 7, '2027-01-02'),
-			('+919000000000', 'b1', 'b', 7, '2027-01-01'), ('+919000000000', 'b2', 'b', 7, '2027-01-02')`); err != nil {
+			('+905550000000', 'a1', 'a', 7, '2027-01-01'), ('+905550000000', 'a2', 'a', 7, '2027-01-02'),
+			('+905550000000', 'b1', 'b', 7, '2027-01-01'), ('+905550000000', 'b2', 'b', 7, '2027-01-02')`); err != nil {
 		t.Fatalf("seed: %v", err)
 	}
 }

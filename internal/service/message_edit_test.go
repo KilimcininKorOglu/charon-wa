@@ -20,7 +20,7 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-var editor = types.NewJID("919000000000", types.DefaultUserServer)
+var editor = types.NewJID("905550000000", types.DefaultUserServer)
 
 // messageKey is the secret that WhatsApp sends with a message for later edits.
 var messageKey = bytes.Repeat([]byte{7}, 32)

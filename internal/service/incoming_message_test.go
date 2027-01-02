@@ -68,7 +68,7 @@ type knownLIDs struct{ store.LIDStore }
 
 func (knownLIDs) GetPNForLID(_ context.Context, lid types.JID) (types.JID, error) {
 	if lid.User == "111" {
-		return types.NewJID("919000000000", types.DefaultUserServer), nil
+		return types.NewJID("905550000000", types.DefaultUserServer), nil
 	}
 	return types.EmptyJID, nil
 }
@@ -86,7 +86,7 @@ func TestIncomingMessageNamesItsChat(t *testing.T) {
 		delete(sessions, "instance-a")
 	})
 
-	person := types.NewJID("919000000000", types.DefaultUserServer)
+	person := types.NewJID("905550000000", types.DefaultUserServer)
 	group := types.NewJID("120363000000000000", types.GroupServer)
 	channel, bot := types.NewJID("120363000000000001", types.NewsletterServer), types.NewJID("333", types.BotServer)
 	hidden := func(user string) types.JID { return types.NewJID(user, types.HiddenUserServer) }
@@ -94,11 +94,11 @@ func TestIncomingMessageNamesItsChat(t *testing.T) {
 		source types.MessageSource
 		want   string
 	}{
-		"person":                   {types.MessageSource{Chat: person, Sender: person}, "919000000000@s.whatsapp.net"},
-		"person on a second phone": {types.MessageSource{Chat: person, Sender: types.NewADJID("919000000000", 0, 2)}, "919000000000@s.whatsapp.net"},
+		"person":                   {types.MessageSource{Chat: person, Sender: person}, "905550000000@s.whatsapp.net"},
+		"person on a second phone": {types.MessageSource{Chat: person, Sender: types.NewADJID("905550000000", 0, 2)}, "905550000000@s.whatsapp.net"},
 		"group":                    {types.MessageSource{Chat: group, Sender: person, IsGroup: true}, "120363000000000000@g.us"},
 		"group with a hidden ID":   {types.MessageSource{Chat: group, Sender: hidden("111"), IsGroup: true}, "120363000000000000@g.us"},
-		"known hidden ID":          {types.MessageSource{Chat: hidden("111"), Sender: hidden("111")}, "919000000000@s.whatsapp.net"},
+		"known hidden ID":          {types.MessageSource{Chat: hidden("111"), Sender: hidden("111")}, "905550000000@s.whatsapp.net"},
 		"unknown hidden ID":        {types.MessageSource{Chat: hidden("222"), Sender: hidden("222")}, "222@lid"},
 		"channel":                  {types.MessageSource{Chat: channel, Sender: channel}, "120363000000000001@newsletter"},
 		"bot":                      {types.MessageSource{Chat: bot, Sender: bot}, "333@bot"},
@@ -129,8 +129,8 @@ func TestListenSocketReceivesTheDocumentedMessage(t *testing.T) {
 	handleMessageEvent("instance-a", &events.Message{
 		Info: types.MessageInfo{
 			MessageSource: types.MessageSource{
-				Chat:   types.NewJID("919000000000", types.DefaultUserServer),
-				Sender: types.NewJID("919000000000", types.DefaultUserServer),
+				Chat:   types.NewJID("905550000000", types.DefaultUserServer),
+				Sender: types.NewJID("905550000000", types.DefaultUserServer),
 			},
 			ID: "m1", PushName: "Ann", Timestamp: time.Unix(time.Now().Unix(), 0),
 		},
@@ -151,7 +151,7 @@ func TestListenSocketReceivesTheDocumentedMessage(t *testing.T) {
 		t.Errorf("event = %q, want incoming_message", event.Event)
 	}
 	for field, want := range map[string]any{
-		"instance_id": "instance-a", "from": "919000000000@s.whatsapp.net", "from_me": false,
+		"instance_id": "instance-a", "from": "905550000000@s.whatsapp.net", "from_me": false,
 		"message": "hello", "is_group": false, "message_id": "m1", "push_name": "Ann",
 	} {
 		if event.Data[field] != want {

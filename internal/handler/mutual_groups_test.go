@@ -11,8 +11,8 @@ import (
 // An account in many groups gets its answer at once, because the joined groups
 // already carry their members. WhatsApp names a member by phone number or by LID.
 func TestMutualGroupsNeedNoRequestForEachGroup(t *testing.T) {
-	contact, lid := types.NewJID("919000000000", types.DefaultUserServer), types.NewJID("555", types.HiddenUserServer)
-	other := types.NewJID("919000000001", types.DefaultUserServer)
+	contact, lid := types.NewJID("905550000000", types.DefaultUserServer), types.NewJID("555", types.HiddenUserServer)
+	other := types.NewJID("905550000001", types.DefaultUserServer)
 	group := func(name string, members ...types.GroupParticipant) *types.GroupInfo {
 		return &types.GroupInfo{Name: name, Participants: members}
 	}
@@ -35,7 +35,7 @@ func TestMutualGroupsNeedNoRequestForEachGroup(t *testing.T) {
 		"known LID":      {contact, lid, []string{"by phone", "by LID and phone", "by LID only"}},
 		"unknown LID":    {contact, types.JID{}, []string{"by phone", "by LID and phone"}},
 		"asked by LID":   {lid, types.JID{}, []string{"by LID and phone", "by LID only"}},
-		"in no group":    {types.NewJID("919000000002", types.DefaultUserServer), types.JID{}, []string{}},
+		"in no group":    {types.NewJID("905550000002", types.DefaultUserServer), types.JID{}, []string{}},
 		"empty identity": {types.JID{}, types.JID{}, []string{}},
 	} {
 		t.Run(name, func(t *testing.T) {

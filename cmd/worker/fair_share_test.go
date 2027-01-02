@@ -52,8 +52,8 @@ func TestUserWithManyWorkersDoesNotSlowTheOthers(t *testing.T) {
 		INSERT INTO users VALUES (7, 'user', true), (8, 'user', true);
 		INSERT INTO instances VALUES ('of-7', 'sales'), ('of-8', 'sales');
 		INSERT INTO user_instances VALUES (7, 'of-7'), (8, 'of-8');
-		INSERT INTO outbox (destination, messages, application, client_id) SELECT '+919000000000', 'busy', 'a', 7 FROM generate_series(1, 100);
-		INSERT INTO outbox (destination, messages, application, client_id) SELECT '+919000000000', 'quiet', 'a', 8 FROM generate_series(1, 5)`); err != nil {
+		INSERT INTO outbox (destination, messages, application, client_id) SELECT '+905550000000', 'busy', 'a', 7 FROM generate_series(1, 100);
+		INSERT INTO outbox (destination, messages, application, client_id) SELECT '+905550000000', 'quiet', 'a', 8 FROM generate_series(1, 5)`); err != nil {
 		t.Fatal(err)
 	}
 	client, sends, last := timeSends(t)

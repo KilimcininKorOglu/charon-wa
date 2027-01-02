@@ -33,7 +33,7 @@ func TestWorkerWaitsForASlowSend(t *testing.T) {
 
 	synctest.Test(t, func(t *testing.T) {
 		client := NewCharonClient("http://api.example.com", "key")
-		sent, reason, err := client.SendMessage(context.Background(), "of-7", "919000000000", "a long text")
+		sent, reason, err := client.SendMessage(context.Background(), "of-7", "905550000000", "a long text")
 		if err != nil || !sent {
 			t.Errorf("sent = %v, reason %q, error %v; want the success of the API", sent, reason, err)
 		}

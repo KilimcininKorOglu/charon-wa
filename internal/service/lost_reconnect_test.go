@@ -15,7 +15,7 @@ import (
 func TestConnectionLostDuringTheActivationDelay(t *testing.T) {
 	db := dbtest.UseSchema(t)
 	session := seedOnlineAccount(t, "a")
-	jid := types.NewJID("919000000000", types.DefaultUserServer)
+	jid := types.NewJID("905550000000", types.DefaultUserServer)
 	session.Client.Store.ID = &jid
 	lastReconnectLock.Lock()
 	previous := lastReconnectTime

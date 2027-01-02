@@ -19,7 +19,7 @@ import (
 // the index of an older version.
 func TestUsersCanAnswerTheSameContact(t *testing.T) {
 	const own = "00000000-0000-0000-0000-000000000002"
-	const room = `{"name":"r3","senderInstanceId":"b","scriptId":5,"roomType":"HUMAN_VS_BOT","whitelistedNumber":"+919000000000","intervalMinSeconds":5,"intervalMaxSeconds":9,"replyDelayMin":1,"replyDelayMax":2}`
+	const room = `{"name":"r3","senderInstanceId":"b","scriptId":5,"roomType":"HUMAN_VS_BOT","whitelistedNumber":"+905550000000","intervalMinSeconds":5,"intervalMaxSeconds":9,"replyDelayMin":1,"replyDelayMax":2}`
 	for name, tc := range map[string]struct {
 		handle echo.HandlerFunc
 		body   string
@@ -39,10 +39,10 @@ func TestUsersCanAnswerTheSameContact(t *testing.T) {
 				INSERT INTO user_instances (user_id, instance_id) VALUES (1, 'a'), (2, 'b');
 				INSERT INTO warming_scripts (id, title, category, created_by) VALUES (4, 's', 'casual', 1), (5, 's', 'casual', 2);
 				INSERT INTO warming_rooms (name, sender_instance_id, receiver_instance_id, script_id, status, room_type, whitelisted_number, created_by)
-					VALUES ('r1', 'a', '', 4, 'ACTIVE', 'HUMAN_VS_BOT', '919000000000', 1);`)
+					VALUES ('r1', 'a', '', 4, 'ACTIVE', 'HUMAN_VS_BOT', '905550000000', 1);`)
 			helper.InitCustomSchema()
 			dbtest.MustExec(t, `INSERT INTO warming_rooms (id, name, sender_instance_id, receiver_instance_id, script_id, status, room_type, whitelisted_number, created_by)
-				VALUES ($1, 'r2', 'b', '', 5, 'STOPPED', 'HUMAN_VS_BOT', '919000000000', 2)`, own)
+				VALUES ($1, 'r2', 'b', '', 5, 'STOPPED', 'HUMAN_VS_BOT', '905550000000', 2)`, own)
 
 			req := httptest.NewRequest(http.MethodPost, "/", strings.NewReader(tc.body))
 			req.Header.Set(echo.HeaderContentType, echo.MIMEApplicationJSON)

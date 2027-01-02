@@ -52,7 +52,7 @@ func TestLongFileURLIsQueued(t *testing.T) {
 	for mode, batch := range map[string]bool{"single": false, "batch": true} {
 		t.Run(mode, func(t *testing.T) {
 			useOutbox(t)
-			rec := enqueue(t, batch, enqueueRequest{Destination: "+919000000000", Message: "m", File: url, TableID: name, Application: name})
+			rec := enqueue(t, batch, enqueueRequest{Destination: "+905550000000", Message: "m", File: url, TableID: name, Application: name})
 			if rec.Code != http.StatusCreated {
 				t.Fatalf("answer = %d %s", rec.Code, rec.Body)
 			}
@@ -71,7 +71,7 @@ func TestLongFileURLIsQueued(t *testing.T) {
 // batch, the message. Nothing of a refused request goes into the queue.
 func TestTooLongFieldIsNamed(t *testing.T) {
 	long := strings.Repeat("x", 101)
-	good := enqueueRequest{Destination: "+919000000000", Message: "m"}
+	good := enqueueRequest{Destination: "+905550000000", Message: "m"}
 	for field, change := range map[string]func(*enqueueRequest){
 		"destination": func(r *enqueueRequest) { r.Destination = long },
 		"application": func(r *enqueueRequest) { r.Application = long },

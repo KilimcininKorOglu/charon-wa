@@ -76,7 +76,7 @@ func TestRecordsOfADeletedUserStayPrivate(t *testing.T) {
 		INSERT INTO warming_scripts (id, title, category, created_by) VALUES (900, 'private-record', 'c', 2), (901, 'shared-record', 'c', NULL);
 		INSERT INTO warming_templates (category, name, created_by, structure) VALUES ('c', 'private-record', 2, '[]'), ('c', 'shared-record', NULL, '[]');
 		INSERT INTO warming_rooms (name, sender_instance_id, receiver_instance_id, script_id, room_type, whitelisted_number, created_by)
-			VALUES ('private-record', 'a', '', 900, 'HUMAN_VS_BOT', '919000000000', 2);`)
+			VALUES ('private-record', 'a', '', 900, 'HUMAN_VS_BOT', '905550000000', 2);`)
 	deleteUserTwo(t)
 
 	requirePrivate(t, "rooms", GetAllWarmingRooms)

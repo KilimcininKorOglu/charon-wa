@@ -25,7 +25,7 @@ func mediaForm(t *testing.T) ([]byte, string) {
 	body := &bytes.Buffer{}
 	form := multipart.NewWriter(body)
 	err := errors.Join(
-		form.WriteField("to", "+919000000000"),
+		form.WriteField("to", "+905550000000"),
 		form.WriteField("groupJid", "1@g.us"),
 	)
 	file, fileErr := form.CreateFormFile("file", "a.pdf")
@@ -88,8 +88,8 @@ func TestSlowUploadIsAccepted(t *testing.T) {
 	for path, want := range map[string]string{
 		"/send/unknown":              "SESSION_NOT_FOUND",
 		"/send-group/unknown":        "SESSION_NOT_FOUND",
-		"/number/919000000001":       "NO_ACTIVE_INSTANCE",
-		"/number-group/919000000001": "NO_ACTIVE_INSTANCE",
+		"/number/905550000001":       "NO_ACTIVE_INSTANCE",
+		"/number-group/905550000001": "NO_ACTIVE_INSTANCE",
 	} {
 		t.Run(path, func(t *testing.T) {
 			half := len(form) / 2

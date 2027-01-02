@@ -20,7 +20,7 @@ func TestMessageFromOfflineTimeIsDeliveredButNotAnswered(t *testing.T) {
 	seedHumanRoom(t)
 	conn := listenSocket(t, "of-7")
 	sent := time.Now().Add(-3 * time.Hour)
-	person := types.NewJID("919000000000", types.DefaultUserServer)
+	person := types.NewJID("905550000000", types.DefaultUserServer)
 
 	handleMessageEvent("of-7", &events.Message{
 		Info: types.MessageInfo{

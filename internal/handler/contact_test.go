@@ -13,7 +13,7 @@ func TestContactPagesShowEveryContactOnce(t *testing.T) {
 	const total, limit = 120, 50
 	stored := make(map[types.JID]types.ContactInfo, total)
 	for i := range total {
-		jid := types.NewJID(fmt.Sprintf("919000000%03d", i), types.DefaultUserServer)
+		jid := types.NewJID(fmt.Sprintf("905550000%03d", i), types.DefaultUserServer)
 		stored[jid] = types.ContactInfo{FullName: fmt.Sprintf("Name %d", i%40)} // names repeat
 	}
 

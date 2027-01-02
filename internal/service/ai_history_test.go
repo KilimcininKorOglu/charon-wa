@@ -28,11 +28,11 @@ func TestAIHistoryHoldsOnlyWhatThePersonKnows(t *testing.T) {
 	dbtest.MustExec(t, `INSERT INTO warming_logs (room_id, sender_instance_id, receiver_instance_id, message_content, status, error_message, sender_type, executed_at)
 		SELECT r.id, l.sender, l.receiver, l.message, l.status, l.error, l.type, NOW() - l.age * INTERVAL '1 second'
 		FROM warming_rooms r, (VALUES
-			('919000000000', 'of-7', 'question-1', 'SUCCESS', '', 'human', 9),
-			('of-7', '919000000000', 'simulated', 'SUCCESS', 'dry-run mode', 'bot', 8),
-			('of-7', '919000000000', 'failed', 'FAILED', 'offline', 'bot', 7),
-			('of-7', '919000000000', 'received', 'SUCCESS', '', 'bot', 6),
-			('919000000000', 'of-7', 'question-2', 'SUCCESS', '', 'human', 5)) AS l(sender, receiver, message, status, error, type, age)`)
+			('905550000000', 'of-7', 'question-1', 'SUCCESS', '', 'human', 9),
+			('of-7', '905550000000', 'simulated', 'SUCCESS', 'dry-run mode', 'bot', 8),
+			('of-7', '905550000000', 'failed', 'FAILED', 'offline', 'bot', 7),
+			('of-7', '905550000000', 'received', 'SUCCESS', '', 'bot', 6),
+			('905550000000', 'of-7', 'question-2', 'SUCCESS', '', 'human', 5)) AS l(sender, receiver, message, status, error, type, age)`)
 
 	for _, tc := range []struct {
 		real bool

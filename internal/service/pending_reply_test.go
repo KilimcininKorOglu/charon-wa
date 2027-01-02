@@ -14,7 +14,7 @@ import (
 	"go.mau.fi/whatsmeow/types"
 )
 
-const roomSender = "919000000000"
+const roomSender = "905550000000"
 
 // answer runs the delayed part of an answer to the person of the seeded room.
 func answer(room *warmingModel.WarmingRoom) {
@@ -47,7 +47,7 @@ func TestChangedRoomSendsNoPendingReply(t *testing.T) {
 		"paused":         `UPDATE warming_rooms SET status = 'PAUSED'`,
 		"stopped":        `UPDATE warming_rooms SET status = 'STOPPED'`,
 		"deleted":        `DELETE FROM warming_rooms`,
-		"other number":   `UPDATE warming_rooms SET whitelisted_number = '919000000001'`,
+		"other number":   `UPDATE warming_rooms SET whitelisted_number = '905550000001'`,
 		"access removed": `DELETE FROM user_instances`,
 	} {
 		t.Run(name, func(t *testing.T) {

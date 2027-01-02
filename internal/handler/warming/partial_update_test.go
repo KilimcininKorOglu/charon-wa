@@ -66,7 +66,7 @@ func TestRoomUpdateKeepsTheOmittedFields(t *testing.T) {
 	for body, changed := range map[string]map[string]any{
 		`{}`:                                    {},
 		`{"name":"new","aiEnabled":null}`:       {"name": "new"},
-		`{"whitelistedNumber":"+919000000001"}`: {"whitelisted_number": "919000000001"},
+		`{"whitelistedNumber":"+905550000001"}`: {"whitelisted_number": "905550000001"},
 		`{"sendRealMessage":false,"aiEnabled":false}`: {"send_real_message": false, "ai_enabled": false},
 		`{"aiSystemPrompt":"","aiTemperature":0}`:     {"ai_system_prompt": "", "ai_temperature": 0.0},
 		`{"replyDelayMax":8,"fallbackToScript":true}`: {"reply_delay_max": 8.0, "fallback_to_script": true},

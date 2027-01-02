@@ -32,7 +32,7 @@ func LinkDevices(t *testing.T, instanceIDs ...string) {
 	t.Cleanup(func() { database.Container = previous })
 
 	for i, instanceID := range instanceIDs {
-		id := types.NewADJID("919000000000", 0, uint8(i+1)) // #nosec G115 -- a test links a few devices
+		id := types.NewADJID("905550000000", 0, uint8(i+1)) // #nosec G115 -- a test links a few devices
 		device := container.NewDevice()
 		device.ID = &id
 		device.Account = &waAdv.ADVSignedDeviceIdentity{

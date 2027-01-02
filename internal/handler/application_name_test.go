@@ -28,7 +28,7 @@ func TestApplicationNameMatchesAWorkerConfig(t *testing.T) {
 		t.Run(mode, func(t *testing.T) {
 			useOutbox(t)
 			for name, want := range names {
-				if rec := enqueue(t, batch, enqueueRequest{Destination: "+919000000000", Message: "m", Application: name}); rec.Code != want {
+				if rec := enqueue(t, batch, enqueueRequest{Destination: "+905550000000", Message: "m", Application: name}); rec.Code != want {
 					t.Errorf("%q: answer = %d %s, want %d", name, rec.Code, rec.Body, want)
 				}
 			}

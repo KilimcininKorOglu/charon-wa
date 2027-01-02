@@ -134,7 +134,7 @@ func TestShutdownEndsTheConnectionOfStoredDevices(t *testing.T) {
 // and until then the API reports it as disconnected.
 func TestStoredDeviceKeepsTryingToConnect(t *testing.T) {
 	dbtest.UseSchema(t)
-	const instanceID, jid = "offline", "919000000000:1@s.whatsapp.net"
+	const instanceID, jid = "offline", "905550000000:1@s.whatsapp.net"
 	dbtest.MustExec(t, `INSERT INTO instances (instance_id, jid, status, is_connected, created_at) VALUES ($1, $2, 'online', true, NOW())`, instanceID, jid)
 	proxy, attempts := brokenNetwork(t)
 
