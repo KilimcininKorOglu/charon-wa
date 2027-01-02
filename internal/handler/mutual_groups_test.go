@@ -14,7 +14,7 @@ func TestMutualGroupsNeedNoRequestForEachGroup(t *testing.T) {
 	contact, lid := types.NewJID("919000000000", types.DefaultUserServer), types.NewJID("555", types.HiddenUserServer)
 	other := types.NewJID("919000000001", types.DefaultUserServer)
 	group := func(name string, members ...types.GroupParticipant) *types.GroupInfo {
-		return &types.GroupInfo{GroupName: types.GroupName{Name: name}, Participants: members}
+		return &types.GroupInfo{Name: name, Participants: members}
 	}
 	groups := []*types.GroupInfo{
 		group("by phone", types.GroupParticipant{JID: other}, types.GroupParticipant{JID: contact}),
