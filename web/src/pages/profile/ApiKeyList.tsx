@@ -8,7 +8,7 @@ interface ApiKeyListProps {
   keys: APIKey[]
   error: string
   onRetry: () => Promise<void>
-  onDelete: (id: number) => void
+  onDelete: (key: APIKey) => void
 }
 
 export function ApiKeyList({ keys, error, onRetry, onDelete }: ApiKeyListProps) {
@@ -31,7 +31,7 @@ export function ApiKeyList({ keys, error, onRetry, onDelete }: ApiKeyListProps) 
               {k.last_used_at && <span>Last used: {new Date(k.last_used_at).toLocaleDateString()}</span>}
             </p>
           </div>
-          <Button variant="danger" size="sm" onClick={() => onDelete(k.id)} title="Delete">
+          <Button variant="danger" size="sm" onClick={() => onDelete(k)} title="Delete">
             <Trash2 size={12} />
           </Button>
         </div>

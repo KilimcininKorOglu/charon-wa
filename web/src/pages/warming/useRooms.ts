@@ -2,6 +2,7 @@ import { useCallback, useState } from "react"
 import toast from "react-hot-toast"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
+import { confirmAction } from "../../lib/confirm"
 import { fetchAllPages } from "../../lib/pages"
 import type { ApiResponse, CreateWarmingRoomRequest, WarmingRoom } from "../../lib/types"
 import { defaultRoom, roomToForm } from "./forms"
@@ -51,8 +52,8 @@ export function useRooms() {
     try { await api.post(`/api/warming/rooms/${id}/restart`); toast.success("Restarted"); fetchRooms() }
     catch (err) { toast.error(apiFailure(err, "Failed to restart the room").message) }
   }
-  const deleteRoom = async (id: string) => {
-    if (!confirm("Delete room?")) return
+  const deleteRoom = async ({ id, name }: WarmingRoom) => {
+    if (!await confirmAction({ title: `Delete the room ${name}?`, action: "Delete the room" })) return
     try { await api.delete(`/api/warming/rooms/${id}`); toast.success("Deleted"); if (selectedRoom?.id === id) setSelectedRoom(null); fetchRooms() }
     catch (err) { toast.error(apiFailure(err, "Failed to delete the room").message) }
   }

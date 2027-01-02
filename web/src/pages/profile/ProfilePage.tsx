@@ -11,6 +11,7 @@ import { PageHeader, SectionTitle } from "../../components/ui/PageHeader"
 import { UserCircle, Key, Upload, Plus, Copy, X } from "lucide-react"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
+import { confirmAction } from "../../lib/confirm"
 import { useSystemRegion } from "../../lib/phone"
 import type { ApiResponse, User, APIKey } from "../../lib/types"
 import { ApiKeyList } from "./ApiKeyList"
@@ -72,8 +73,8 @@ export function ProfilePage() {
     } catch (err) { toast.error(apiFailure(err, "Failed to create API key").message) } finally { setCreatingKey(false) }
   }
 
-  const handleDeleteKey = async (id: number) => {
-    if (!confirm("Delete this API key? Any integrations using it will stop working.")) return
+  const handleDeleteKey = async ({ id, name }: APIKey) => {
+    if (!await confirmAction({ title: `Delete the API key ${name}?`, text: "Every application that uses it stops working.", action: "Delete the key" })) return
     try {
       await api.delete(`/api/api-keys/${id}`)
       toast.success("API key deleted")

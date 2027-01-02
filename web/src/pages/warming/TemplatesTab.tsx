@@ -34,7 +34,7 @@ function TemplateCard({ template, templates }: { template: WarmingTemplate; temp
           <Badge variant="muted">{template.category}</Badge>
         </div>
         <div onClick={(e) => e.stopPropagation()}>
-          <Button variant="danger" size="sm" onClick={() => templates.deleteTemplate(template.id)} title="Delete"><Trash2 size={14} /></Button>
+          <Button variant="danger" size="sm" onClick={() => templates.deleteTemplate(template)} title="Delete"><Trash2 size={14} /></Button>
         </div>
       </Card>
     </div>

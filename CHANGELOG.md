@@ -10,6 +10,7 @@
 ### Changed
 - The browser loads the code of a page when the page opens. The login page needs about half of the JavaScript that it needed before
 - A search waits until you stop typing, and then sends one request in place of one for each letter
+- The question before a deletion is part of the web UI instead of a window of the browser. It names what you delete, and it starts on the Cancel button
 - The web UI shows readable names for the types and states of warming rooms and logs, and its texts are at least 12 pixels high
 
 ### Fixed

@@ -5,6 +5,7 @@ import { Button } from "../../components/ui/Button"
 import { Input } from "../../components/ui/Input"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
+import { confirmAction } from "../../lib/confirm"
 import type { ApiResponse, Instance } from "../../lib/types"
 
 interface WebhookFormProps {
@@ -38,8 +39,8 @@ export function WebhookForm({ instance, onChange }: WebhookFormProps) {
     } catch (err) { toast.error(apiFailure(err, "Failed to change the webhook").message) } finally { setSaving(false) }
   }
 
-  const remove = () => {
-    if (confirm(`Remove the webhook of instance ${instance.instanceId}?`)) store("", "Webhook removed")
+  const remove = async () => {
+    if (await confirmAction({ title: `Remove the webhook of ${instance.instanceId}?`, action: "Remove the webhook" })) store("", "Webhook removed")
   }
 
   return (

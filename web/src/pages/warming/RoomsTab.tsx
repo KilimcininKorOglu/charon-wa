@@ -30,7 +30,7 @@ function RoomActions({ room, rooms, onShowLogs }: RoomListProps & { room: Warmin
       <Button variant="ghost" size="sm" onClick={() => updateRoomStatus(room.id, "STOPPED")} title="Stop"><Square size={14} /></Button>
       <Button variant="ghost" size="sm" onClick={() => restartRoom(room.id)} title="Restart"><RotateCcw size={14} /></Button>
       <Button variant="ghost" size="sm" onClick={() => onShowLogs(room.id)} title="Show the logs"><FileText size={14} /></Button>
-      <Button variant="danger" size="sm" onClick={() => deleteRoom(room.id)} title="Delete"><Trash2 size={14} /></Button>
+      <Button variant="danger" size="sm" onClick={() => deleteRoom(room)} title="Delete"><Trash2 size={14} /></Button>
     </div>
   )
 }

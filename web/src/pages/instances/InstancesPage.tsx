@@ -14,6 +14,7 @@ import { Plus, Trash2, QrCode, WifiOff, X } from "lucide-react"
 import { QRCodeSVG } from "qrcode.react"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
+import { confirmAction } from "../../lib/confirm"
 import { fetchAllInstances } from "../../lib/instances"
 import { useTakenFocus } from "../../lib/useTakenFocus"
 import { globalWs } from "../../lib/ws"
@@ -146,7 +147,7 @@ export function InstancesPage() {
   const selected = instances.find((inst) => inst.instanceId === selectedId)
 
   const handleDelete = async (instanceId: string) => {
-    if (!confirm(`Delete instance ${instanceId}?`)) return
+    if (!await confirmAction({ title: `Delete the instance ${instanceId}?`, action: "Delete the instance" })) return
     try {
       await api.delete(`/api/instances/${instanceId}`)
       toast.success("Instance deleted")

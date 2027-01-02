@@ -2,6 +2,7 @@ import { useCallback, useState } from "react"
 import toast from "react-hot-toast"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
+import { confirmAction } from "../../lib/confirm"
 import { fetchAllPages } from "../../lib/pages"
 import type { WarmingScript } from "../../lib/types"
 import { useScriptLines } from "./useScriptLines"
@@ -30,8 +31,8 @@ export function useScripts() {
     try { await api.post("/api/warming/scripts", newScript); toast.success("Created"); setShowCreate(false); setNewScript({ title: "", description: "", category: "casual" }); fetchScripts() }
     catch (err) { toast.error(apiFailure(err, "Failed to create the script").message) }
   }
-  const deleteScript = async (id: number) => {
-    if (!confirm("Delete script?")) return
+  const deleteScript = async ({ id, title }: WarmingScript) => {
+    if (!await confirmAction({ title: `Delete the script ${title}?`, action: "Delete the script" })) return
     try { await api.delete(`/api/warming/scripts/${id}`); toast.success("Deleted"); if (lines.expandedScript === id) lines.closeLines(); if (selectedScript?.id === id) setSelectedScript(null); fetchScripts() }
     catch (err) { toast.error(apiFailure(err, "Failed to delete the script").message) }
   }

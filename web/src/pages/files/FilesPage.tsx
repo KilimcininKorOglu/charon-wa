@@ -16,6 +16,7 @@ import {
 } from "lucide-react"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
+import { confirmAction } from "../../lib/confirm"
 import type { FileEntry } from "../../lib/types"
 import { useAnswer } from "../../lib/useAnswer"
 import { useAuthStore } from "../../stores/authStore"
@@ -113,7 +114,7 @@ export function FilesPage() {
   }
 
   const handleDelete = async (entry: FileEntry) => {
-    if (!confirm(`Delete ${entry.name}?`)) return
+    if (!await confirmAction({ title: `Delete the file ${entry.name}?`, action: "Delete the file" })) return
     try {
       await api.delete("/api/files", { params: { path: entry.path } })
       toast.success("File deleted")

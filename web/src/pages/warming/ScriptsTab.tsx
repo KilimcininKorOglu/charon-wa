@@ -38,7 +38,7 @@ function ScriptCard({ script, scripts }: { script: WarmingScript; scripts: Scrip
         </div>
         <div className="flex items-center gap-1" onClick={(e) => e.stopPropagation()}>
           <Button variant="outline" size="sm" onClick={() => selectScript(script)} title="Edit"><Edit3 size={14} /></Button>
-          <Button variant="danger" size="sm" onClick={() => deleteScript(script.id)} title="Delete"><Trash2 size={14} /></Button>
+          <Button variant="danger" size="sm" onClick={() => deleteScript(script)} title="Delete"><Trash2 size={14} /></Button>
         </div>
       </div>
       {expanded && <ScriptLinesEditor editor={lines} />}

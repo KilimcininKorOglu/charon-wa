@@ -1,0 +1,20 @@
+/* The layer lets the utility classes of the buttons win over the styles of the library. */
+@import "sweetalert2/dist/sweetalert2.css" layer(base);
+
+/* The colors come from globals.css, so the window follows the light and the dark theme. */
+.swal2-container {
+  --swal2-container-padding: 1rem;
+  --swal2-backdrop: rgba(0, 0, 0, 0.6);
+  --swal2-width: 26rem;
+  --swal2-padding: 1.25rem;
+  --swal2-background: var(--color-bg-card);
+  --swal2-color: var(--color-cyber-green);
+  --swal2-border: 1px solid var(--color-field);
+  --swal2-border-radius: 0;
+  --swal2-box-shadow: none;
+  --swal2-title-padding: 0;
+  --swal2-html-container-padding: 0.75rem 0 0;
+  --swal2-actions-margin: 1.25rem 0 0;
+  --swal2-actions-width: 100%;
+  --swal2-actions-justify-content: flex-end;
+}

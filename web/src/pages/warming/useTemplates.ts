@@ -2,6 +2,7 @@ import { useCallback, useState } from "react"
 import toast from "react-hot-toast"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
+import { confirmAction } from "../../lib/confirm"
 import { fetchAllPages } from "../../lib/pages"
 import type { WarmingTemplate } from "../../lib/types"
 import { defaultTemplate } from "./forms"
@@ -33,8 +34,8 @@ export function useTemplates() {
       toast.success("Created"); setShowCreate(false); setNewTemplate(defaultTemplate); fetchTemplates()
     } catch (err) { toast.error(apiFailure(err, "Failed to create the template").message) }
   }
-  const deleteTemplate = async (id: number) => {
-    if (!confirm("Delete template?")) return
+  const deleteTemplate = async ({ id, name }: WarmingTemplate) => {
+    if (!await confirmAction({ title: `Delete the template ${name}?`, action: "Delete the template" })) return
     try { await api.delete(`/api/warming/templates/${id}`); toast.success("Deleted"); if (selectedTemplate?.id === id) setSelectedTemplate(null); fetchTemplates() }
     catch (err) { toast.error(apiFailure(err, "Failed to delete the template").message) }
   }

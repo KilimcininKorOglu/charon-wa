@@ -11,6 +11,7 @@ import { RowButton } from "../../components/ui/RowButton"
 import { Users, Trash2, Shield, ShieldOff } from "lucide-react"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
+import { confirmAction } from "../../lib/confirm"
 import type { PaginatedUsers, User } from "../../lib/types"
 import { useAnswer, useSettled } from "../../lib/useAnswer"
 import toast from "react-hot-toast"
@@ -88,7 +89,7 @@ export function AdminUsersPage() {
   }
 
   const handleDelete = async (user: User) => {
-    if (!confirm(`Delete the user ${user.username} permanently?`)) return
+    if (!await confirmAction({ title: `Delete the user ${user.username} permanently?`, action: "Delete the user" })) return
     try {
       await api.delete(`/api/admin/users/${user.id}`)
       toast.success("User deleted")

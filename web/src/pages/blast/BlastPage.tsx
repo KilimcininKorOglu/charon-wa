@@ -11,6 +11,7 @@ import { RowButton } from "../../components/ui/RowButton"
 import { Rocket, Plus, Trash2, ToggleLeft, ToggleRight } from "lucide-react"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
+import { confirmAction } from "../../lib/confirm"
 import type { WorkerConfig } from "../../lib/types"
 import { useAnswer } from "../../lib/useAnswer"
 import toast from "react-hot-toast"
@@ -80,7 +81,7 @@ export function BlastPage() {
   }
 
   const handleDelete = async (config: WorkerConfig) => {
-    if (!confirm(`Delete the worker config ${config.worker_name}?`)) return
+    if (!await confirmAction({ title: `Delete the worker config ${config.worker_name}?`, action: "Delete the config" })) return
     try {
       await api.delete(`/api/blast-outbox/configs/${config.id}`)
       toast.success("Config deleted")
