@@ -19,16 +19,16 @@ export function ApiKeyList({ keys, error, onRetry, onDelete }: ApiKeyListProps) 
   return (
     <div className="space-y-2">
       {keys.map((k) => (
-        <div key={k.id} className="flex items-center justify-between text-xs px-2 py-2 border border-border hover:bg-bg-hover transition-colors">
+        <div key={k.id} className="flex items-center justify-between gap-2 text-xs px-2 py-2 border border-border hover:bg-bg-hover transition-colors">
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <span className="text-cyber-green font-bold">{k.name}</span>
-              <code className="text-cyber-green-muted font-mono text-[10px]">{k.key_prefix}...</code>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="text-cyber-green font-bold break-words min-w-0">{k.name}</span>
+              <code className="text-cyber-green-muted">{k.key_prefix}...</code>
               {k.application && <Badge variant="info">{k.application}</Badge>}
             </div>
-            <p className="text-[10px] text-cyber-green-muted mt-0.5">
-              Created: {new Date(k.created_at).toLocaleDateString()}
-              {k.last_used_at && ` | Last used: ${new Date(k.last_used_at).toLocaleDateString()}`}
+            <p className="flex flex-wrap gap-x-4 text-cyber-green-muted mt-0.5">
+              <span>Created: {new Date(k.created_at).toLocaleDateString()}</span>
+              {k.last_used_at && <span>Last used: {new Date(k.last_used_at).toLocaleDateString()}</span>}
             </p>
           </div>
           <Button variant="danger" size="sm" onClick={() => onDelete(k.id)} title="Delete">

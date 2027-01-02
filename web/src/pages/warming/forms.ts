@@ -1,8 +1,6 @@
 import { storedPhoneToInput } from "../../lib/phone"
 import type { CreateWarmingRoomRequest, WarmingRoom } from "../../lib/types"
 
-export const selectClass = "w-full bg-bg-input border border-border text-cyber-green px-3 py-2 text-xs font-mono focus:outline-none focus:border-cyber-green/50 appearance-none cursor-pointer"
-
 export const defaultRoom: CreateWarmingRoomRequest = {
   name: "", senderInstanceId: "", receiverInstanceId: "", scriptId: 0,
   intervalMinSeconds: 60, intervalMaxSeconds: 120, sendRealMessage: false,

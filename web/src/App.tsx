@@ -1,23 +1,25 @@
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from "react-router-dom"
 import { Toaster } from "react-hot-toast"
-import { useEffect } from "react"
+import { lazy, Suspense, useEffect } from "react"
 
 import { useAuthStore } from "./stores/authStore"
 import { LoadError } from "./components/ui/LoadError"
 import { Layout } from "./components/layout/Layout"
 import { pageTitle } from "./components/layout/navItems"
-import { LoginPage } from "./pages/auth/LoginPage"
-import { DashboardPage } from "./pages/dashboard/DashboardPage"
-import { InstancesPage } from "./pages/instances/InstancesPage"
-import { MessagesPage } from "./pages/messages/MessagesPage"
-import { ContactsPage } from "./pages/contacts/ContactsPage"
-import { FilesPage } from "./pages/files/FilesPage"
-import { WarmingPage } from "./pages/warming/WarmingPage"
-import { BlastPage } from "./pages/blast/BlastPage"
-import { OutboxPage } from "./pages/outbox/OutboxPage"
-import { AdminUsersPage } from "./pages/admin/AdminUsersPage"
-import { ProfilePage } from "./pages/profile/ProfilePage"
-import { SystemPage } from "./pages/system/SystemPage"
+
+// The browser loads the code of a page when the page opens.
+const LoginPage = lazy(async () => ({ default: (await import("./pages/auth/LoginPage")).LoginPage }))
+const DashboardPage = lazy(async () => ({ default: (await import("./pages/dashboard/DashboardPage")).DashboardPage }))
+const InstancesPage = lazy(async () => ({ default: (await import("./pages/instances/InstancesPage")).InstancesPage }))
+const MessagesPage = lazy(async () => ({ default: (await import("./pages/messages/MessagesPage")).MessagesPage }))
+const ContactsPage = lazy(async () => ({ default: (await import("./pages/contacts/ContactsPage")).ContactsPage }))
+const FilesPage = lazy(async () => ({ default: (await import("./pages/files/FilesPage")).FilesPage }))
+const WarmingPage = lazy(async () => ({ default: (await import("./pages/warming/WarmingPage")).WarmingPage }))
+const BlastPage = lazy(async () => ({ default: (await import("./pages/blast/BlastPage")).BlastPage }))
+const OutboxPage = lazy(async () => ({ default: (await import("./pages/outbox/OutboxPage")).OutboxPage }))
+const AdminUsersPage = lazy(async () => ({ default: (await import("./pages/admin/AdminUsersPage")).AdminUsersPage }))
+const ProfilePage = lazy(async () => ({ default: (await import("./pages/profile/ProfilePage")).ProfilePage }))
+const SystemPage = lazy(async () => ({ default: (await import("./pages/system/SystemPage")).SystemPage }))
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated)
@@ -57,17 +59,17 @@ export default function App() {
         position="top-right"
         toastOptions={{
           style: {
-            background: "#111111",
-            color: "#00ff41",
-            border: "1px solid #1f1f1f",
-            fontFamily: "JetBrains Mono, monospace",
+            background: "var(--color-bg-card)",
+            color: "var(--color-cyber-green)",
+            border: "1px solid var(--color-field)",
+            fontFamily: "var(--font-mono)",
             fontSize: "13px",
           },
         }}
       />
       <Routes>
         {/* Guest routes */}
-        <Route path="/login" element={<GuestRoute><LoginPage /></GuestRoute>} />
+        <Route path="/login" element={<GuestRoute><Suspense><LoginPage /></Suspense></GuestRoute>} />
 
         {/* Protected routes */}
         <Route

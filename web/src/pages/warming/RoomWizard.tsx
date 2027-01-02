@@ -1,14 +1,14 @@
-import { X } from "lucide-react"
-import { Card } from "../../components/ui/Card"
 import { Button } from "../../components/ui/Button"
-import { Badge } from "../../components/ui/Badge"
-import { Input } from "../../components/ui/Input"
-import { PhoneInput } from "../../components/ui/PhoneInput"
-import { formatPhoneDisplay } from "../../lib/phone"
-import type { CreateWarmingRoomRequest, Instance, WarmingScript } from "../../lib/types"
-import { selectClass } from "./forms"
 import { CheckField } from "../../components/ui/CheckField"
-import { FieldLabel, ScriptSelect, TemperatureField } from "./shared"
+import { CreatePanel } from "../../components/ui/CreatePanel"
+import { Input } from "../../components/ui/Input"
+import { InstanceSelect } from "../../components/ui/InstanceSelect"
+import { PhoneInput } from "../../components/ui/PhoneInput"
+import { SegmentedButtons } from "../../components/ui/SegmentedButtons"
+import type { CreateWarmingRoomRequest, Instance, WarmingScript } from "../../lib/types"
+import { AiFields } from "./AiFields"
+import { roomTypes } from "./labels"
+import { ScriptSelect } from "./shared"
 import type { Rooms } from "./useRooms"
 
 interface FieldsProps {
@@ -16,60 +16,19 @@ interface FieldsProps {
   onChange: (patch: Partial<CreateWarmingRoomRequest>) => void
 }
 
+const typeOptions = [
+  { value: "BOT_VS_BOT", label: roomTypes.BOT_VS_BOT },
+  { value: "HUMAN_VS_BOT", label: roomTypes.HUMAN_VS_BOT },
+] as const
+
 function TypeStep({ form, onChange, instances, onNext }: FieldsProps & { instances: Instance[]; onNext: () => void }) {
   return (
-    <div className="space-y-3">
+    <>
       <Input label="Room Name" value={form.name} onChange={(e) => onChange({ name: e.target.value })} />
-      <div>
-        <FieldLabel>Room Type</FieldLabel>
-        <div className="flex gap-3">
-          {(["BOT_VS_BOT", "HUMAN_VS_BOT"] as const).map(t => (
-            <button key={t} onClick={() => onChange({ roomType: t })}
-              className={`flex-1 py-2 text-xs border font-mono cursor-pointer transition-all ${form.roomType === t ? "border-cyber-green bg-cyber-green/10 text-cyber-green" : "border-border text-cyber-green-muted hover:border-cyber-green/30"}`}>{t}</button>
-          ))}
-        </div>
-      </div>
-      <div>
-        <FieldLabel>Sender Instance</FieldLabel>
-        <select value={form.senderInstanceId} onChange={(e) => onChange({ senderInstanceId: e.target.value })} className={selectClass}>
-          <option value="">Select</option>
-          {instances.map(i => <option key={i.instanceId} value={i.instanceId}>{i.instanceId} {i.phoneNumber ? `(${formatPhoneDisplay(i.phoneNumber)})` : ""}</option>)}
-        </select>
-      </div>
+      <SegmentedButtons label="Room Type" showLabel fill options={typeOptions} value={form.roomType} onChange={(roomType) => onChange({ roomType })} />
+      <InstanceSelect label="Sender Instance" size="md" instances={instances} value={form.senderInstanceId} onChange={(senderInstanceId) => onChange({ senderInstanceId })} />
       <Button onClick={onNext} disabled={!form.name || !form.senderInstanceId}>Next</Button>
-    </div>
-  )
-}
-
-function ReceiverField({ form, onChange, instances }: FieldsProps & { instances: Instance[] }) {
-  return (
-    <div>
-      <FieldLabel>Receiver Instance</FieldLabel>
-      <select value={form.receiverInstanceId} onChange={(e) => onChange({ receiverInstanceId: e.target.value })} className={selectClass}>
-        <option value="">Select</option>
-        {instances.filter(i => i.instanceId !== form.senderInstanceId).map(i => <option key={i.instanceId} value={i.instanceId}>{i.instanceId}</option>)}
-      </select>
-    </div>
-  )
-}
-
-function AiFields({ form, onChange }: FieldsProps) {
-  return (
-    <div className="space-y-3 pl-4 border-l-2 border-cyber-green/20">
-      <Input label="Gemini Model" value={form.aiModel || ""} onChange={(e) => onChange({ aiModel: e.target.value })} />
-      <div>
-        <FieldLabel>System Prompt</FieldLabel>
-        <textarea value={form.aiSystemPrompt || ""} onChange={(e) => onChange({ aiSystemPrompt: e.target.value })}
-          className="w-full bg-bg-input border border-border text-cyber-green px-3 py-2 text-xs font-mono focus:outline-none focus:border-cyber-green/50 h-20 resize-y" placeholder="You are a friendly assistant..." />
-      </div>
-      <div className="grid grid-cols-2 gap-3">
-        <TemperatureField label="Temperature" value={form.aiTemperature ?? 0.7} onChange={(aiTemperature) => onChange({ aiTemperature })} />
-        <Input label="Max Tokens" type="number" value={form.aiMaxTokens || 150} onChange={(e) => onChange({ aiMaxTokens: parseInt(e.target.value) || 150 })} />
-      </div>
-      <CheckField checked={form.fallbackToScript || false} onChange={(checked) => onChange({ fallbackToScript: checked })}>
-        Fallback to Script on AI Error
-      </CheckField>
-    </div>
+    </>
   )
 }
 
@@ -81,10 +40,7 @@ function HumanFields({ form, onChange }: FieldsProps) {
         <Input label="Reply Delay Min (s)" type="number" value={form.replyDelayMin || 10} onChange={(e) => onChange({ replyDelayMin: parseInt(e.target.value) || 0 })} />
         <Input label="Reply Delay Max (s)" type="number" value={form.replyDelayMax || 60} onChange={(e) => onChange({ replyDelayMax: parseInt(e.target.value) || 0 })} />
       </div>
-      <CheckField checked={form.aiEnabled || false} onChange={(checked) => onChange({ aiEnabled: checked })}>
-        Enable AI Replies
-      </CheckField>
-      {form.aiEnabled && <AiFields form={form} onChange={onChange} />}
+      <AiFields form={form} onChange={onChange} />
     </>
   )
 }
@@ -97,31 +53,38 @@ interface ConfigStepProps extends FieldsProps {
 }
 
 function ConfigStep({ form, onChange, instances, scripts, onBack, onNext }: ConfigStepProps) {
+  const botOnly = form.roomType === "BOT_VS_BOT"
   return (
-    <div className="space-y-3">
-      {form.roomType === "BOT_VS_BOT" && <ReceiverField form={form} onChange={onChange} instances={instances} />}
-      {form.roomType === "HUMAN_VS_BOT" && <HumanFields form={form} onChange={onChange} />}
+    <>
+      {botOnly
+        ? <InstanceSelect label="Receiver Instance" size="md" instances={instances.filter(i => i.instanceId !== form.senderInstanceId)}
+            value={form.receiverInstanceId ?? ""} onChange={(receiverInstanceId) => onChange({ receiverInstanceId })} />
+        : <HumanFields form={form} onChange={onChange} />}
       <ScriptSelect scripts={scripts} value={form.scriptId} onChange={(scriptId) => onChange({ scriptId })} />
       <div className="flex gap-2">
         <Button variant="ghost" onClick={onBack}>Back</Button>
-        <Button onClick={onNext} disabled={form.roomType === "BOT_VS_BOT" && !form.receiverInstanceId}>Next</Button>
+        <Button onClick={onNext} disabled={botOnly && !form.receiverInstanceId}>Next</Button>
       </div>
-    </div>
+    </>
   )
 }
 
 function Summary({ form }: { form: CreateWarmingRoomRequest }) {
+  const botOnly = form.roomType === "BOT_VS_BOT"
+  const rows = [
+    ["Name", form.name],
+    ["Type", roomTypes[form.roomType]],
+    ["Sender", form.senderInstanceId],
+    botOnly ? ["Receiver", form.receiverInstanceId] : ["Whitelisted", form.whitelistedNumber],
+    ["Interval", `${form.intervalMinSeconds}-${form.intervalMaxSeconds}s`],
+    ["AI", form.aiEnabled ? form.aiModel : "Off"],
+  ]
   return (
-    <Card className="bg-bg-primary text-xs space-y-1">
-      <p className="text-cyber-green-dim font-bold uppercase mb-2">Summary</p>
-      <p><span className="text-cyber-green-muted">Name:</span> <span className="text-cyber-green">{form.name}</span></p>
-      <p><span className="text-cyber-green-muted">Type:</span> <Badge variant="info">{form.roomType}</Badge></p>
-      <p><span className="text-cyber-green-muted">Sender:</span> <span className="text-cyber-green font-mono">{form.senderInstanceId}</span></p>
-      {form.roomType === "BOT_VS_BOT" && <p><span className="text-cyber-green-muted">Receiver:</span> <span className="text-cyber-green font-mono">{form.receiverInstanceId}</span></p>}
-      {form.roomType === "HUMAN_VS_BOT" && <p><span className="text-cyber-green-muted">Whitelisted:</span> <span className="text-cyber-green">{form.whitelistedNumber}</span></p>}
-      <p><span className="text-cyber-green-muted">Interval:</span> <span className="text-cyber-green">{form.intervalMinSeconds}-{form.intervalMaxSeconds}s</span></p>
-      {form.aiEnabled && <p><span className="text-cyber-green-muted">AI:</span> <Badge variant="success">Enabled</Badge> {form.aiModel}</p>}
-    </Card>
+    <dl className="bg-bg-primary p-3 text-xs space-y-1">
+      {rows.map(([name, value]) => (
+        <div key={name} className="flex gap-2"><dt className="text-cyber-green-muted">{name}:</dt><dd className="text-cyber-green break-all">{value}</dd></div>
+      ))}
+    </dl>
   )
 }
 
@@ -133,20 +96,20 @@ interface ConfirmStepProps extends FieldsProps {
 
 function ConfirmStep({ form, onChange, creating, onBack, onCreate }: ConfirmStepProps) {
   return (
-    <div className="space-y-3">
+    <>
       <div className="grid grid-cols-2 gap-3">
         <Input label="Interval Min (s)" type="number" value={form.intervalMinSeconds} onChange={(e) => onChange({ intervalMinSeconds: parseInt(e.target.value) || 0 })} />
         <Input label="Interval Max (s)" type="number" value={form.intervalMaxSeconds} onChange={(e) => onChange({ intervalMaxSeconds: parseInt(e.target.value) || 0 })} />
       </div>
-      <CheckField checked={form.sendRealMessage} onChange={(checked) => onChange({ sendRealMessage: checked })}>
-        Send Real Messages (uncheck for simulation/dry-run)
+      <CheckField checked={form.sendRealMessage} onChange={(sendRealMessage) => onChange({ sendRealMessage })}>
+        Send real messages. Without this the room only simulates them.
       </CheckField>
       <Summary form={form} />
       <div className="flex gap-2">
         <Button variant="ghost" onClick={onBack}>Back</Button>
         <Button onClick={onCreate} loading={creating}>Create Room</Button>
       </div>
-    </div>
+    </>
   )
 }
 
@@ -155,14 +118,10 @@ export function RoomWizard({ rooms, instances, scripts }: { rooms: Rooms; instan
   const { wizardStep, setWizardStep } = rooms
   const fields = { form: rooms.roomForm, onChange: rooms.changeRoomForm }
   return (
-    <Card className="mb-6 border-cyber-green/20">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-sm font-bold text-cyber-green-dim uppercase">Create Room — Step {wizardStep}/3</h3>
-        <button onClick={rooms.closeWizard} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer" title="Close"><X size={16} /></button>
-      </div>
+    <CreatePanel title={`Create Room (step ${wizardStep} of 3)`} onClose={rooms.closeWizard}>
       {wizardStep === 1 && <TypeStep {...fields} instances={instances} onNext={() => setWizardStep(2)} />}
       {wizardStep === 2 && <ConfigStep {...fields} instances={instances} scripts={scripts} onBack={() => setWizardStep(1)} onNext={() => setWizardStep(3)} />}
       {wizardStep === 3 && <ConfirmStep {...fields} creating={rooms.creating} onBack={() => setWizardStep(2)} onCreate={rooms.createRoom} />}
-    </Card>
+    </CreatePanel>
   )
 }

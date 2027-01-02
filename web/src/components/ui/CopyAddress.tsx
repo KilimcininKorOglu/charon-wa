@@ -1,5 +1,7 @@
 import { Copy } from "lucide-react"
 import toast from "react-hot-toast"
+import { labelClass } from "./fieldStyles"
+import { IconButton } from "./IconButton"
 
 /** Shows an address that the user enters in another application. */
 export function CopyAddress({ label, url }: { label: string; url: string }) {
@@ -12,12 +14,10 @@ export function CopyAddress({ label, url }: { label: string; url: string }) {
   }
   return (
     <div>
-      <p className="text-xs text-cyber-green-dim uppercase tracking-wider mb-1.5">{label}</p>
+      <p className={`${labelClass} mb-1`}>{label}</p>
       <div className="flex items-center gap-2">
         <code className="text-sm text-cyber-green select-all break-all">{url}</code>
-        <button type="button" onClick={copy} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer shrink-0" title={`Copy: ${label}`}>
-          <Copy size={14} />
-        </button>
+        <IconButton onClick={copy} title={`Copy: ${label}`}><Copy size={14} /></IconButton>
       </div>
     </div>
   )

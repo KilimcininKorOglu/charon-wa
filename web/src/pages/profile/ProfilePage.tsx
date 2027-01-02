@@ -5,6 +5,9 @@ import { Button } from "../../components/ui/Button"
 import { Input } from "../../components/ui/Input"
 import { Badge } from "../../components/ui/Badge"
 import { CountrySelect } from "../../components/ui/CountrySelect"
+import { FileButton } from "../../components/ui/FileButton"
+import { IconButton } from "../../components/ui/IconButton"
+import { PageHeader, SectionTitle } from "../../components/ui/PageHeader"
 import { UserCircle, Key, Upload, Plus, Copy, X } from "lucide-react"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
@@ -157,41 +160,25 @@ export function ProfilePage() {
 
   return (
     <div className="max-w-2xl">
-      <h2 className="text-xl font-bold mb-6 text-cyber-green">Profile</h2>
+      <PageHeader title="Profile" />
 
       {/* User Info */}
       <Card className="mb-6">
-        <div className="flex items-center gap-4">
-          <div className="relative group">
-            {user.avatar_url ? (
-              <img
-                src={user.avatar_url}
-                alt="Avatar"
-                className="w-16 h-16 rounded border border-border object-cover"
-              />
-            ) : (
-              <div className="w-16 h-16 rounded border border-border bg-bg-hover flex items-center justify-center">
-                <UserCircle size={32} className="text-cyber-green-muted" />
-              </div>
-            )}
-            <label className="absolute inset-0 flex items-center justify-center bg-black/60 opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity rounded">
-              {uploading ? (
-                <span className="h-4 w-4 animate-spin border-2 border-cyber-green border-t-transparent rounded-full" />
-              ) : (
-                <Upload size={16} className="text-cyber-green" />
-              )}
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                onChange={handleAvatarUpload}
-                className="hidden"
-                disabled={uploading}
-              />
-            </label>
-          </div>
-          <div>
-            <p className="text-lg font-bold text-cyber-green">{user.username}</p>
-            <p className="text-sm text-cyber-green-muted">{user.email}</p>
+        <div className="flex flex-wrap items-center gap-4">
+          {user.avatar_url ? (
+            <img
+              src={user.avatar_url}
+              alt="Avatar"
+              className="w-16 h-16 rounded border border-border object-cover"
+            />
+          ) : (
+            <div className="w-16 h-16 rounded border border-border bg-bg-hover flex items-center justify-center">
+              <UserCircle size={32} className="text-cyber-green-muted" />
+            </div>
+          )}
+          <div className="flex-1 basis-40 min-w-0">
+            <p className="text-lg font-bold text-cyber-green break-words">{user.username}</p>
+            <p className="text-sm text-cyber-green-muted break-words">{user.email}</p>
             <div className="flex gap-2 mt-1">
               <Badge variant={user.is_active ? "success" : "danger"}>
                 {user.is_active ? "Active" : "Inactive"}
@@ -199,18 +186,16 @@ export function ProfilePage() {
               <Badge variant="info">{user.role}</Badge>
             </div>
           </div>
+          <FileButton accept="image/jpeg,image/png,image/webp" loading={uploading} onChange={handleAvatarUpload}>
+            <Upload size={12} className="mr-1.5" /> Upload Avatar
+          </FileButton>
         </div>
       </Card>
 
       {/* Edit Profile */}
       <Card className="mb-6">
-        <div className="flex items-center gap-2 mb-4">
-          <UserCircle size={16} className="text-cyber-green-dim" />
-          <h3 className="text-sm font-bold text-cyber-green-dim uppercase tracking-wider">
-            Edit Profile
-          </h3>
-        </div>
-        <form onSubmit={handleUpdateProfile} className="space-y-4">
+        <SectionTitle icon={<UserCircle size={16} />}>Edit Profile</SectionTitle>
+        <form onSubmit={handleUpdateProfile} className="mt-4 space-y-4">
           <Input label="Username" value={user.username} disabled />
           <Input label="Email" value={user.email} disabled />
           <Input
@@ -225,7 +210,7 @@ export function ProfilePage() {
             onChange={setPhoneRegion}
             emptyLabel={`Follow the system default (${systemRegion})`}
           />
-          <p className="text-[10px] text-cyber-green-muted">
+          <p className="text-xs text-cyber-green-muted">
             Preselects the country in every phone field. It does not change which numbers the
             server accepts, because a phone field always sends the full international number.
           </p>
@@ -237,16 +222,12 @@ export function ProfilePage() {
 
       {/* Change Password. An account that SSO created has none. */}
       {user.auth_provider === "local" && <Card className="mb-6">
-        <div className="flex items-center gap-2 mb-4">
-          <Key size={16} className="text-cyber-green-dim" />
-          <h3 className="text-sm font-bold text-cyber-green-dim uppercase tracking-wider">
-            Change Password
-          </h3>
-        </div>
-        <form onSubmit={handleChangePassword} className="space-y-4">
+        <SectionTitle icon={<Key size={16} />}>Change Password</SectionTitle>
+        <form onSubmit={handleChangePassword} className="mt-4 space-y-4">
           <Input
             label="Current Password"
             type="password"
+            autoComplete="current-password"
             value={oldPassword}
             onChange={(e) => setOldPassword(e.target.value)}
             required
@@ -254,6 +235,7 @@ export function ProfilePage() {
           <Input
             label="New Password"
             type="password"
+            autoComplete="new-password"
             value={newPassword}
             onChange={(e) => setNewPassword(e.target.value)}
             placeholder="Minimum 6 characters"
@@ -268,11 +250,8 @@ export function ProfilePage() {
 
       {/* API Keys */}
       <Card>
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center gap-2">
-            <Key size={16} className="text-cyber-green-dim" />
-            <h3 className="text-sm font-bold text-cyber-green-dim uppercase tracking-wider">API Keys</h3>
-          </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <SectionTitle icon={<Key size={16} />}>API Keys</SectionTitle>
           <Button size="sm" onClick={() => { setShowCreateKey(true); setGeneratedKey("") }}>
             <Plus size={14} className="mr-1" /> Generate Key
           </Button>
@@ -284,9 +263,9 @@ export function ProfilePage() {
             <p className="text-xs text-cyber-green-dim uppercase mb-1.5">Your new API key (shown once):</p>
             <div className="flex items-center gap-2">
               <code className="flex-1 text-xs text-cyber-green font-mono bg-bg-input px-2 py-1.5 border border-border select-all break-all">{generatedKey}</code>
-              <button onClick={() => copyToClipboard(generatedKey)} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer shrink-0" title="Copy the key"><Copy size={14} /></button>
+              <IconButton onClick={() => copyToClipboard(generatedKey)} title="Copy the key"><Copy size={14} /></IconButton>
             </div>
-            <button onClick={() => setGeneratedKey("")} className="text-[10px] text-cyber-green-muted hover:text-cyber-green mt-2 cursor-pointer">Dismiss</button>
+            <Button size="sm" variant="outline" className="mt-3" onClick={() => setGeneratedKey("")}>Hide the key</Button>
           </div>
         )}
 
@@ -294,8 +273,8 @@ export function ProfilePage() {
         {showCreateKey && !generatedKey && (
           <div className="mb-4 p-3 border border-border space-y-3">
             <div className="flex items-center justify-between">
-              <p className="text-xs text-cyber-green-dim uppercase font-bold">New API Key</p>
-              <button onClick={() => setShowCreateKey(false)} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer" title="Close"><X size={14} /></button>
+              <h3 className="text-xs text-cyber-green-dim uppercase font-bold">New API Key</h3>
+              <IconButton onClick={() => setShowCreateKey(false)} title="Close"><X size={14} /></IconButton>
             </div>
             <Input label="Name" value={newKeyName} onChange={(e) => setNewKeyName(e.target.value)} placeholder="e.g. Marketing CRM" />
             <Input label="Application (optional)" value={newKeyApp} onChange={(e) => setNewKeyApp(e.target.value)} placeholder="Lock to specific application" />

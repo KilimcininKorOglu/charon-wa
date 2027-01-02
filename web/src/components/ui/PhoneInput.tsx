@@ -1,5 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react"
-import { ChevronDown } from "lucide-react"
+import { useEffect, useId, useMemo, useRef, useState, type RefObject } from "react"
 import type { CountryCode } from "libphonenumber-js/max"
 import {
   countryOptions,
@@ -8,6 +7,8 @@ import {
   parseFlexible,
   useDefaultRegion,
 } from "../../lib/phone"
+import { fieldClass, fieldSizes, labelClass, type FieldSize } from "./fieldStyles"
+import { Select } from "./Select"
 
 interface PhoneMeta {
   isValid: boolean
@@ -20,68 +21,47 @@ interface PhoneMeta {
 interface PhoneInputProps {
   value: string
   onChange: (value: string, meta: PhoneMeta) => void
-  label?: string
+  label: string
   error?: string
   placeholder?: string
   disabled?: boolean
   required?: boolean
-  id?: string
   className?: string
-  size?: "sm" | "md"
+  size?: FieldSize
   defaultCountry?: CountryCode
 }
-
-const SIZE_CLASSES: Record<"sm" | "md", string> = {
-  sm: "px-2 py-1.5 text-xs",
-  md: "px-3 py-2 text-sm",
-}
-
-const BASE_INPUT =
-  "w-full bg-bg-input border border-border text-cyber-green placeholder-cyber-green-muted/50 font-mono focus:outline-none focus:border-cyber-green/50 transition-all"
 
 interface CountrySelectProps {
   value: CountryCode
   onChange: (country: CountryCode) => void
   disabled?: boolean
-  size: "sm" | "md"
+  size: FieldSize
 }
 
 function CountrySelect({ value, onChange, disabled, size }: CountrySelectProps) {
   const countries = useMemo(() => countryOptions(), [])
   return (
-    <div className="relative shrink-0">
-      <select
-        value={value}
-        onChange={(e) => onChange(e.target.value as CountryCode)}
-        disabled={disabled}
-        aria-label="Country"
-        autoComplete="tel-country-code"
-        className={`${BASE_INPUT} ${SIZE_CLASSES[size]} pr-6 appearance-none cursor-pointer w-28`}
-      >
-        {countries.map((option) => (
-          <option key={option.code} value={option.code}>
-            {option.code} +{option.callingCode}
-          </option>
-        ))}
-      </select>
-      <ChevronDown
-        size={12}
-        className="absolute right-2 top-1/2 -translate-y-1/2 text-cyber-green-muted pointer-events-none"
-      />
-    </div>
+    <Select size={size} value={value} disabled={disabled} aria-label="Country" autoComplete="tel-country-code"
+      onChange={(e) => onChange(e.target.value as CountryCode)} className="shrink-0 w-28">
+      {countries.map((option) => (
+        <option key={option.code} value={option.code}>
+          {option.code} +{option.callingCode}
+        </option>
+      ))}
+    </Select>
   )
 }
 
 interface NumberFieldProps {
-  id?: string
+  id: string
   value: string
   country: CountryCode
   message: string
-  errorId?: string
+  errorId: string
   placeholder?: string
   disabled?: boolean
   required?: boolean
-  size: "sm" | "md"
+  size: FieldSize
   inputRef: RefObject<HTMLInputElement | null>
   onInput: (raw: string) => void
   onBlur: () => void
@@ -104,7 +84,7 @@ function NumberField({ id, value, country, message, errorId, placeholder, disabl
       placeholder={placeholder ?? examplePlaceholder(country)}
       onChange={(e) => onInput(e.target.value)}
       onBlur={onBlur}
-      className={`${BASE_INPUT} ${SIZE_CLASSES[size]} flex-1 min-w-0 ${invalid ? "border-cyber-danger/50" : ""}`}
+      className={`${fieldClass} ${fieldSizes[size]} flex-1 min-w-0 aria-invalid:border-cyber-danger`}
     />
   )
 }
@@ -126,7 +106,6 @@ export function PhoneInput({
   placeholder,
   disabled,
   required,
-  id,
   className = "",
   size = "md",
   defaultCountry,
@@ -194,16 +173,13 @@ export function PhoneInput({
     if (parsed.isValid) setDraft(parsed.national)
   }
 
-  const { inputId, errorId } = fieldIds(id, label)
+  const inputId = useId()
+  const errorId = useId()
   const message = error || invalidMessage(touched, draft, parsed.isValid)
 
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
-      {label && (
-        <label htmlFor={inputId} className="text-xs text-cyber-green-dim uppercase tracking-wider">
-          {label}
-        </label>
-      )}
+      <label htmlFor={inputId} className={labelClass}>{label}</label>
 
       <div className="flex gap-1.5">
         <CountrySelect value={country} onChange={handleCountryChange} disabled={disabled} size={size} />
@@ -219,12 +195,6 @@ export function PhoneInput({
       )}
     </div>
   )
-}
-
-/** The ids that connect the label and the error message with the field. */
-function fieldIds(id?: string, label?: string): { inputId?: string; errorId?: string } {
-  const inputId = id || label?.toLowerCase().replace(/\s+/g, "-")
-  return { inputId, errorId: inputId ? `${inputId}-error` : undefined }
 }
 
 /** The error of a number that the user finished typing, or an empty string. */

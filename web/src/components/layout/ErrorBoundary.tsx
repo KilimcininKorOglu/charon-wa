@@ -13,7 +13,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode }, { failed: 
     if (!this.state.failed) return this.props.children
     return (
       <div role="alert" className="flex flex-col items-start gap-4">
-        <h2 className="text-xl font-bold text-cyber-danger">This page stopped working</h2>
+        <h1 className="text-xl font-bold text-cyber-danger">This page stopped working</h1>
         <p className="text-sm text-cyber-green-dim">Your last action may be complete. Check it before you repeat it.</p>
         <Button onClick={() => window.location.reload()}>Reload page</Button>
       </div>

@@ -44,22 +44,15 @@ export function WebhookForm({ instance, onChange }: WebhookFormProps) {
 
   return (
     <div className="space-y-3">
-      <div className="flex items-center gap-1.5">
-        <Webhook size={12} className="text-cyber-green-dim" />
-        <h4 className="text-xs font-bold text-cyber-green-dim uppercase tracking-wider">Webhook</h4>
-      </div>
+      <h3 className="flex items-center gap-1.5 text-xs font-bold text-cyber-green-dim uppercase tracking-wider"><Webhook size={12} /> Webhook</h3>
       <Input label="Webhook URL" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="https://your-app.com/webhook" />
       <div className="flex gap-2 items-end">
-        <div className="flex-1 min-w-0">
-          <Input label="Secret (optional)" value={secret} onChange={(e) => setSecret(e.target.value)}
-            placeholder={instance.webhookUrl ? "Unchanged if empty" : "Auto-generated if empty"} />
-        </div>
+        <Input label="Secret (optional)" value={secret} onChange={(e) => setSecret(e.target.value)} className="flex-1"
+          placeholder={instance.webhookUrl ? "Unchanged if empty" : "Auto-generated if empty"} />
         <Button size="sm" variant="outline" className="h-[38px]" onClick={() => setSecret(randomSecret())}>Generate</Button>
       </div>
-      <div className="flex gap-2">
-        <Button size="sm" variant="outline" onClick={() => store(url, "Webhook configured")} loading={saving} disabled={!url}>
-          <Webhook size={12} className="mr-1" /> Configure
-        </Button>
+      <div className="flex flex-wrap gap-2">
+        <Button size="sm" variant="outline" onClick={() => store(url, "Webhook saved")} loading={saving} disabled={!url}>Save webhook</Button>
         {instance.webhookUrl && (
           <Button size="sm" variant="danger" onClick={remove} disabled={saving}>Remove webhook</Button>
         )}

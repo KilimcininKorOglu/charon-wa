@@ -11,7 +11,7 @@
 
 Charon is a self-hosted REST API and web UI that runs many WhatsApp accounts from one server. It is written in Go and uses [whatsmeow](https://github.com/tulir/whatsmeow) and PostgreSQL.
 
-Charon sends and receives messages in real time, warms up new numbers, and sends queued messages with a separate outbox worker. The web UI is a React app with a cyberpunk theme.
+Charon sends and receives messages in real time, warms up new numbers, and sends queued messages with a separate outbox worker. The web UI is a React app with a dark and a light theme that also works on phones.
 
 ## Table of Contents
 

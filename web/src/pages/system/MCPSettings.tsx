@@ -6,6 +6,7 @@ import { Card } from "../../components/ui/Card"
 import { CheckField } from "../../components/ui/CheckField"
 import { CopyAddress } from "../../components/ui/CopyAddress"
 import { LoadError } from "../../components/ui/LoadError"
+import { SectionTitle } from "../../components/ui/PageHeader"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
 import { useMCPConfig, type MCPConfig } from "../../lib/mcp"
@@ -34,10 +35,7 @@ export function MCPSettings() {
   return (
     <form onSubmit={save} className="mt-6">
       <Card className="mb-6 space-y-5">
-        <div className="flex items-center gap-2">
-          <Plug size={16} className="text-cyber-green-dim" />
-          <h3 className="text-sm font-bold text-cyber-green-dim uppercase tracking-wider">AI Access (MCP)</h3>
-        </div>
+        <SectionTitle icon={<Plug size={16} />}>AI Access (MCP)</SectionTitle>
         <div className="space-y-3">
           <CheckField checked={config.user_enabled} onChange={(user_enabled) => setConfig({ ...config, user_enabled })}>
             Let users connect AI apps to their WhatsApp accounts, messages and warming

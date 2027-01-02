@@ -17,17 +17,17 @@ export function Button({
   ...props
 }: ButtonProps) {
   const base =
-    "inline-flex items-center justify-center font-mono font-medium transition-all duration-200 border cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed"
+    "inline-flex items-center justify-center font-mono font-medium transition-all duration-200 border cursor-pointer pointer-coarse:min-h-11 pointer-coarse:min-w-11 disabled:opacity-40 disabled:cursor-not-allowed"
 
   const variants = {
     primary:
-      "bg-cyber-green/10 text-cyber-green border-cyber-green/30 hover:bg-cyber-green/20 hover:shadow-[0_0_15px_rgba(0,255,65,0.3)]",
+      "bg-cyber-green/10 text-cyber-green border-cyber-green/50 hover:bg-cyber-green/20 hover:shadow-[0_0_15px_var(--color-glow)]",
     danger:
-      "bg-cyber-danger/10 text-cyber-danger border-cyber-danger/30 hover:bg-cyber-danger/20 hover:shadow-[0_0_15px_rgba(255,0,64,0.3)]",
+      "bg-cyber-danger/10 text-cyber-danger border-cyber-danger/50 hover:bg-cyber-danger/20 hover:shadow-[0_0_15px_var(--color-glow-danger)]",
     ghost:
       "bg-transparent text-cyber-green-muted border-transparent hover:bg-bg-hover hover:text-cyber-green",
     outline:
-      "bg-transparent text-cyber-green border-border hover:border-cyber-green/30 hover:bg-cyber-green/5",
+      "bg-transparent text-cyber-green border-field hover:border-cyber-green hover:bg-cyber-green/5",
   }
 
   const sizes = {
@@ -38,6 +38,7 @@ export function Button({
 
   return (
     <button
+      type="button"
       className={`${base} ${variants[variant]} ${sizes[size]} ${className}`}
       disabled={disabled || loading}
       {...props}

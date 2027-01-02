@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from "react"
 import { Card } from "../../components/ui/Card"
 import { Button } from "../../components/ui/Button"
+import { FileButton } from "../../components/ui/FileButton"
+import { IconButton } from "../../components/ui/IconButton"
 import { Input } from "../../components/ui/Input"
-import { Send, Paperclip, Link2, X, Image } from "lucide-react"
+import { ArrowLeft, Send, Paperclip, Link2, X, Image } from "lucide-react"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
 import type { ApiResponse } from "../../lib/types"
@@ -64,22 +66,17 @@ function MediaForm({ open, onClose, sender, recipient, ready, onSent }: SendProp
   // A closed form keeps its text, so the component stays mounted.
   if (!open) return null
   return (
-    <Card className="mb-2 border-cyber-green/20">
+    <Card className="mb-2 border-cyber-green/20 shrink-0">
       <div className="flex items-center justify-between mb-2">
-        <h4 className="text-xs text-cyber-green-dim uppercase font-bold flex items-center gap-1"><Image size={12} /> Send Media</h4>
-        <button onClick={onClose} className="text-cyber-green-muted hover:text-cyber-green cursor-pointer" title="Close"><X size={14} /></button>
+        <h2 className="text-xs text-cyber-green-dim uppercase font-bold flex items-center gap-1"><Image size={12} /> Send Media</h2>
+        <IconButton onClick={onClose} title="Close"><X size={14} /></IconButton>
       </div>
       <div className="space-y-2">
-        <div className="flex gap-2">
-          <Input label="Media URL" value={mediaUrl} onChange={(e) => setMediaUrl(e.target.value)} placeholder="https://..." className="flex-1" />
-        </div>
+        <Input label="Media URL" value={mediaUrl} onChange={(e) => setMediaUrl(e.target.value)} placeholder="https://..." />
         <Input label="Caption (optional)" value={mediaCaption} onChange={(e) => setMediaCaption(e.target.value)} />
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button size="sm" onClick={handleSendMedia} loading={sendingMedia} disabled={!mediaUrl}><Link2 size={12} className="mr-1" /> Send URL</Button>
-          <label className="cursor-pointer inline-flex items-center px-3 py-1.5 text-xs font-mono border bg-transparent text-cyber-green border-border hover:border-cyber-green/30 hover:bg-cyber-green/5 transition-all">
-            <Paperclip size={12} className="mr-1" /> Upload File
-            <input type="file" onChange={handleSendMediaFile} className="hidden" />
-          </label>
+          <FileButton onChange={handleSendMediaFile} disabled={sendingMedia}><Paperclip size={12} className="mr-1" /> Upload File</FileButton>
         </div>
       </div>
     </Card>
@@ -89,10 +86,10 @@ function MediaForm({ open, onClose, sender, recipient, ready, onSent }: SendProp
 function MessageBubble({ msg }: { msg: ChatMessage }) {
   return (
     <div className={`flex ${msg.fromMe ? "justify-end" : "justify-start"}`}>
-      <div className={`max-w-[70%] px-3 py-2 text-sm ${msg.fromMe ? "bg-cyber-green/10 border border-cyber-green/20 text-cyber-green" : "bg-bg-hover border border-border text-cyber-white"}`}>
+      <div className={`max-w-[85%] sm:max-w-[70%] px-3 py-2 text-sm border ${msg.fromMe ? "bg-cyber-green/10 border-cyber-green/20 text-cyber-green" : "bg-bg-hover border-border text-cyber-white"}`}>
         {!msg.fromMe && msg.pushName && <p className="text-xs text-cyber-green-dim font-bold mb-1">{msg.pushName}</p>}
         <p className="break-words whitespace-pre-wrap">{msg.message}</p>
-        <p className="text-[10px] text-cyber-green-muted mt-1 text-right">{new Date(msg.timestamp * 1000).toLocaleTimeString()}</p>
+        <p className="text-xs text-cyber-green-muted mt-1 text-right">{new Date(msg.timestamp * 1000).toLocaleTimeString()}</p>
       </div>
     </div>
   )
@@ -102,13 +99,8 @@ function MessageBubble({ msg }: { msg: ChatMessage }) {
 function missingStep(sender: Sender, senderReady: boolean, hasRecipient: boolean): string {
   const byPhone = sender.mode === "phone"
   if (!senderReady) return byPhone ? "Enter a sender phone number" : "Select an instance to start messaging"
-  if (!hasRecipient) return byPhone ? "Enter a recipient number" : "Select a contact or group from the left panel"
+  if (!hasRecipient) return byPhone ? "Enter a recipient number" : "Select a contact or group"
   return ""
-}
-
-function inputPlaceholder(sender: Sender, senderReady: boolean, hasRecipient: boolean): string {
-  if (!senderReady) return sender.mode === "phone" ? "Enter sender phone number" : "Select an instance"
-  return hasRecipient ? "Type a message..." : "Select a contact"
 }
 
 function ChatLog({ messages, openChat, hint }: { messages: ChatMessage[]; openChat: string; hint: string }) {
@@ -116,14 +108,17 @@ function ChatLog({ messages, openChat, hint }: { messages: ChatMessage[]; openCh
   const chatMessages = messages.filter((m) => m.chat === openChat)
   const notice = hint || (chatMessages.length === 0 ? "No messages yet" : "")
 
-  useEffect(() => { chatEndRef.current?.scrollIntoView({ behavior: "smooth" }) }, [messages, openChat])
+  useEffect(() => {
+    const calm = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    chatEndRef.current?.scrollIntoView({ behavior: calm ? "auto" : "smooth", block: "nearest" })
+  }, [messages, openChat])
 
   return (
     <Card className="flex-1 overflow-y-auto mb-2 min-h-0">
       {notice ? (
-        <div className="flex items-center justify-center h-full"><p className="text-cyber-green-muted text-sm">{notice}</p></div>
+        <div className="flex items-center justify-center h-full"><p className="text-cyber-green-muted text-sm text-center">{notice}</p></div>
       ) : (
-        <div className="space-y-3 p-2">
+        <div role="log" aria-label="Messages" className="space-y-3">
           {chatMessages.map((msg) => <MessageBubble key={msg.id} msg={msg} />)}
           <div ref={chatEndRef} />
         </div>
@@ -138,11 +133,13 @@ interface ChatPaneProps {
   recipient: Recipient
   messages: ChatMessage[]
   openChat: string
+  /** Shows the list of chats again. Only a narrow window has the button. */
+  onBack: () => void
   onSent: (text: string) => void
 }
 
 /** The right side: the open chat, the media form and the input bar. */
-export function ChatPane({ sender, senderReady, recipient, messages, openChat, onSent }: ChatPaneProps) {
+export function ChatPane({ sender, senderReady, recipient, messages, openChat, onBack, onSent }: ChatPaneProps) {
   const [message, setMessage] = useState("")
   const [sending, setSending] = useState(false)
   const [showMediaForm, setShowMediaForm] = useState(false)
@@ -167,24 +164,21 @@ export function ChatPane({ sender, senderReady, recipient, messages, openChat, o
   }
 
   return (
-    <div className="flex-1 flex flex-col min-w-0">
+    <div className="h-full flex flex-col">
+      <div className="lg:hidden flex items-center gap-2 mb-2">
+        <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft size={14} className="mr-1.5" /> Chats</Button>
+        <p className="text-sm text-cyber-green font-bold truncate">{recipient.name || address}</p>
+      </div>
+
       <MediaForm open={showMediaForm} onClose={() => setShowMediaForm(false)} sender={sender} recipient={recipient} ready={ready} onSent={onSent} />
 
       <ChatLog messages={messages} openChat={openChat} hint={missingStep(sender, senderReady, !!address)} />
 
-      {/* Input bar */}
       <div className="flex gap-2">
-        <Button variant="ghost" size="md" onClick={() => setShowMediaForm(!showMediaForm)} disabled={!ready} title="Attach a file">
-          <Paperclip size={16} />
-        </Button>
-        <input value={message} onChange={(e) => setMessage(e.target.value)}
-          onKeyDown={handleKeyDown}
-          placeholder={inputPlaceholder(sender, senderReady, !!address)}
-          disabled={!ready}
-          className="flex-1 bg-bg-input border border-border text-cyber-green placeholder-cyber-green-muted/50 px-3 py-2 text-sm font-mono focus:outline-none focus:border-cyber-green/50 transition-all" />
-        <Button onClick={handleSend} loading={sending} disabled={!ready || !message.trim()} title="Send the message">
-          <Send size={16} />
-        </Button>
+        <Button variant="ghost" onClick={() => setShowMediaForm(!showMediaForm)} disabled={!ready} title="Attach a file"><Paperclip size={16} /></Button>
+        <Input aria-label="Message" placeholder="Type a message..." value={message} onChange={(e) => setMessage(e.target.value)}
+          onKeyDown={handleKeyDown} disabled={!ready} className="flex-1 justify-center" />
+        <Button onClick={handleSend} loading={sending} disabled={!ready || !message.trim()} title="Send the message"><Send size={16} /></Button>
       </div>
     </div>
   )

@@ -2,7 +2,23 @@
 
 ## [Unreleased]
 
+### Added
+- The web UI has a light theme. It follows the setting of the operating system, so the UI is light where the system is light
+- The web UI works on phones and tablets: the navigation opens from a menu button, and details and chats open in place of the list
+- The tab of the Warming page and the filters of the Outbox page are part of the address, so they survive a reload and can be shared
+
+### Changed
+- The browser loads the code of a page when the page opens. The login page needs about half of the JavaScript that it needed before
+- A search waits until you stop typing, and then sends one request in place of one for each letter
+- The web UI shows readable names for the types and states of warming rooms and logs, and its texts are at least 12 pixels high
+
 ### Fixed
+- Every list, detail panel, upload and line of a warming script can be used with the keyboard alone, and the focus is always visible
+- Screen readers get a name for every field. Before, two open forms could also share the same label
+- Texts, icons and field borders of the web UI have the contrast that WCAG 2.2 AA requires
+- A list that cannot be loaded says so and offers another try. Before, Contacts and Messages showed it as an empty list, and other pages showed only a short notice
+- The buttons of a script line on the Warming page are always visible. Before, they appeared only under the mouse, so a touch screen could not use them
+- Animations stop or slow down when the operating system asks for reduced motion
 - The audit log records a change of the default phone region and the deletion of an uploaded file
 - `.env.example` sets `BASEURL` to `localhost:2121`. Before, it had no port, so the web UI showed wrong addresses for SSO and MCP on a local installation
 - `build.bat build-all` builds for Windows with the right compiler, and `build.bat build-darwin` says that the macOS build needs a Mac. Before, the Windows build used the compiler settings of the Linux build, and the macOS build failed without a clear reason

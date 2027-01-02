@@ -3,6 +3,8 @@ import { Card } from "../../components/ui/Card"
 import { Button } from "../../components/ui/Button"
 import { Input } from "../../components/ui/Input"
 import { CountrySelect } from "../../components/ui/CountrySelect"
+import { labelClass } from "../../components/ui/fieldStyles"
+import { PageHeader, SectionTitle } from "../../components/ui/PageHeader"
 import { Settings, Upload, Building2, Phone } from "lucide-react"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
@@ -65,14 +67,14 @@ function identityForm(identity: SystemIdentity): FormData {
 
 function BrandImages({ identity }: { identity: SystemIdentity }) {
   return (
-    <div className="grid grid-cols-3 gap-4">
+    <div className="grid sm:grid-cols-3 gap-4">
       {brandImages.map(({ inputId, urlKey, label, size }) => (
-        <div key={inputId}>
-          <label htmlFor={inputId} className="text-xs text-cyber-green-dim uppercase tracking-wider block mb-2">{label}</label>
+        <div key={inputId} className="min-w-0">
+          <label htmlFor={inputId} className={`${labelClass} block mb-2`}>{label}</label>
           {identity[urlKey] && (
             <img src={identity[urlKey]} alt={label} className={`${size} mb-2 border border-border rounded bg-bg-hover`} />
           )}
-          <input id={inputId} type="file" accept="image/*" className="text-xs text-cyber-green-muted file:bg-bg-hover file:border file:border-border file:text-cyber-green file:px-2 file:py-1 file:text-xs file:font-mono file:mr-2 file:cursor-pointer" />
+          <input id={inputId} type="file" accept="image/*" className="w-full text-xs text-cyber-green-muted cursor-pointer file:bg-bg-hover file:border file:border-field file:text-cyber-green file:px-2 file:py-1 pointer-coarse:file:min-h-11 file:text-xs file:font-mono file:mr-2 file:cursor-pointer" />
         </div>
       ))}
     </div>
@@ -90,12 +92,12 @@ function CompanyFields({ identity, onChange }: CompanyFieldsProps) {
   )
   return (
     <div className="space-y-3">
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid sm:grid-cols-2 gap-3">
         {field("Company Name", "company_name")}
         {field("Short Name", "company_short_name")}
       </div>
       {field("Address", "company_address")}
-      <div className="grid grid-cols-2 gap-3">
+      <div className="grid sm:grid-cols-2 gap-3">
         {field("Phone", "company_phone")}
         {field("Email", "company_email")}
       </div>
@@ -201,7 +203,7 @@ export function SystemPage() {
   if (loading) {
     return (
       <div>
-        <h2 className="text-xl font-bold mb-6 text-cyber-green">System Settings</h2>
+        <PageHeader title="System Settings" icon={<Settings size={20} />} />
         <Card className="animate-pulse"><div className="h-60 bg-bg-hover rounded" /></Card>
       </div>
     )
@@ -209,30 +211,18 @@ export function SystemPage() {
 
   return (
     <div className="max-w-2xl">
-      <h2 className="text-xl font-bold mb-6 text-cyber-green flex items-center gap-2">
-        <Settings size={20} /> System Settings
-      </h2>
+      <PageHeader title="System Settings" icon={<Settings size={20} />} />
 
       <form onSubmit={handleSubmit}>
         {/* Company Info */}
-        <Card className="mb-6">
-          <div className="flex items-center gap-2 mb-4">
-            <Building2 size={16} className="text-cyber-green-dim" />
-            <h3 className="text-sm font-bold text-cyber-green-dim uppercase tracking-wider">
-              Company Identity
-            </h3>
-          </div>
+        <Card className="mb-6 space-y-4">
+          <SectionTitle icon={<Building2 size={16} />}>Company Identity</SectionTitle>
           <CompanyFields identity={identity} onChange={update} />
         </Card>
 
         {/* Branding */}
-        <Card className="mb-6">
-          <div className="flex items-center gap-2 mb-4">
-            <Upload size={16} className="text-cyber-green-dim" />
-            <h3 className="text-sm font-bold text-cyber-green-dim uppercase tracking-wider">
-              Branding
-            </h3>
-          </div>
+        <Card className="mb-6 space-y-4">
+          <SectionTitle icon={<Upload size={16} />}>Branding</SectionTitle>
           <BrandImages identity={identity} />
         </Card>
 
@@ -243,13 +233,8 @@ export function SystemPage() {
 
       {isAdmin && (
         <form onSubmit={handlePhoneRegionSubmit} className="mt-6">
-          <Card className="mb-6">
-            <div className="flex items-center gap-2 mb-4">
-              <Phone size={16} className="text-cyber-green-dim" />
-              <h3 className="text-sm font-bold text-cyber-green-dim uppercase tracking-wider">
-                Phone Numbers
-              </h3>
-            </div>
+          <Card className="mb-6 space-y-4">
+            <SectionTitle icon={<Phone size={16} />}>Phone Numbers</SectionTitle>
             <CountrySelect
               label="Default Phone Country"
               value={phoneRegion}
@@ -257,7 +242,7 @@ export function SystemPage() {
               emptyLabel="No default (every number needs a country code)"
               disabled={savingRegion}
             />
-            <p className="mt-2 text-xs text-cyber-green-muted">
+            <p className="text-xs text-cyber-green-muted">
               Phone fields preselect this country, and a number typed without a country
               code is read as a number of this country. A user can override it on their
               own profile page.

@@ -7,6 +7,8 @@ import { CheckField } from "../../components/ui/CheckField"
 import { CopyAddress } from "../../components/ui/CopyAddress"
 import { Input } from "../../components/ui/Input"
 import { LoadError } from "../../components/ui/LoadError"
+import { SectionTitle } from "../../components/ui/PageHeader"
+import { Select } from "../../components/ui/Select"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
 import type { ApiResponse } from "../../lib/types"
@@ -78,14 +80,10 @@ function AccountFields({ form, onChange }: FieldsProps) {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <Input label="Allowed Email Domains" value={form.domains} required placeholder="example.com, example.org"
             onChange={(e) => onChange({ domains: e.target.value })} />
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="sso-role" className="text-xs text-cyber-green-dim uppercase tracking-wider">Role of New Accounts</label>
-            <select id="sso-role" value={form.default_role} onChange={(e) => onChange({ default_role: e.target.value })}
-              className="bg-bg-input border border-border text-cyber-green px-3 py-2 text-sm font-mono focus:outline-none focus:border-cyber-green/50 cursor-pointer">
-              <option value="user">user</option>
-              <option value="viewer">viewer</option>
-            </select>
-          </div>
+          <Select label="Role of New Accounts" value={form.default_role} onChange={(e) => onChange({ default_role: e.target.value })}>
+            <option value="user">user</option>
+            <option value="viewer">viewer</option>
+          </Select>
         </div>
       )}
       <CheckField checked={form.password_login_disabled} onChange={(password_login_disabled) => onChange({ password_login_disabled })}>
@@ -133,10 +131,7 @@ export function SSOSettings() {
   return (
     <form onSubmit={save} className="mt-6">
       <Card className="mb-6 space-y-5">
-        <div className="flex items-center gap-2">
-          <LogIn size={16} className="text-cyber-green-dim" />
-          <h3 className="text-sm font-bold text-cyber-green-dim uppercase tracking-wider">Single Sign-On (SSO)</h3>
-        </div>
+        <SectionTitle icon={<LogIn size={16} />}>Single Sign-On (SSO)</SectionTitle>
         <CheckField checked={form.enabled} onChange={(enabled) => change({ enabled })}>Allow sign-in with SSO</CheckField>
         <ProviderFields form={form} onChange={change} />
         <AccountFields form={form} onChange={change} />

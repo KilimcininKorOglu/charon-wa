@@ -1,7 +1,9 @@
 @import "tailwindcss";
 @import "@fontsource-variable/jetbrains-mono";
 
-@theme {
+/* The dark theme. The light theme below gives the same names other values. Each text
+   color has a contrast of at least 4.5:1 on each background, and "field" at least 3:1. */
+@theme static {
   --color-bg-primary: #000000;
   --color-bg-secondary: #0a0a0a;
   --color-bg-card: #111111;
@@ -9,21 +11,49 @@
   --color-bg-input: #0d0d0d;
 
   --color-border: #1f1f1f;
-  --color-border-glow: rgba(0, 255, 65, 0.2);
+  --color-field: #4f8560;
+  --color-glow: rgba(0, 255, 65, 0.3);
+  --color-glow-danger: rgba(255, 0, 64, 0.3);
 
   --color-cyber-green: #00ff41;
   --color-cyber-green-dim: #00cc33;
-  --color-cyber-green-muted: #4a7c59;
+  --color-cyber-green-muted: #74ad85;
   --color-cyber-white: #e0e0e0;
-  --color-cyber-danger: #ff0040;
+  --color-cyber-danger: #ff5c80;
   --color-cyber-warning: #ffaa00;
 
   --font-mono: "JetBrains Mono Variable", "JetBrains Mono", "Fira Code", "Cascadia Code", monospace;
 }
 
+:root {
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --color-bg-primary: #f3f7f4;
+    --color-bg-secondary: #ffffff;
+    --color-bg-card: #ffffff;
+    --color-bg-hover: #e6eee8;
+    --color-bg-input: #ffffff;
+
+    --color-border: #cfdbd2;
+    --color-field: #6a8a74;
+    --color-glow: transparent;
+    --color-glow-danger: transparent;
+
+    --color-cyber-green: #005c26;
+    --color-cyber-green-dim: #155c2a;
+    --color-cyber-green-muted: #43604b;
+    --color-cyber-white: #1b241e;
+    --color-cyber-danger: #a3002a;
+    --color-cyber-warning: #744500;
+  }
+}
+
 * {
   scrollbar-width: thin;
-  scrollbar-color: var(--color-cyber-green-muted) var(--color-bg-secondary);
+  scrollbar-color: var(--color-field) var(--color-bg-secondary);
 }
 
 body {
@@ -31,14 +61,28 @@ body {
   padding: 0;
   background-color: var(--color-bg-primary);
   color: var(--color-cyber-green);
+  caret-color: var(--color-cyber-green);
   font-family: var(--font-mono);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }
 
 ::selection {
-  background-color: rgba(0, 255, 65, 0.3);
-  color: #ffffff;
+  background-color: var(--color-cyber-green);
+  color: var(--color-bg-primary);
+}
+
+/* Rules outside a layer win over every utility class, so these are in the lowest one. */
+@layer base {
+  :focus-visible {
+    outline: 2px solid var(--color-cyber-green);
+    outline-offset: 2px;
+  }
+
+  a {
+    color: var(--color-cyber-green);
+    text-decoration: none;
+  }
 }
 
 input,
@@ -47,11 +91,26 @@ select {
   font-family: var(--font-mono);
 }
 
-a {
-  color: var(--color-cyber-green);
-  text-decoration: none;
+/* iOS zooms into a focused field with smaller text and does not zoom out again. */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select {
+    font-size: 1rem;
+  }
 }
 
 a:hover {
-  text-shadow: 0 0 8px rgba(0, 255, 65, 0.5);
+  text-shadow: 0 0 8px var(--color-glow);
+}
+
+/* Repeated motion stops. The text or the color beside it still tells the state. */
+@media (prefers-reduced-motion: reduce) {
+  .animate-pulse {
+    animation: none;
+  }
+
+  .animate-spin {
+    animation-duration: 3s;
+  }
 }

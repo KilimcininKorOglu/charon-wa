@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from "react"
 import { useNavigate, useSearchParams } from "react-router-dom"
 import { useAuthStore } from "../../stores/authStore"
 import { Button } from "../../components/ui/Button"
+import { Card } from "../../components/ui/Card"
 import { Input } from "../../components/ui/Input"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
@@ -57,7 +58,6 @@ function PasswordForm({ variant }: { variant: "primary" | "outline" }) {
     setLoading(true)
     try {
       await login(username, password)
-      toast.success("Access granted")
       navigate("/")
     } catch (err) {
       toast.error(apiFailure(err, "Login failed").message)
@@ -68,24 +68,10 @@ function PasswordForm({ variant }: { variant: "primary" | "outline" }) {
 
   return (
     <form onSubmit={handleSubmit} className="space-y-4">
-      <Input
-        label="Username"
-        value={username}
-        onChange={(e) => setUsername(e.target.value)}
-        placeholder="Enter username"
-        autoFocus
-        required
-      />
-      <Input
-        label="Password"
-        type="password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        placeholder="Enter password"
-        required
-      />
+      <Input label="Username" value={username} onChange={(e) => setUsername(e.target.value)} autoComplete="username" autoFocus required />
+      <Input label="Password" type="password" value={password} onChange={(e) => setPassword(e.target.value)} autoComplete="current-password" required />
       <Button type="submit" loading={loading} variant={variant} className="w-full">
-        Initialize Session
+        Sign in
       </Button>
     </form>
   )
@@ -111,17 +97,13 @@ export function LoginPage() {
   const code = params.get("sso_error")
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-bg-primary">
+    <main className="min-h-dvh p-4 flex items-center justify-center bg-bg-primary">
       <div className="w-full max-w-sm">
-        {/* Header */}
         <div className="text-center mb-8">
           <img src="/favicon.svg" alt="" className="w-20 h-20 mx-auto mb-4" />
           <h1 className="text-3xl font-bold text-cyber-green tracking-wider">
             Charon
           </h1>
-          <p className="text-xs text-cyber-green-muted mt-2 uppercase tracking-[0.3em]">
-            Authentication Required
-          </p>
         </div>
 
         {code && (
@@ -131,11 +113,11 @@ export function LoginPage() {
         )}
 
         {ways && (
-          <div className="bg-bg-card border border-border p-6">
+          <Card>
             {ways.enabled ? <SSOLogin passwordLogin={ways.password_login} /> : <PasswordForm variant="primary" />}
-          </div>
+          </Card>
         )}
       </div>
-    </div>
+    </main>
   )
 }
