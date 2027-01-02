@@ -158,7 +158,7 @@ The server creates its tables at startup. Start it from the repository root, bec
    curl -X POST http://localhost:2121/api/send/INSTANCE_ID \
      -H "X-API-Key: hwa_your_api_key" \
      -H "Content-Type: application/json" \
-     -d '{"to": "+919000000000", "message": "Hello from Charon!"}'
+     -d '{"to": "+905550000000", "message": "Hello from Charon!"}'
    ```
 
    ```json
@@ -168,7 +168,7 @@ The server creates its tables at startup. Start it from the repository root, bec
      "data": {
        "messageId": "3EB0ABC123DEF456",
        "timestamp": 1798804800,
-       "to": "+919000000000",
+       "to": "+905550000000",
        "verified": true
      }
    }
@@ -612,14 +612,14 @@ In the `by-number` routes `:phoneNumber` is the number of the sender. Charon use
 **Text**
 
 ```json
-{ "to": "+919000000000", "message": "Hello from Charon!" }
+{ "to": "+905550000000", "message": "Hello from Charon!" }
 ```
 
 **File from a URL.** `caption` and `mediaType` are optional. WhatsApp has no caption on audio, so the text of an audio file follows as a second message. `mediaType` is `image`, `video`, `audio` or `document`, and Charon detects it from the file name when it is missing. The URL must be public. When Charon gets no file from it, the answer is 400 with the code `DOWNLOAD_FAILED`, and `message` has the reason.
 
 ```json
 {
-  "to": "+919000000000",
+  "to": "+905550000000",
   "mediaUrl": "https://example.com/image.jpg",
   "caption": "Our new catalog",
   "mediaType": "image"
@@ -676,7 +676,7 @@ curl -X POST http://localhost:2121/api/outbox/enqueue \
   -H "X-API-Key: hwa_your_api_key" \
   -H "Content-Type: application/json" \
   -d '{
-    "destination": "+919000000000",
+    "destination": "+905550000000",
     "message": "Your order is on its way.",
     "application": "shop",
     "table_id": "order_12345"
@@ -825,8 +825,8 @@ Every event has the same form:
   "timestamp": "2027-01-01T12:00:00Z",
   "data": {
     "instance_id": "INSTANCE_ID",
-    "from": "919000000000@s.whatsapp.net",
-    "chat": "919000000000@s.whatsapp.net",
+    "from": "905550000000@s.whatsapp.net",
+    "chat": "905550000000@s.whatsapp.net",
     "from_me": false,
     "message": "Hello!",
     "timestamp": 1798804800,
@@ -914,8 +914,8 @@ The worker reports each sent or failed message to the `webhook_url` of its confi
     "id_outbox": 42,
     "status": 1,
     "status_text": "success",
-    "destination": "+919000000000",
-    "from_number": "919000000001",
+    "destination": "+905550000000",
+    "from_number": "905550000001",
     "application": "shop",
     "table_id": "order_12345",
     "error_msg": ""
