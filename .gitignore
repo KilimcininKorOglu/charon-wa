@@ -1,59 +1,46 @@
-# Binaries
+# A name of a built file or a local directory starts with /, so it never hides
+# source code with the same name deeper in the tree.
+
+# Build output
+/bin/
+/build/
+/charon
+/worker
+/main
 *.exe
 *.exe~
 *.dll
 *.so
 *.dylib
 *.test
-main
-
-# Output folder
-/bin/
-/build/
-
-# Files that users upload to a local server
-/uploads/
-
-# Go workspace
-pkg/
 *.out
 
-# Dependency directories
-vendor/
+# Dependencies
+/vendor/
 
-# Environment & Secrets
+# Data of a local server
+/uploads/
+/docker-data/
+
+# Secrets
 .env
 .env.docker
 *.env
 !.env.example
+*.pem
+*.key
+*.postman_collection.json
+github-recovery-codes.txt
 
-# IDE / Editor
-# VSCode
+# Editors and operating systems
 .vscode/
-*.code-workspace
-
-# JetBrains
 .idea/
-
-# OS generated
+*.code-workspace
 .DS_Store
 Thumbs.db
 
-# Temporary files
+# Temporary files, /tmp is the build directory of air
+/tmp/
 *.log
 *.tmp
 *.cache
-
-HERMESWA.postman_collection.json
-
-/worker
-
-github-recovery-codes.txt
-
-/hermeswa
-/hermeswa-worker
-docker-data/
-
-# Air hot-reload
-/tmp/
-tmp/
