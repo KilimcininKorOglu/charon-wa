@@ -60,6 +60,25 @@ func TestDefaultRateLimitLetsAPageLoad(t *testing.T) {
 	}
 }
 
+// A page of the web UI loads up to 24 files at once, and it stops working when one of them
+// is refused. The files must also leave the whole limit to the requests of the page.
+func TestFilesOfThePagesAreNotLimited(t *testing.T) {
+	e := newCacheTestServer(t, "1")
+	for request := range 40 {
+		if rec := serveGet(e, "/assets/index-abc.js", nil); rec.Code != http.StatusOK {
+			t.Fatalf("file request %d = %d, want 200", request+1, rec.Code)
+		}
+	}
+	if rec := serveGet(e, "/api", nil); rec.Code != http.StatusUnauthorized {
+		t.Errorf("first API request = %d, want 401 from the login check", rec.Code)
+	}
+	for _, path := range []string{"/api", "/instances", "/assetsx", "/uploads/assets/x.webp"} {
+		if rec := serveGet(e, path, nil); rec.Code != http.StatusTooManyRequests {
+			t.Errorf("%s over the limit = %d, want 429", path, rec.Code)
+		}
+	}
+}
+
 // The global limit must count in the same way as the one of the login.
 func TestGlobalRateLimitCountsAnIPv6Network(t *testing.T) {
 	t.Setenv("RATE_LIMIT_BURST", "1")

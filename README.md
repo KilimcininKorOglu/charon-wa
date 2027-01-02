@@ -216,19 +216,19 @@ The old names `PHONE_COUNTRY_CODE` and `ALLOW_9_DIGIT_PHONE_NUMBER` still work b
 
 ### Limits
 
-| Variable                    | Default | Description                                            |
-|:----------------------------|:--------|:-------------------------------------------------------|
-| `MAX_INSTANCES_PER_USER`    | `10`    | Instances that a user who is not an admin can create   |
-| `OUTBOX_MAX_DAILY_PER_USER` | `10000` | Messages that a user can queue per day                 |
-| `RATE_LIMIT_PER_SECOND`     | `10`    | Requests per second from one IP address                |
-| `RATE_LIMIT_BURST`          | `20`    | Requests that may arrive at once                       |
-| `RATE_LIMIT_WINDOW_MINUTES` | `3`     | Minutes until an inactive address is forgotten         |
-| `MAX_FILE_SIZE_IMAGE_MB`    | `5`     | Largest image that can be sent                         |
-| `MAX_FILE_SIZE_VIDEO_MB`    | `16`    | Largest video that can be sent                         |
-| `MAX_FILE_SIZE_AUDIO_MB`    | `16`    | Largest audio file that can be sent                    |
-| `MAX_FILE_SIZE_DOCUMENT_MB` | `100`   | Largest document that can be sent                      |
-| `MAX_AVATAR_SIZE_MB`        | `1`     | Largest avatar or logo upload                          |
-| `ALLOWED_AVATAR_TYPES`      | all     | Allowed avatar and logo types: `jpg,jpeg,png,webp,ico` |
+| Variable                    | Default | Description                                                    |
+|:----------------------------|:--------|:---------------------------------------------------------------|
+| `MAX_INSTANCES_PER_USER`    | `10`    | Instances that a user who is not an admin can create           |
+| `OUTBOX_MAX_DAILY_PER_USER` | `10000` | Messages that a user can queue per day                         |
+| `RATE_LIMIT_PER_SECOND`     | `10`    | Requests per second from one IP address, `/assets` not counted |
+| `RATE_LIMIT_BURST`          | `20`    | Requests that may arrive at once                               |
+| `RATE_LIMIT_WINDOW_MINUTES` | `3`     | Minutes until an inactive address is forgotten                 |
+| `MAX_FILE_SIZE_IMAGE_MB`    | `5`     | Largest image that can be sent                                 |
+| `MAX_FILE_SIZE_VIDEO_MB`    | `16`    | Largest video that can be sent                                 |
+| `MAX_FILE_SIZE_AUDIO_MB`    | `16`    | Largest audio file that can be sent                            |
+| `MAX_FILE_SIZE_DOCUMENT_MB` | `100`   | Largest document that can be sent                              |
+| `MAX_AVATAR_SIZE_MB`        | `1`     | Largest avatar or logo upload                                  |
+| `ALLOWED_AVATAR_TYPES`      | all     | Allowed avatar and logo types: `jpg,jpeg,png,webp,ico`         |
 
 **Size of a request.** A request body can have at most 1 MB and a batch of outbox messages 10 MB. A file upload can have 1 MB more than the largest of the four `MAX_FILE_SIZE_*_MB` values, so 101 MB by default. The server answers a larger one with `413`. A reverse proxy in front of Charon can have its own limit.
 

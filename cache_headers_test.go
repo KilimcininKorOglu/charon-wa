@@ -78,7 +78,7 @@ func TestErrorAnswersAreNeverCached(t *testing.T) {
 
 	limited := newCacheTestServer(t, "1")
 	checkCacheControl(t, "first request", serveGet(limited, "/instances", nil), http.StatusOK, "public, max-age=300")
-	for _, path := range []string{"/assets/index-abc.js", "/instances", "/favicon.svg", "/uploads/avatars/x.webp"} {
+	for _, path := range []string{"/instances", "/favicon.svg", "/uploads/avatars/x.webp"} {
 		checkCacheControl(t, "over the limit: "+path, serveGet(limited, path, nil), http.StatusTooManyRequests, "no-store")
 	}
 }

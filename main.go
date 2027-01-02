@@ -461,6 +461,9 @@ const (
 // spaShellPath is the entry page of the built web UI.
 const spaShellPath = "./web/dist/index.html"
 
+// assetsPath is the address of the scripts, styles and fonts of the web UI.
+const assetsPath = "/assets"
+
 // rootFiles are the files that browsers, chat apps and crawlers load from the
 // site address. Each one is a file of web/public.
 var rootFiles = []string{"/favicon.svg", "/favicon.ico", "/apple-touch-icon.png", "/og-image.png", "/robots.txt"}
@@ -481,7 +484,7 @@ var noStorePaths = map[string]bool{
 // unmatched path falls through to the SPA catch-all, which serves index.html.
 func cacheControlForPath(path string) string {
 	switch {
-	case strings.HasPrefix(path, "/assets/"):
+	case strings.HasPrefix(path, assetsPath+"/"):
 		return cacheImmutableAsset
 	case slices.Contains(rootFiles, path):
 		return cacheStaticFile
@@ -646,16 +649,22 @@ func rateLimitClient(c echo.Context) (string, error) {
 	return helper.ClientNetwork(c.RealIP()), nil
 }
 
-// setupRateLimiter installs the global rate limiter. The outbox worker sends the messages
-// of all users from one address and limits each user itself, so it is not counted here.
+// skipsRateLimit names the requests that the global limit does not count. The outbox
+// worker sends the messages of all users from one address and limits each user itself. A
+// page of the web UI loads up to 24 files at once and stops working when one is refused.
+func skipsRateLimit(c echo.Context) bool {
+	return c.Path() == assetsPath+"/*" || customMiddleware.IsOutboxWorker(c)
+}
+
+// setupRateLimiter installs the global rate limiter.
 func setupRateLimiter(e *echo.Echo) {
 	rateLimit := rate.Limit(helper.GetEnvAsPositiveInt("RATE_LIMIT_PER_SECOND", 10))
-	// One page of the web UI needs up to 11 requests at once.
+	// One page of the web UI needs up to 11 requests at once, its files not counted.
 	rateBurst := helper.GetEnvAsPositiveInt("RATE_LIMIT_BURST", 20)
 	rateWindow := helper.GetEnvAsInt("RATE_LIMIT_WINDOW_MINUTES", 3)
 
 	e.Use(middleware.RateLimiterWithConfig(middleware.RateLimiterConfig{
-		Skipper: customMiddleware.IsOutboxWorker,
+		Skipper: skipsRateLimit,
 		Store: middleware.NewRateLimiterMemoryStoreWithConfig(
 			middleware.RateLimiterMemoryStoreConfig{
 				Rate:      rateLimit,
@@ -1088,7 +1097,7 @@ func registerHealthRoutes(e *echo.Echo) {
 // registerSPARoutes serves the built frontend. The catch-all must be registered
 // last so it never shadows an API route.
 func registerSPARoutes(e *echo.Echo) {
-	staticGetHead(e, "/assets", "./web/dist/assets")
+	staticGetHead(e, assetsPath, "./web/dist/assets")
 
 	for _, path := range rootFiles {
 		file := func(c echo.Context) error {
