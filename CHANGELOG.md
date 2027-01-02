@@ -21,6 +21,7 @@
 - A list that cannot be loaded says so and offers another try. Before, Contacts and Messages showed it as an empty list, and other pages showed only a short notice
 - The buttons of a script line on the Warming page are always visible. Before, they appeared only under the mouse, so a touch screen could not use them
 - Animations stop or slow down when the operating system asks for reduced motion
+- The Files page is empty on a new installation. Before, it showed an error until the first upload created the directory
 - The audit log records a change of the default phone region and the deletion of an uploaded file
 - `.env.example` sets `BASEURL` to `localhost:2121`. Before, it had no port, so the web UI showed wrong addresses for SSO and MCP on a local installation
 - `build.bat build-all` builds for Windows with the right compiler, and `build.bat build-darwin` says that the macOS build needs a Mac. Before, the Windows build used the compiler settings of the Linux build, and the macOS build failed without a clear reason

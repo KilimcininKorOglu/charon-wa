@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -37,6 +38,9 @@ func ListFiles(c echo.Context) error {
 	}
 
 	entries, err := readDir(targetDir, subPath)
+	if absTarget == absBase && errors.Is(err, os.ErrNotExist) {
+		entries, err = []FileEntry{}, nil // the first upload creates the directory
+	}
 	if err != nil {
 		return ErrorResponse(c, http.StatusNotFound, "Directory not found", "NOT_FOUND", err.Error())
 	}
