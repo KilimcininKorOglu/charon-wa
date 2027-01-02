@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.7.1] - 2027-01-02
+
+### Changed
+- The examples in the README and the API documentation use Turkish phone numbers. The program itself works as in 1.7.0
+
 ## [1.7.0] - 2027-01-02
 
 ### Changed
