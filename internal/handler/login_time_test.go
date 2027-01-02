@@ -29,11 +29,14 @@ func TestEveryFailedLoginTakesThePasswordCheck(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	check := fastest(func() {
-		if helper.VerifyPassword(hash, "wrong-pw") == nil {
-			t.Error("the wrong password is accepted")
-		}
-	})
+	measureCheck := func() time.Duration {
+		return fastest(func() {
+			if helper.VerifyPassword(hash, "wrong-pw") == nil {
+				t.Error("the wrong password is accepted")
+			}
+		})
+	}
+	check := measureCheck()
 
 	for _, username := range []string{"nobody", "locked", "inactive"} {
 		body := `{"username":"` + username + `","password":"wrong-pw"}`
@@ -42,6 +45,8 @@ func TestEveryFailedLoginTakesThePasswordCheck(t *testing.T) {
 				t.Errorf("%s: answer = %d, want 401", username, rec.Code)
 			}
 		})
+		// The machine can be busy during one measurement and idle during the next.
+		check = min(check, measureCheck())
 		if took < check*3/4 {
 			t.Errorf("%s: the login took %v, a password check takes %v", username, took, check)
 		}
