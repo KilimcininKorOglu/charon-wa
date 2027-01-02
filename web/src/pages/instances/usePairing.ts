@@ -50,6 +50,8 @@ export function usePairing() {
   }, [scanningId, qr])
 
   const start = async (instanceId: string) => {
+    // The button stays enabled, because a disabled one loses the keyboard focus.
+    if (instanceId === scanningId) return
     setScanningId(instanceId)
     setQr("")
     try { await api.get(`/api/qr/${instanceId}`) } catch (err) { toast.error(apiFailure(err, "Failed to start QR scan").message); setScanningId("") }

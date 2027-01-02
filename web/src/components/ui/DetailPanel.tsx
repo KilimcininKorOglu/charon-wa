@@ -1,5 +1,6 @@
-import { useEffect, useRef, type ReactNode } from "react"
+import { useEffect, type ReactNode } from "react"
 import { ArrowLeft, X } from "lucide-react"
+import { useTakenFocus } from "../../lib/useTakenFocus"
 import { Button } from "./Button"
 import { Card } from "./Card"
 import { IconButton } from "./IconButton"
@@ -15,23 +16,18 @@ interface DetailPanelProps {
  * after the whole list, and gives it back to the row when it closes.
  */
 export function DetailPanel({ title, onClose, children }: DetailPanelProps) {
-  const panel = useRef<HTMLElement>(null)
-  const opener = useRef<Element | null>(null)
+  const panel = useTakenFocus<HTMLElement>()
 
+  // On a narrow window the panel takes the place of the list, which can be scrolled far down.
   useEffect(() => {
-    opener.current ??= document.activeElement
-    panel.current?.focus({ preventScroll: true })
-    // On a narrow window the panel takes the place of the list, which can be scrolled far down.
     if (!window.matchMedia("(min-width: 80rem)").matches) panel.current?.scrollIntoView()
-    return () => {
-      // The focus is nowhere after the removal of the panel. Otherwise the user moved it.
-      if (document.activeElement === document.body && opener.current instanceof HTMLElement) opener.current.focus()
-    }
-  }, [])
+  }, [panel])
 
   return (
     <aside ref={panel} tabIndex={-1} aria-label={title} className="w-full xl:w-80 shrink-0 break-words scroll-mt-18 xl:sticky xl:top-6 xl:self-start xl:max-h-[calc(100dvh-3rem)] xl:overflow-y-auto focus:outline-none"
       onKeyDown={(e) => { if (e.key === "Escape") onClose() }}>
+      {/* The name of the page is hidden together with the list. */}
+      <h1 className="sr-only xl:hidden">{title}</h1>
       <Button variant="ghost" size="sm" onClick={onClose} className="mb-3 xl:hidden"><ArrowLeft size={14} className="mr-1.5" /> Back to the list</Button>
       <Card>
         <div className="flex items-center justify-between gap-2 mb-4">

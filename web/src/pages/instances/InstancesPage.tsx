@@ -15,6 +15,7 @@ import { QRCodeSVG } from "qrcode.react"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
 import { fetchAllInstances } from "../../lib/instances"
+import { useTakenFocus } from "../../lib/useTakenFocus"
 import { globalWs } from "../../lib/ws"
 import { formatPhoneDisplay } from "../../lib/phone"
 import type { ApiResponse, Instance, WsEvent } from "../../lib/types"
@@ -82,9 +83,12 @@ function CreateForm({ onClose, onCreated }: { onClose: () => void; onCreated: ()
   )
 }
 
+/** Comes above the list, so it scrolls into view: the row that started it can be far below. */
 function PairingCard({ pairing }: { pairing: Pairing }) {
+  const card = useTakenFocus<HTMLElement>()
+  useEffect(() => { card.current?.scrollIntoView({ block: "nearest" }) }, [card])
   return (
-    <Card className="mb-6 border-cyber-green/30">
+    <section ref={card} tabIndex={-1} aria-label="Scan the QR code" className="scroll-mt-18 focus:outline-none"><Card className="mb-6 border-cyber-green/30">
       <div className="flex items-center justify-between gap-2 mb-3">
         <SectionTitle>Scan the QR code</SectionTitle>
         <IconButton onClick={pairing.cancel} title="Cancel the pairing"><X size={16} /></IconButton>
@@ -97,7 +101,7 @@ function PairingCard({ pairing }: { pairing: Pairing }) {
         </div>
       </div>
       <p className="text-xs text-cyber-green-muted text-center mt-2">In WhatsApp open Linked Devices, then scan this code.</p>
-    </Card>
+    </Card></section>
   )
 }
 
@@ -126,7 +130,7 @@ function InstanceRow({ instance, selected, pairing, onSelect, onLogout, onDelete
         <div className="flex items-center gap-1.5 shrink-0" onClick={(e) => e.stopPropagation()}>
           {instance.isConnected
             ? <Button variant="ghost" size="sm" onClick={onLogout} title="Log out"><WifiOff size={14} /></Button>
-            : <Button variant="outline" size="sm" onClick={() => pairing.start(instance.instanceId)} disabled={pairing.scanningId === instance.instanceId}><QrCode size={14} className="mr-1" /> QR</Button>}
+            : <Button variant="outline" size="sm" onClick={() => pairing.start(instance.instanceId)} aria-disabled={pairing.scanningId === instance.instanceId} className="aria-disabled:opacity-40"><QrCode size={14} className="mr-1" /> QR</Button>}
           <Button variant="danger" size="sm" onClick={onDelete} title="Delete"><Trash2 size={14} /></Button>
         </div>
       </Card>

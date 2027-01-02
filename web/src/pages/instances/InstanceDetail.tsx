@@ -7,6 +7,7 @@ import { CheckField } from "../../components/ui/CheckField"
 import { DetailPanel } from "../../components/ui/DetailPanel"
 import { IconButton } from "../../components/ui/IconButton"
 import { Input } from "../../components/ui/Input"
+import { LoadError } from "../../components/ui/LoadError"
 import api from "../../lib/api"
 import { apiFailure } from "../../lib/apiError"
 import { formatPhoneDisplay } from "../../lib/phone"
@@ -65,7 +66,8 @@ function Status({ instance, onChange }: InstanceProps) {
 }
 
 function Device({ instance }: { instance: Instance }) {
-  const { data: device } = useAnswer<DeviceInfo>(instance.isConnected ? `/api/info-device/${instance.instanceId}` : "", "")
+  const { data: device, error, reload } = useAnswer<DeviceInfo>(instance.isConnected ? `/api/info-device/${instance.instanceId}` : "", "Failed to load the device info")
+  if (error) return <LoadError message={error} onRetry={reload} />
   if (!device) return null
   return (
     <div className="space-y-2 text-xs mb-4 pb-4 border-b border-border">

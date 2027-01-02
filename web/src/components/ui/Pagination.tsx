@@ -1,8 +1,21 @@
+import { useState } from "react"
 import { ChevronLeft, ChevronRight } from "lucide-react"
 import { Button } from "./Button"
 
+interface PaginationProps {
+  page: number
+  limit: number
+  /** The number of all entries. Undefined while the next page loads. */
+  total: number | undefined
+  onPage: (page: number) => void
+}
+
 /** Shows nothing while there is only one page. */
-export function Pagination({ page, totalPages, onPage }: { page: number; totalPages: number; onPage: (page: number) => void }) {
+export function Pagination({ page, limit, total, onPage }: PaginationProps) {
+  // The buttons stay during a load, because a removed button loses the keyboard focus.
+  const [known, setKnown] = useState(0)
+  if (total !== undefined && total !== known) setKnown(total)
+  const totalPages = Math.ceil(known / limit)
   if (totalPages <= 1) return null
   return (
     <nav aria-label="Pages" className="flex items-center justify-between mt-3">

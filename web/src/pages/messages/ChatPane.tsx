@@ -167,7 +167,7 @@ export function ChatPane({ sender, senderReady, recipient, messages, openChat, o
     <div className="h-full flex flex-col">
       <div className="lg:hidden flex items-center gap-2 mb-2">
         <Button variant="ghost" size="sm" onClick={onBack}><ArrowLeft size={14} className="mr-1.5" /> Chats</Button>
-        <p className="text-sm text-cyber-green font-bold truncate">{recipient.name || address}</p>
+        <h1 className="text-sm text-cyber-green font-bold truncate">{recipient.name || address || "New message"}</h1>
       </div>
 
       <MediaForm open={showMediaForm} onClose={() => setShowMediaForm(false)} sender={sender} recipient={recipient} ready={ready} onSent={onSent} />

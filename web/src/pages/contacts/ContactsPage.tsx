@@ -6,6 +6,7 @@ import { DetailPanel, MasterDetail } from "../../components/ui/DetailPanel"
 import { Input } from "../../components/ui/Input"
 import { InstanceSelect } from "../../components/ui/InstanceSelect"
 import { ListNotice } from "../../components/ui/ListNotice"
+import { LoadError } from "../../components/ui/LoadError"
 import { PageHeader } from "../../components/ui/PageHeader"
 import { Pagination } from "../../components/ui/Pagination"
 import { PhoneInput } from "../../components/ui/PhoneInput"
@@ -78,7 +79,8 @@ function Detail({ label, value }: { label: string; value?: string }) {
 }
 
 function ContactDetail({ instanceId, contact, onClose }: { instanceId: string; contact: Contact; onClose: () => void }) {
-  const { data } = useAnswer<{ mutualGroups: string[] }>(`/api/contacts/${instanceId}/${encodeURIComponent(contact.jid)}/mutual-groups`, "")
+  const { data, error, reload } = useAnswer<{ mutualGroups: string[] }>(
+    `/api/contacts/${instanceId}/${encodeURIComponent(contact.jid)}/mutual-groups`, "Failed to load the mutual groups")
   const mutualGroups = data?.mutualGroups ?? []
   return (
     <DetailPanel title="Contact Detail" onClose={onClose}>
@@ -92,6 +94,7 @@ function ContactDetail({ instanceId, contact, onClose }: { instanceId: string; c
         <Detail label="Type" value={contact.isGroup ? "Group" : "Contact"} />
       </div>
 
+      {error && <LoadError message={error} onRetry={reload} />}
       {mutualGroups.length > 0 && (
         <div className="mt-4 pt-4 border-t border-border">
           <h3 className="text-xs font-bold text-cyber-green-dim uppercase mb-2 flex items-center gap-1"><Users size={12} /> Mutual Groups ({mutualGroups.length})</h3>
@@ -154,7 +157,7 @@ export function ContactsPage() {
       {contacts.length === 0
         ? <ListNotice loading={loading} error={error} onRetry={reload} text={instanceId ? "No contacts found" : "Select an instance to view contacts"} />
         : <ContactTable contacts={contacts} selected={selected} onSelect={setSelected} />}
-      <Pagination page={page} totalPages={Math.ceil((data?.total ?? 0) / limit)} onPage={setPage} />
+      <Pagination page={page} limit={limit} total={data?.total} onPage={setPage} />
     </MasterDetail>
   )
 }

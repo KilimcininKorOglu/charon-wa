@@ -114,7 +114,7 @@ export function AdminUsersPage() {
         : <UserTable users={users} selectedId={selected?.id ?? 0} onSelect={setSelected} onDelete={handleDelete}
             onToggle={(user) => update(user, { is_active: !user.is_active }, `User ${user.is_active ? "deactivated" : "activated"}`)} />}
 
-      <Pagination page={page} totalPages={Math.ceil((data?.total ?? 0) / limit)} onPage={setPage} />
+      <Pagination page={page} limit={limit} total={data?.total} onPage={setPage} />
     </MasterDetail>
   )
 }

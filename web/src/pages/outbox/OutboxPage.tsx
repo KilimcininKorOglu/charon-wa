@@ -122,7 +122,7 @@ function readFilters(params: URLSearchParams) {
 
 function useMessages(address: string) {
   const { data, ...state } = useAnswer<{ messages: OutboxMessage[] | null; total: number }>(address, "Failed to load the messages")
-  return { ...state, messages: data?.messages ?? [], total: data?.total ?? 0 }
+  return { ...state, messages: data?.messages ?? [], total: data?.total }
 }
 
 export function OutboxPage() {
@@ -130,12 +130,12 @@ export function OutboxPage() {
   const { page, application, status, address } = readFilters(params)
   const [selected, setSelected] = useState<OutboxMessage | null>(null)
   const { messages, total, error, loading, reload } = useMessages(address)
-  const { data: applications } = useAnswer<string[]>("/api/blast-outbox/available-applications", "")
+  const { data: applications, error: applicationsError } = useAnswer<string[]>("/api/blast-outbox/available-applications", "Failed to load the applications")
 
   return (
     <MasterDetail panel={selected && <MessageDetail key={selected.id_outbox} message={selected} onClose={() => setSelected(null)} />}>
       <PageHeader title="Outbox Queue" icon={<Mail size={20} />}>
-        {total > 0 && <span className="text-xs text-cyber-green-muted">{total} messages</span>}
+        {total !== undefined && <span className="text-xs text-cyber-green-muted">{total} messages</span>}
         <RefreshButton onRefresh={reload} />
       </PageHeader>
 
@@ -144,13 +144,14 @@ export function OutboxPage() {
           <option value="">All</option>
           {applications?.map((a) => <option key={a} value={a}>{a}</option>)}
         </Select>
+        {applicationsError && <p role="alert" className="text-xs text-cyber-danger">{applicationsError}</p>}
         <SegmentedButtons<StatusFilter> label="Status" showLabel options={statuses} value={status} onChange={(value) => changeFilters({ status: value, page: "" })} />
       </div>
 
       {messages.length === 0
         ? <ListNotice loading={loading} error={error} onRetry={reload} text="No messages found." />
         : <MessageTable messages={messages} selected={selected} onSelect={setSelected} />}
-      <Pagination page={page} totalPages={Math.ceil(total / limit)} onPage={(next) => changeFilters({ page: next > 1 ? String(next) : "" })} />
+      <Pagination page={page} limit={limit} total={total} onPage={(next) => changeFilters({ page: next > 1 ? String(next) : "" })} />
     </MasterDetail>
   )
 }
