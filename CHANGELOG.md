@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.5.0] - 2027-01-02
 
 ### Added
 - AI applications such as Claude can use Charon through two MCP servers: `/mcp/user` for WhatsApp accounts, messages and warming, and `/mcp/admin` for users, files and settings. Both are off at first, and an admin switches them on on the System page. They need an API key and give no more rights than the key has
@@ -29,6 +29,8 @@
 - Upgrade axios to 1.23.0 and follow-redirects to 1.16.3 in the web UI, which closes their known vulnerabilities
 - A build from source now needs Node.js 24 or later. The Docker build used Node.js 22.15.0, which misses nine security releases, and now installs exactly the npm packages of the lockfile
 - Upgrade React Router to 7.18.8, Vite to 8.4.6 and the other npm packages with a published advisory
+- The README and the recovery runbook are corrected and match the code of this version
+- The large pages of the web UI are split into smaller parts and unused code is removed, without a change of behavior. Each release now runs the lint check and all tests, also those that need a database, before it is built
 
 ### Security
 - API keys are created and deleted only with a web login. Before, a leaked key could create another key and kept its access after the owner deleted it. An automation that creates keys with an API key now gets `403`

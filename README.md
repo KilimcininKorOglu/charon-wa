@@ -908,7 +908,7 @@ An admin cannot delete, deactivate or demote their own account. At least one act
 {
   "success": true,
   "message": "WhatsApp API is running",
-  "version": "v1.4.0",
+  "version": "v1.5.0",
   "commit": "abc1234",
   "build_date": "2027-01-01T12:00:00Z",
   "checks": { "app_db": "ok", "whatsmeow_db": "ok" }
