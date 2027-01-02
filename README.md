@@ -80,6 +80,7 @@ Charon sends and receives messages in real time, warms up new numbers, and sends
 - Server-side sessions for the web UI, and API keys for other applications.
 - Single sign-on (SSO) with an OpenID Connect provider such as Google, Microsoft Entra ID, Keycloak, Authentik or Okta.
 - Two MCP servers, one for users and one for admins, so AI applications such as Claude can use Charon.
+- An audit log of logins and of changes to users, access and API keys.
 
 ## Tech Stack
 
@@ -120,17 +121,19 @@ Charon has two binaries: `charon` (the API server, which also serves the web UI)
    APP_DATABASE_URL=postgres://postgres:YOUR_PASSWORD@localhost:5432/charon?sslmode=disable
    OUTBOX_DATABASE_URL=
 
-   # The browser receives QR codes and events only from a listed address.
-   CORS_ALLOW_ORIGINS=http://localhost:2121
-
    # The address has no HTTPS.
    COOKIE_SECURE=false
+
+   # Show incoming messages on the Messages page.
+   CHARON_ENABLE_WEBSOCKET_INCOMING_MSG=true
    ```
+
+   `PHONE_DEFAULT_REGION` is `TR` in the example. Set it to your country.
 
 3. Build the web UI and the binaries, then start the server:
 
    ```bash
-   cd web && npm install && npm run build && cd ..
+   cd web && npm ci && npm run build && cd ..
    make build
    ./bin/charon
    ```
@@ -181,7 +184,7 @@ Charon reads its settings from environment variables and from a `.env` file in t
 |:---------------------|:------------|:---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `DATABASE_URL`       | API         | PostgreSQL URL of the WhatsApp sessions                                                                                                                                          |
 | `APP_DATABASE_URL`   | API, worker | PostgreSQL URL of the application data                                                                                                                                           |
-| `BASEURL`            | API         | Public host of the server without a protocol, for example `charon.example.com`. Link previews and the SSO login use it                                                           |
+| `BASEURL`            | API         | Address of the web UI without a protocol, for example `charon.example.com` or `localhost:2121`. SSO, MCP and link previews use it                                                |
 | `CORS_ALLOW_ORIGINS` | API         | Comma-separated origins that may use the API and the WebSockets, each with `http://` or `https://`. Include the address of the web UI itself. The server does not start with `*` |
 | `WORKER_API_KEY`     | Worker      | API key of an `admin` account                                                                                                                                                    |
 
@@ -227,9 +230,11 @@ The old names `PHONE_COUNTRY_CODE` and `ALLOW_9_DIGIT_PHONE_NUMBER` still work b
 | `MAX_AVATAR_SIZE_MB`        | `1`     | Largest avatar or logo upload                          |
 | `ALLOWED_AVATAR_TYPES`      | all     | Allowed avatar and logo types: `jpg,jpeg,png,webp,ico` |
 
-A request body can have at most 1 MB, a batch of outbox messages 10 MB and a file upload 100 MB. The server answers a larger one with `413`. `POST /login`, `POST /logout`, `GET /auth/sso/login` and `GET /auth/sso/callback` each have a limit of 5 requests per minute for each address. All rate limits count the addresses of one IPv6 `/64` network as one address. The outbox worker has no such limit. It sends at most 10 messages per second for each user, so one user cannot delay the others.
+**Size of a request.** A request body can have at most 1 MB and a batch of outbox messages 10 MB. A file upload can have 1 MB more than the largest of the four `MAX_FILE_SIZE_*_MB` values, so 101 MB by default. The server answers a larger one with `413`. A reverse proxy in front of Charon can have its own limit.
 
-`UPLOAD_DIR` (default `./uploads`) is the directory of the avatars and logos. When you change it, move the existing files to the new directory once.
+**Number of requests.** `POST /login`, `POST /logout`, `GET /auth/sso/login` and `GET /auth/sso/callback` each have a limit of 5 requests per minute for each address. All rate limits count the addresses of one IPv6 `/64` network as one address. Above a limit the answer is `429`, and `Retry-After` has the waiting time in seconds. The outbox worker has no such limit. It sends at most 10 messages per second for each user, so one user cannot delay the others.
+
+**Uploads.** `UPLOAD_DIR` (default `./uploads`) is the directory of the avatars and logos. When you change it, move the existing files to the new directory once.
 
 ### Outbox
 
@@ -293,17 +298,45 @@ docker build -t charon:latest .
 docker network create charon
 
 docker run -d --name charon-api --network charon --env-file .env \
+  --restart unless-stopped --stop-timeout 40 \
   -p 2121:2121 -v charon-uploads:/app/uploads charon:latest
 
 docker run -d --name charon-worker --network charon --env-file .env \
+  --restart unless-stopped --stop-timeout 330 \
   -e OUTBOX_API_BASEURL=http://charon-api:2121 charon:latest ./worker
 ```
 
-Inside a container `localhost` is the container itself. The database URLs must therefore name a host that the container can reach.
+- Inside a container `localhost` is the container itself. The database URLs must therefore name a host that the container can reach.
+- The stop timeouts let running requests and the current message end. After a shorter one a message can be sent twice.
 
-### Coolify
+### Release archives
 
-`docker-compose.yml` is made for Coolify and joins its external `coolify` network. PostgreSQL runs as a separate resource, and the proxy of Coolify provides the domain and TLS. The worker reaches the API on a private network of the stack as `charon-internal-api`, because other applications on the `coolify` network can have a service `api` too.
+Each [release](https://github.com/KilimcininKorOglu/charon-wa/releases) has archives for Linux (amd64 and arm64) with both binaries, the web UI and the example settings. You need only a PostgreSQL server:
+
+```bash
+mkdir charon && tar -xzf charon-wa_linux_amd64.tar.gz -C charon && cd charon
+cp .env.example .env   # then enter your values
+./charon
+```
+
+Start `./worker` in the same directory when you use the queue.
+
+### HTTPS and reverse proxy
+
+Charon serves plain HTTP. Put a reverse proxy with a TLS certificate in front of it and set these values for `https://charon.example.com`:
+
+```bash
+BASEURL=charon.example.com
+CORS_ALLOW_ORIGINS=https://charon.example.com
+COOKIE_SECURE=true
+BEHIND_PROXY=true
+```
+
+The proxy must set `X-Real-IP` to the address of the client and replace a value that the client sent. It must also pass on WebSocket connections (`/ws` and `/api/listen/`). Allow no direct access to the port of Charon, because a client could then choose its own address.
+
+### Docker Compose on Coolify
+
+`docker-compose.yml` is written only for [Coolify](https://coolify.io) and joins its external `coolify` network. Without Coolify use one of the ways above. PostgreSQL runs as a separate resource, and the proxy of Coolify provides the domain and TLS. The worker reaches the API on a private network of the stack as `charon-internal-api`, because other applications on the `coolify` network can have a service `api` too.
 
 | Service   | Description                                                                                   |
 |:----------|:----------------------------------------------------------------------------------------------|
@@ -311,15 +344,19 @@ Inside a container `localhost` is the container itself. The database URLs must t
 | `api`     | API server on port 2121, with the uploads in the volume `charon-uploads`                      |
 | `worker`  | Outbox worker from the same image                                                             |
 
-Set the variables in Coolify. Also set `BEHIND_PROXY=true`.
-
-### Release archives
-
-Each [release](https://github.com/KilimcininKorOglu/charon-wa/releases) has archives for Linux (amd64 and arm64). An archive contains both binaries and the web UI. Start `charon` from the extracted directory.
+Set the variables of the [section above](#https-and-reverse-proxy) and of the [configuration](#configuration) in Coolify.
 
 ### Updates and backups
 
-The API adds missing tables and columns at every start, so an update needs no manual migration. Read [CHANGELOG.md](CHANGELOG.md) before you update. [docs/DR.md](docs/DR.md) describes backup and recovery.
+Back up both databases and read [CHANGELOG.md](CHANGELOG.md) before you update. The API adds missing tables and columns at every start, so an update needs no manual migration. [docs/DR.md](docs/DR.md) describes backup and recovery.
+
+**Upgrade from 1.4.0 to 1.5.0:**
+
+- The first start deletes the table `worker_system_logs` with its rows. The log of the worker has the same information.
+- An outbox worker of an admin now sends only from accounts that are assigned to the admin. Assign the accounts on the Users page before the update, or the messages wait in the queue.
+- Set `RATE_LIMIT_BURST` to at least 20 if you set it yourself.
+- Move `uploads/system` into the new directory if you changed `UPLOAD_DIR`.
+- A monitor that sends `Accept: text/html` must use `/health` and not `/`.
 
 ## Local Development
 
@@ -333,19 +370,35 @@ The API adds missing tables and columns at every start, so an update needs no ma
 | `make lint`              | Check the format of the Go code and run `go vet`         |
 | `make fmt`               | Format the Go code                                       |
 | `make build-linux`       | Build for Linux (amd64 and arm64)                        |
+| `make build-windows`     | Build for Windows (amd64)                                |
 | `make build-darwin`      | Build for macOS (amd64 and arm64)                        |
+| `make build-all`         | Build for all three systems                              |
+| `make build-web`         | Install the locked npm packages and build the web UI     |
 | `make goreleaser`        | Build the release archives in Docker and publish nothing |
 | `make clean`             | Delete the built binaries                                |
 | `cd web && npm run dev`  | Start the web UI with hot reload                         |
 | `cd web && npm run lint` | Run ESLint                                               |
 
-The builds for Linux and Windows need zig (`brew install zig`). `make build-darwin` needs a Mac with the Xcode command line tools. `make build-windows`, and therefore `make build-all`, needs zig 0.16 or later, because older versions do not know a linker flag of Go. The release archives are built without zig.
+The builds for Linux and Windows need zig (`brew install zig`). `make build-darwin` needs a Mac with the Xcode command line tools. `make build-windows`, and therefore `make build-all`, needs zig 0.16 or later, because older versions do not know a linker flag of Go. The release archives are built without zig. On Windows `build.bat` has the same commands without `make`, for example `build.bat build`. It cannot build for macOS.
 
-The tests that need PostgreSQL are skipped without `TEST_DATABASE_URL`. Set it in the shell. Its user needs the right to create schemas.
+The tests that need PostgreSQL are skipped without `TEST_DATABASE_URL`. Set it in the shell. Its user needs the right to create schemas:
+
+```bash
+TEST_DATABASE_URL="postgres://postgres:YOUR_PASSWORD@localhost:5432/charon?sslmode=disable" make test
+```
 
 ### Docker stack
 
-The computer compiles the Linux binaries and the containers only run them. The stack needs zig and a file `.env.docker` with `DATABASE_URL`, `APP_DATABASE_URL` and `WORKER_API_KEY`. In this file the host of the database is `postgres`.
+The computer compiles the Linux binaries and the containers only run them. The stack needs zig and a file `.env.docker`:
+
+```bash
+DATABASE_URL=postgres://charon:charon@postgres:5432/whatsmeow?sslmode=disable
+APP_DATABASE_URL=postgres://charon:charon@postgres:5432/charon?sslmode=disable
+# Create the key with an admin account after the first start, then run "make dev".
+WORKER_API_KEY=
+```
+
+Until the key is set the worker stops and starts again. The other services work without it.
 
 ```bash
 # Compile the Linux binaries
@@ -422,8 +475,8 @@ An admin sets up SSO on the System page and can switch it on and off there. A ch
 - **Verified addresses:** The provider must mark the email address as verified. Microsoft Entra ID does not do this, so switch on "Trust unverified email addresses" for it. Use this only with a provider that your organization manages, because anyone who can set another person's address there can open that person's account.
 - **New accounts:** Without an account a person is refused. An admin can let Charon create accounts for chosen email domains, with the role `user` or `viewer`. Such an account has no password.
 - **Roles:** They come only from the Users page. Groups of the provider have no effect.
-- **Password login:** An admin can switch it off for everyone except admins. It works again for everyone while SSO is off.
-- **Sign-out in Charon:** It ends the session in Charon and then opens the sign-out page of the provider, when the provider has one. Without this step the next person at the same computer could sign in without a password.
+- **Password login:** An admin can switch it off for everyone except admins. It works again for everyone while SSO is off. `GET /auth/sso` tells without a login which ways to sign in are on.
+- **Sign-out in Charon:** It ends the session in Charon and then opens the sign-out page of the provider, when the provider has one. Without this step the next person at the same computer could sign in without a password. Some providers then also end the sessions of the person in other browsers.
 - **Sign-out at the provider:** The provider reports it to the back-channel address, and Charon ends the sessions of that login at once. Sessions that a password opened stay. The provider must support OpenID Connect Back-Channel Logout and must reach Charon over HTTPS.
 - **Existing sessions:** They go on when SSO is switched off or an account is removed at the provider. Deactivate the user on the Users page to end them.
 
@@ -899,6 +952,8 @@ These routes need the role `admin`, except the three marked with "all roles".
 | POST   | `/api/system/mcp`                            | Change `user_enabled` or `admin_enabled`. Needs a session, so an API key gets `403`             |
 
 An admin cannot delete, deactivate or demote their own account. At least one active admin always remains. The warming scripts and templates of a deleted user go to the admin who deletes the user. The rooms stay without an owner, and only admins see them.
+
+**Audit log.** The table `audit_logs` of the application database records logins, failed logins and logouts, and changes to users, access to instances, API keys, avatars, uploaded files, company details and the phone region, SSO and MCP settings. Each row has the user, the time, the IP address and the browser. The web UI and the API do not show this table.
 
 ## Health Check
 
