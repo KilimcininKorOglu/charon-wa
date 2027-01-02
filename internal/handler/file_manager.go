@@ -66,6 +66,7 @@ func DeleteFile(c echo.Context) error {
 	if err := os.Remove(targetPath); err != nil {
 		return ErrorResponse(c, http.StatusNotFound, "File not found", "NOT_FOUND", err.Error())
 	}
+	writeAudit(c, auditEvent{"file.delete", "file", strings.TrimPrefix(absTarget, absBase+string(os.PathSeparator)), nil})
 
 	return SuccessResponse(c, http.StatusOK, "File deleted", map[string]string{"path": filePath})
 }

@@ -61,6 +61,7 @@ func UpdatePhoneConfigHandler(c echo.Context) error {
 	}
 
 	config.SetPhoneRegion(region)
+	writeAudit(c, auditEvent{"system.phone_update", "system", "phone", map[string]any{"default_region": region}})
 
 	return SuccessResponse(c, http.StatusOK, "Phone configuration updated", map[string]any{
 		"defaultRegion": config.PhoneRegion(),
